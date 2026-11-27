@@ -1,0 +1,46 @@
+TUTORIAL 1 — INSTALAÇÃO DA PLATAFORMA EXCLUSIVA (ÁREA DO CLIENTE)
+
+1. CRIAR E CONFIGURAR O PROJETO NO GOOGLE APPS SCRIPT
+1) Acesse https://script.google.com com a conta Google onde deseja hospedar as pastas e a planilha e clique em "Novo projeto".
+2) Renomeie o projeto (ex.: "Plataforma Exclusiva").
+3) No arquivo Code.gs, substitua o código padrão pelo conteúdo de 01_Cliente_Plataforma/Code.gs.
+4) Crie um arquivo HTML com o nome exato Index e cole o conteúdo de 01_Cliente_Plataforma/Index.html.
+5) Personalize o bloco APP_CONFIG no início do Code.gs, incluindo nome da marca, textos e link real de contato/suporte.
+6) Salve os arquivos.
+
+2. EXECUTAR A INSTALAÇÃO INICIAL
+1) No seletor de funções, escolha instalarPlataforma e clique em Executar.
+2) Autorize as permissões solicitadas para Google Drive e Google Sheets.
+3) No Registro de execução, guarde os links da pasta PLATAFORMA, da planilha PLATAFORMA_CONTROLE_CLIENTES e a Chave Administrativa ADM-....
+4) A função pode ser executada novamente: ela recupera a estrutura existente sem duplicar pastas nem perder os IDs salvos.
+
+3. ORGANIZAR FOTOS E VÍDEOS NO GOOGLE DRIVE
+A instalação cria:
+PLATAFORMA/
+├── BASICO/
+│   ├── FOTOS/
+│   └── VIDEOS/
+├── PREMIUM/
+│   ├── FOTOS/
+│   └── VIDEOS/
+└── VIP/
+    ├── FOTOS/
+    └── VIDEOS/
+
+- Álbuns de fotos: crie uma subpasta dentro de FOTOS/ e coloque as imagens nela. Um arquivo capa.jpg ou cover.png pode ser usado como capa.
+- Fotos avulsas: coloque imagens diretamente em FOTOS/.
+- Coleções de vídeos: crie uma subpasta dentro de VIDEOS/ e coloque os vídeos nela. Uma imagem capa.jpg ou com o mesmo nome do vídeo pode servir de miniatura.
+- Vídeos avulsos: coloque-os diretamente em VIDEOS/.
+- O catálogo usa cache de 10 minutos. Para atualizar imediatamente após enviar arquivos, execute limparCachePlataforma no editor do Apps Script.
+
+4. CADASTRAR OS PRIMEIROS CÓDIGOS
+Execute exemploGerarPrimeiroCodigo no editor para criar um código VIP de teste por 30 dias, ou use o Gerenciador de Acessos independente (pasta 02).
+
+5. PUBLICAR O SITE
+1) Clique em Implantar → Nova implantação → selecione App da Web.
+2) Configure Executar como: Eu.
+3) Configure Quem tem acesso: Qualquer pessoa, para que os clientes possam abrir a tela de login. A validação do código ocorre no servidor.
+4) Clique em Implantar e guarde a URL /exec.
+
+6. VÍDEOS
+Os vídeos são reproduzidos pelo player do Google Drive via iframe. Para evitar a tela "Solicitar acesso", configure cada vídeo como "Qualquer pessoa com o link pode ver" ou compartilhe com o e-mail Google do cliente. O compartilhamento por link permite que qualquer pessoa que obtenha o link acesse o arquivo; avalie esse risco para conteúdo privado.
