@@ -30,8 +30,8 @@ function media_lookup(int $id,?array $u): ?array {
         if((string)$id===$s[$key]||($u&&$u['role']==='ADMIN'))return $m;
         return null;
     }
-    if(!$u)return null;
-    if($u['role']==='ADMIN'||($m['status']==='PUBLISHED'&&(int)$u['plan']>=(int)$m['plan']))return $m;
+    if(!$u||$m['purpose']!=='POST'||$m['status']===null)return null;
+    if($u['role']==='ADMIN'||($u['role']==='MEMBER'&&$m['status']==='PUBLISHED'&&in_array((int)$m['plan'],[1,2,3],true)&&(int)$u['plan']>=(int)$m['plan']))return $m;
     return null;
 }
 function byte_range(?string $range,int $size): ?array {

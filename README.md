@@ -9,7 +9,7 @@ Duas implementações independentes da plataforma. Escolha a que se adapta à su
 
 ## PHP — álbuns e upload
 
-O painel Álbuns e mídias permite criar álbuns de fotos ou vídeos, filtrar por plano, tipo e situação, arrastar e enviar vários arquivos com progresso, visualizar miniaturas e mover arquivos entre rascunhos do mesmo tipo. Não há teto de tamanho ou quantidade no aplicativo; os limites de PHP, proxy, armazenamento e hospedagem continuam valendo. Um arquivo por requisição; não há upload fragmentado. O schema SQL existente é preservado. Consulte o [manual](php/Instalacao.html).
+O painel Álbuns e mídias permite criar álbuns de fotos ou vídeos, filtrar por plano, tipo e situação, arrastar e enviar vários arquivos com progresso, visualizar miniaturas e mover arquivos entre rascunhos do mesmo tipo. Não há teto de tamanho ou quantidade no aplicativo; os limites de PHP, proxy, armazenamento e hospedagem continuam valendo. Um arquivo por requisição; não há upload fragmentado. O schema SQL existente é preservado. Links de mídia privada são assinados por sessão, com verificação de plano e status a cada requisição. Links externos de contato são validados na gravação e exibição. A proteção não é DRM. Consulte o [manual](php/Instalacao.html).
 
 ## Google Apps Script
 

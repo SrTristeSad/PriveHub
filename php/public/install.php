@@ -3,6 +3,7 @@ declare(strict_types=1);
 require dirname(__DIR__).'/app/bootstrap.php';
 $error='';
 try{
+    try{if(one('SELECT id FROM installation WHERE id=1'))abort_request(410,'Instalação concluída. Remova install.php do servidor.');}catch(PDOException $e){if($e->getCode()!=='42S02')throw $e;}
     if($_SERVER['REQUEST_METHOD']==='POST'){
         verify_csrf();
         $key=$cfg['setup_key']??'';

@@ -5,10 +5,12 @@ require dirname(__DIR__).'/app/media.php';
 require_installed();
 if(!in_array($_SERVER['REQUEST_METHOD'],['GET','HEAD'],true))abort_request(405,'Método inválido.');
 try{$id=integer($_GET['id']??0);}catch(DomainException $e){abort_request(404,'Arquivo indisponível.');}
-$m=media_lookup($id,current_user());
-if(!$m)abort_request(404,'Arquivo indisponível.');
+$u=current_user();$m=media_lookup($id,$u);
+if(!$m||($m['purpose']==='POST'&&!media_signature_valid($id,$_GET['sig']??null)))abort_request(404,'Arquivo indisponível.');
+if(($_SERVER['HTTP_SEC_FETCH_SITE']??'')==='cross-site')abort_request(404,'Arquivo indisponível.');
 $path=file_path($m['storage_key']);
 if(!is_file($path)||is_link($path))abort_request(404,'Arquivo indisponível.');
+$real=realpath($path);if(!$real||dirname($real)!==storage_root())abort_request(404,'Arquivo indisponível.');
 $size=filesize($path);
 if($size===false||$size!==(int)$m['size_bytes'])abort_request(404,'Arquivo indisponível.');
 $mime=$m['mime'];if(!in_array($mime,['image/jpeg','image/png','image/webp','video/mp4','video/webm','video/ogg'],true))abort_request(404,'Arquivo indisponível.');

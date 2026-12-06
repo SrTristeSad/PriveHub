@@ -29,7 +29,10 @@ if (PHP_SAPI !== 'cli') {
     header('Referrer-Policy: no-referrer');
     header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
     header("Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; media-src 'self'; frame-src https://iframe.dacast.com https://www.webvideocore.net https://www.streamingvideoprovider.com; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'");
-    header('Cache-Control: no-store');
+    header('Cache-Control: private, no-store, max-age=0');
+    header('Cross-Origin-Resource-Policy: same-origin');
+    header('X-Permitted-Cross-Domain-Policies: none');
+    if($cfg['require_https']??true)header('Strict-Transport-Security: max-age=31536000');
     ini_set('session.use_strict_mode','1');
     ini_set('session.use_only_cookies','1');
     session_name('privehub_php');
@@ -100,6 +103,7 @@ function local_date(?string $v,bool $input=false): string {
 function csrf(): string {return $_SESSION['csrf']??=bin2hex(random_bytes(32));}
 function csrf_field(): string {return '<input type="hidden" name="csrf" value="'.h(csrf()).'">';}
 function verify_csrf(): void {
+    if(($_SERVER['HTTP_SEC_FETCH_SITE']??'')==='cross-site')abort_request(403,'Solicitação externa recusada.');
     if($_SERVER['REQUEST_METHOD']!=='POST'||!is_string($_POST['csrf']??null)||!hash_equals(csrf(),$_POST['csrf']))abort_request(403,'Solicitação inválida.');
 }
 function redirect(string $url): never {header('Location: '.$url, true,303);exit;}
@@ -107,7 +111,7 @@ function flash(string $text): void {$_SESSION['flash']=$text;}
 function take_flash(): string {$f=$_SESSION['flash']??'';unset($_SESSION['flash']);return $f;}
 function require_installed(): void {try{if(!one('SELECT id FROM installation WHERE id=1'))abort_request(503,'Execute install.php para configurar.');}catch(PDOException $e){if($e->getCode()==='42S02')abort_request(503,'Execute install.php para configurar.');throw $e;}}
 function eligible(array $u): bool {
-    return $u['status']==='ACTIVE'&&($u['role']==='ADMIN'||($u['expires_on']!==null&&$u['expires_on']>=date('Y-m-d')));
+    return $u['status']==='ACTIVE'&&($u['role']==='ADMIN'||($u['role']==='MEMBER'&&in_array((int)$u['plan'],[1,2,3],true)&&$u['expires_on']!==null&&$u['expires_on']>=date('Y-m-d')));
 }
 function current_user(): ?array {
     if(!isset($_SESSION['uid'],$_SESSION['auth_version'],$_SESSION['issued'])||time()-(int)$_SESSION['issued']>21600)return null;
@@ -140,7 +144,7 @@ function login(string $role): bool {
     session_regenerate_id(true);$_SESSION=['uid'=>(int)$u['id'],'auth_version'=>(int)$u['auth_version'],'issued'=>time(),'csrf'=>bin2hex(random_bytes(32))];
     return true;
 }
-function logout(string $target='index.php'): never {verify_csrf();$_SESSION=[];session_destroy();redirect($target);}
+function logout(string $target='index.php'): never {verify_csrf();$_SESSION=[];$p=session_get_cookie_params();setcookie(session_name(),'', ['expires'=>time()-3600,'path'=>$p['path'],'domain'=>$p['domain'],'secure'=>$p['secure'],'httponly'=>true,'samesite'=>'Lax']);session_destroy();redirect($target);}
 function settings(): array {
     $defaults=['brand'=>'PriveHub','subtitle'=>'Seu espaço exclusivo','profile'=>'Studio Prive','handle'=>'@studioprive','bio'=>'Um espaço reservado para você.','login_message'=>'Entre para acessar seu conteúdo.','footer'=>'Conteúdo exclusivo','accent'=>'#d66a96','background'=>'#111116','surface'=>'#202027','support_email'=>'','whatsapp'=>'','contact_url'=>'','help_url'=>'','renewal_url'=>'','support_hours'=>'','recovery'=>'Entre em contato com o suporte para recuperar o acesso.','avatar'=>'','banner'=>''];
     foreach(all('SELECT setting_key,setting_value FROM settings') as $r)if(array_key_exists($r['setting_key'],$defaults))$defaults[$r['setting_key']]=$r['setting_value'];
@@ -149,9 +153,27 @@ function settings(): array {
 function put_setting(string $key,string $value): void {query('INSERT INTO settings(setting_key,setting_value) VALUES (?,?) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value)',[$key,$value]);}
 function safe_https(mixed $v): string {
     $v=text_value($v,500);if($v==='')return '';
-    $p=parse_url($v);
-    if(!filter_var($v,FILTER_VALIDATE_URL)||!$p||($p['scheme']??'')!=='https'||empty($p['host'])||isset($p['user'])||isset($p['pass']))throw new DomainException('Informe uma URL HTTPS válida.');
+    // Reject ambiguous browser URL syntax, encoded controls, credentials and local hosts.
+    if(preg_match('/[\x00-\x20\x7f\\\\]/',$v)||preg_match('/%(?:0[0-9a-f]|1[0-9a-f]|7f|5c)/i',$v))throw new DomainException('URL contém caracteres proibidos.');
+    $p=parse_url($v);if(!$p)throw new DomainException('URL inválida.');$host=strtolower($p['host']??'');
+    if(!filter_var($v,FILTER_VALIDATE_URL)||!$p||($p['scheme']??'')!=='https'||isset($p['user'])||isset($p['pass'])||isset($p['port'])&&$p['port']!==443||
+       !preg_match('/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{1,62}$/D',$host)||
+       preg_match('/\.(?:local|localhost|internal|test|invalid|example|onion)$/D',$host)||$host==='localhost')throw new DomainException('Informe uma URL HTTPS com domínio público válido.');
     return $v;
+}
+function public_contact_url(mixed $v): string {
+    try{return safe_https($v);}catch(DomainException $e){return '';}
+}
+/** Session-bound capability: copied URLs are not usable in another session. */
+function media_url(int $id): string {
+    $base='media.php?id='.$id;
+    if(!isset($_SESSION['uid']))return $base;
+    $key=$_SESSION['media_key']??=bin2hex(random_bytes(32));
+    return $base.'&sig='.hash_hmac('sha256','media:'.$id,$key);
+}
+function media_signature_valid(int $id,mixed $sig): bool {
+    $key=$_SESSION['media_key']??null;
+    return is_string($key)&&is_string($sig)&&preg_match('/^[a-f0-9]{64}$/D',$sig)===1&&hash_equals(hash_hmac('sha256','media:'.$id,$key),$sig);
 }
 function plan_name(int $p): string {return [1=>'Básico',2=>'Premium',3=>'VIP'][$p]??'Inválido';}
 function storage_root(): string {
@@ -159,7 +181,7 @@ function storage_root(): string {
     $path=$cfg['storage']??'';
     if(!is_string($path)||!is_dir($path)||!is_writable($path))throw new DomainException('Crie uma pasta privada de armazenamento gravável.');
     $root=realpath($path);$web=realpath($_SERVER['DOCUMENT_ROOT']??dirname(__DIR__).'/public');
-    if(!$root||($web&&($root===$web||str_starts_with($root,$web.DIRECTORY_SEPARATOR))))throw new DomainException('Armazenamento deve ficar fora da raiz pública.');
+    if(!$root||!$web||$root===$web||str_starts_with($root,$web.DIRECTORY_SEPARATOR)||str_starts_with($web,$root.DIRECTORY_SEPARATOR))throw new DomainException('Armazenamento deve ficar fora da raiz pública.');
     return $root;
 }
 function file_path(string $key): string {
