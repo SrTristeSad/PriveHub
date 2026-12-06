@@ -102,11 +102,11 @@ class Manager(tk.Tk):
         btn = ttk.Button(controls, text="Fechar painel", command=self.close_admin)
         btn.grid(row=2, column=2, sticky="ew", padx=3)
         self.buttons.append(btn)
-        for i, (label, fn) in enumerate([("Criar backup", self.backup), ("Restaurar backup", self.restore)]):
+        for i, (label, fn) in enumerate([("Criar backup", self.backup), ("Restaurar backup", self.restore), ("Domínio / HTTPS", self.https), ("Desativar HTTPS", self.disable_https)]):
             btn = ttk.Button(controls, text=label, command=fn, style="Action.TButton")
             btn.grid(row=3, column=i, sticky="ew", padx=3, pady=3)
             self.buttons.append(btn)
-        ttk.Label(controls, text="Backup privado · HTTPS e LiveKit remoto ainda não disponíveis.").grid(
+        ttk.Label(controls, text="HTTPS restrito a IP · ambiente TEST · LiveKit remoto pendente.").grid(
             row=4, column=0, columnspan=4, sticky="w", pady=(5, 0))
 
         metrics = ttk.LabelFrame(self, text="3. Recursos da VPS", padding=10)
@@ -266,6 +266,24 @@ class Manager(tk.Tk):
 
     def close_admin(self):
         self.submit("Fechando painel privado", lambda emit: self.remote.close_admin())
+
+    def https(self):
+        domain = simpledialog.askstring("Domínio HTTPS", "Domínio da API (ex.: api.seudominio.com):", parent=self)
+        if not domain:
+            return
+        email = simpledialog.askstring("Certificado", "E-mail para Let's Encrypt:", parent=self)
+        if not email:
+            return
+        address = simpledialog.askstring("Acesso de teste", "Seu IPv4 público autorizado (um único IP):", parent=self)
+        if not address:
+            return
+        if messagebox.askyesno("Configurar HTTPS de teste", "Confirme que o DNS A aponta para a VPS, que as portas 80 e 443 estão acessíveis e que não há outro site no Nginx. O certificado usa Let's Encrypt; o Gateway só aceitará seu IP. Continuar?"):
+            self.submit("Configurando domínio HTTPS", lambda emit: self.remote.https(
+                PAYLOAD, domain.strip(), email.strip(), address.strip(), emit))
+
+    def disable_https(self):
+        if messagebox.askyesno("Desativar HTTPS", "Bloquear o acesso externo ao Gateway? A API privada continua ativa."):
+            self.submit("Desativando HTTPS", lambda emit: self.remote.disable_https(PAYLOAD, emit))
 
     def backup(self):
         if not messagebox.askyesno("Criar backup", "As APIs serão pausadas durante a cópia. Encerre lives e chamadas. O arquivo NÃO é criptografado e contém dados privados. Deseja continuar?"):

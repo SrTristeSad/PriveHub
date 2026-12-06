@@ -499,3 +499,7 @@ Em VPS dedicada Debian/Ubuntu com systemd, execute `sudo bash install.sh` a part
 ### Backup pelo Server Manager
 
 O Server Manager v0.3 inclui backup lógico e restauração em VPS vazia, com o helper deploy/backup.py e proteção contra inicialização após restauração parcial. Veja [manual do Server Manager](../server-manager/README.md). Dados privados sem criptografia no arquivo; não use com dados reais até homologação.
+
+### HTTPS de teste pelo Server Manager
+
+A v0.4 configura Nginx e Let's Encrypt para o Gateway com acesso restrito a um IPv4 autorizado. Admin e serviços internos continuam privados; LiveKit remoto ainda não configurado. Veja [manual do Server Manager](../server-manager/README.md). Não é uma implantação de produção.

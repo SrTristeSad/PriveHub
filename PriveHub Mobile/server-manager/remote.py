@@ -169,10 +169,12 @@ class Remote:
         self.run(admin_command(email), emit, elevated=True, data=(password + "\n").encode("utf-8"))
 
     @contextmanager
-    def maintenance_stage(self, payload, emit):
+    def maintenance_stage(self, payload, emit, helper_name="backup.py"):
         # Ship the reviewed helper even to a v0.22 origin; no API code update required.
+        if helper_name not in ("backup.py", "https.py"):
+            raise ValueError("Helper inválido.")
         with tarfile.open(payload, "r:gz") as archive:
-            member = archive.getmember("deploy/backup.py")
+            member = archive.getmember("deploy/" + helper_name)
             if not member.isfile() or member.size > 256 * 1024:
                 raise ValueError("Pacote do gerenciador inválido.")
             helper = archive.extractfile(member).read()
@@ -183,7 +185,7 @@ class Remote:
             raise RuntimeError("Diretório temporário inesperado.")
         try:
             with self.client.open_sftp() as sftp:
-                with sftp.file(stage + "/backup.py", "wb") as dst:
+                with sftp.file(stage + "/" + helper_name, "wb") as dst:
                     dst.write(helper)
             yield stage
         finally:
@@ -191,6 +193,17 @@ class Remote:
                 self.run("/bin/rm -rf -- " + shlex.quote(stage), lambda _: None, timeout=30)
             except Exception:
                 emit("\nNão foi possível limpar arquivos temporários privados na VPS.\n")
+
+    def https(self, payload, domain, email, address, emit):
+        with self.maintenance_stage(payload, emit, "https.py") as stage:
+            cmd = "/usr/bin/python3 " + shlex.quote(stage + "/https.py") + " enable " + " ".join(
+                shlex.quote(x) for x in (domain, email, address))
+            self.run(cmd, emit, elevated=True, timeout=1800)
+
+    def disable_https(self, payload, emit):
+        with self.maintenance_stage(payload, emit, "https.py") as stage:
+            self.run("/usr/bin/python3 " + shlex.quote(stage + "/https.py") + " disable",
+                     emit, elevated=True, timeout=120)
 
     def backup(self, payload, destination, emit):
         destination = Path(destination)
