@@ -27,11 +27,12 @@ function runTests(html) {
  const tests=[];function ok(label,b){if(!b)throw Error(label);tests.push(label)}
  const e=id=>elements.get(id);
  app.goHome();
+ ok("social feed enabled",e("collectionGrid").classList.contains("social-feed"));
  ok("home mixes photos and videos",e("collectionCount").textContent==="31 coleções"&&e("collectionGrid").children[0].dataset.key==="VIDEOS:v1");
  ok("home page active",e("navHome").getAttribute("aria-current")==="page"&&e("mobileHome").getAttribute("aria-current")==="page");
  ok("initial page limit",e("collectionGrid").children.length===24&&!e("moreRow").classList.contains("hidden"));
  app.showMoreCollections();ok("load more appends without duplicates",e("collectionGrid").children.length===31&&e("moreRow").classList.contains("hidden"));
- app.switchTab("FOTOS");ok("photos are independent",e("hero").classList.contains("hidden")&&e("collectionCount").textContent==="30 coleções");
+ app.switchTab("FOTOS");ok("grid tabs independent",!e("collectionGrid").classList.contains("social-feed"));ok("photos are independent",!e("hero").classList.contains("hidden")&&e("collectionCount").textContent==="30 coleções");
  e("searchInput").value="album especial";app.renderCollections();ok("accent insensitive search",e("collectionCount").textContent==="1 coleção");
  e("levelFilter").value="BASICO";app.renderCollections();ok("plan and query filter combine",e("collectionCount").textContent==="0 coleções");
  app.clearCollectionFilters();ok("clear filters",e("collectionCount").textContent==="30 coleções");

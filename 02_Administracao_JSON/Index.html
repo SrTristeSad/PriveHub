@@ -289,8 +289,12 @@ main{padding:24px 0 60px}
           </div>
 
           <div class="fg">
-            <label for="cCode">Código personalizado (opcional)</label>
-            <input class="input" id="cCode" type="text" placeholder="Vazio = gerar automático" style="text-transform:uppercase">
+            <label for="cEmail">E-mail do cliente</label>
+            <input class="input" id="cEmail" type="email" autocomplete="off" required maxlength="254">
+          </div>
+          <div class="fg">
+            <label for="cPassword">Senha inicial (mínimo 12 caracteres)</label>
+            <input class="input" id="cPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
           </div>
 
           <div class="fg">
@@ -313,7 +317,7 @@ main{padding:24px 0 60px}
         <p>Bloqueie, libere, renove dias ou edite qualquer linha diretamente por aqui.</p>
 
         <div class="toolbar">
-          <input class="input" id="qSearch" type="search" placeholder="Buscar nome, código ou obs..." oninput="renderList()">
+          <input class="input" id="qSearch" type="search" placeholder="Buscar nome, e-mail ou obs..." oninput="renderList()">
           <select class="input" id="qStatus" onchange="renderList()">
             <option value="TODOS">Todos</option>
             <option value="ATIVO">Podem acessar (Ativos)</option>
@@ -358,11 +362,15 @@ main{padding:24px 0 60px}
     <p>Altere os dados deste cliente:</p>
     <form onsubmit="saveEdit(event)">
       <input type="hidden" id="eClientId">
-      <input type="hidden" id="eOrigCode">
+      <input type="hidden" id="eOrigEmail">
 
       <div class="fg">
-        <label for="eCode">Código de acesso</label>
-        <input class="input" id="eCode" type="text" style="text-transform:uppercase" required>
+        <label for="eEmail">E-mail</label>
+        <input class="input" id="eEmail" type="email" required maxlength="254">
+      </div>
+      <div class="fg">
+        <label for="ePassword">Nova senha (deixe vazio para manter)</label>
+        <input class="input" id="ePassword" type="password" autocomplete="new-password" minlength="12" maxlength="128">
       </div>
       <div class="fg">
         <label for="eName">Nome do cliente</label>
@@ -424,7 +432,7 @@ function esc(s) {
 }
 
 function openModal(id) { document.getElementById(id).classList.add('show'); }
-function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+function closeModal(id) { document.getElementById(id).classList.remove('show'); if(id==='editModal')document.getElementById('ePassword').value=''; }
 
 function pickDays(d) {
   document.getElementById('cDays').value = d;
@@ -485,6 +493,9 @@ function doLogout() {
   sessionStorage.removeItem(STORAGE_KEY);
   TOKEN = null;
   CLIENTS = [];
+  document.getElementById('cPassword').value='';
+  document.getElementById('ePassword').value='';
+  closeModal('editModal');closeModal('codeModal');
   document.getElementById('appView').classList.add('hidden');
   document.getElementById('loginView').classList.remove('hidden');
   if (t) google.script.run.adminLogout(t);
@@ -524,7 +535,8 @@ function createClient(e) {
     nome: document.getElementById('cName').value.trim(),
     plano: document.getElementById('cPlan').value,
     dias: parseInt(document.getElementById('cDays').value, 10) || 30,
-    codigoPersonalizado: document.getElementById('cCode').value.trim(),
+    email: document.getElementById('cEmail').value.trim(),
+    senha: document.getElementById('cPassword').value,
     observacoes: document.getElementById('cObs').value.trim(),
     liberado: document.getElementById('cAllowed').checked
   };
@@ -549,7 +561,8 @@ function createClient(e) {
       document.getElementById('copyBox').textContent =
         'Olá, ' + c.nome + '! ✨\n' +
         'Seu acesso (' + c.planoLabel + ') foi cadastrado:\n' +
-        '🔑 Código: ' + c.codigo + '\n' +
+        'E-mail: ' + c.email + '\n' +
+        'A senha inicial deve ser comunicada separadamente por um canal seguro.\n' +
         '📅 Válido até: ' + c.dataValidadeBR + '\n' +
         '📌 Status: ' + (c.status === 'ATIVO' ? 'Liberado' : 'Bloqueado');
       openModal('codeModal');
@@ -605,8 +618,10 @@ function openEdit(id) {
   const c = CLIENTS.find(x => x.id === id);
   if (!c) return;
   document.getElementById('eClientId').value = c.id;
-  document.getElementById('eOrigCode').value = c.codigo;
-  document.getElementById('eCode').value = c.codigo;
+  document.getElementById('eOrigEmail').value = c.email;
+  document.getElementById('eEmail').value = c.email;
+  document.getElementById('ePassword').value = '';
+  document.getElementById('ePassword').required=!!c.pendingCredentials;
   document.getElementById('eName').value = c.nome;
   document.getElementById('ePlan').value = c.plano;
   document.getElementById('eDate').value = c.dataValidade;
@@ -618,10 +633,11 @@ function openEdit(id) {
 function saveEdit(e) {
   e.preventDefault();
   const row = parseInt(document.getElementById('eClientId').value, 10);
-  const origCode = document.getElementById('eOrigCode').value;
+  const origEmail = document.getElementById('eOrigEmail').value;
   const btn = document.getElementById('eSaveBtn');
   const payload = {
-    codigo: document.getElementById('eCode').value.trim(),
+    email: document.getElementById('eEmail').value.trim(),
+    senha: document.getElementById('ePassword').value,
     nome: document.getElementById('eName').value.trim(),
     plano: document.getElementById('ePlan').value,
     dataValidade: document.getElementById('eDate').value,
@@ -649,13 +665,13 @@ function saveEdit(e) {
       btn.textContent = 'Salvar';
       toast('Erro: ' + ex.message);
     })
-    .adminUpdateClient(TOKEN, row, origCode, payload);
+    .adminUpdateClient(TOKEN, row, origEmail, payload);
 }
 
 function deleteClientId() {
   const row = parseInt(document.getElementById('eClientId').value, 10);
-  const origCode = document.getElementById('eOrigCode').value;
-  if (!confirm('Tem certeza que deseja excluir permanentemente o código ' + origCode + ' do banco?')) return;
+  const origEmail = document.getElementById('eOrigEmail').value;
+  if (!confirm('Tem certeza que deseja excluir permanentemente a conta ' + origEmail + ' do banco?')) return;
 
   google.script.run
     .withSuccessHandler(res => {
@@ -668,7 +684,7 @@ function deleteClientId() {
       loadAll();
     })
     .withFailureHandler(ex => toast('Erro: ' + ex.message))
-    .adminDeleteClient(TOKEN, row, origCode);
+    .adminDeleteClient(TOKEN, row, origEmail);
 }
 
 function renderList() {
@@ -680,7 +696,7 @@ function renderList() {
     if (st !== 'TODOS' && c.status !== st) return false;
     if (pl !== 'TODOS' && c.plano !== pl) return false;
     if (!q) return true;
-    return (c.nome + ' ' + c.codigo + ' ' + c.observacoes).toLowerCase().includes(q);
+    return (c.nome + ' ' + c.email + ' ' + c.observacoes).toLowerCase().includes(q);
   });
 
   const box = document.getElementById('clientList');
@@ -691,7 +707,7 @@ function renderList() {
 
   box.innerHTML = '';
   list.forEach(c => {
-    const statusText = c.status === 'ATIVO'
+    const statusText = c.pendingCredentials ? 'CREDENCIAIS PENDENTES' : c.status === 'ATIVO'
       ? 'PODE ACESSAR'
       : (c.status === 'EXPIRADO' ? 'EXPIRADO' : 'BLOQUEADO');
 
@@ -709,7 +725,7 @@ function renderList() {
           '<span class="pill st-' + esc(c.status) + '">' + statusText + '</span>' +
         '</div>' +
         '<div class="item-sub">' +
-          '<span class="code-tag">' + esc(c.codigo) + '</span>' +
+          '<span class="code-tag">' + esc(c.email || 'E-mail e senha pendentes') + '</span>' +
           '<span>Validade: <strong style="color:#e6f0ff">' + esc(c.dataValidadeBR) + '</strong>' + esc(daysLabel) + '</span>' +
         '</div>' +
         (c.observacoes ? '<div class="item-obs">' + esc(c.observacoes) + '</div>' : '') +
@@ -722,8 +738,8 @@ function renderList() {
         '<button type="button" class="b-act">Editar</button>' +
       '</div>';
     const buttons = div.querySelectorAll('.item-btns button');
-    buttons[0].addEventListener('click', () => renewDays(c.id, c.codigo, 30));
-    buttons[1].addEventListener('click', () => toggleAccess(c.id, c.codigo, !c.podeAcessar));
+    buttons[0].addEventListener('click', () => renewDays(c.id, c.email, 30));
+    buttons[1].addEventListener('click', () => toggleAccess(c.id, c.email, !c.podeAcessar));
     buttons[2].addEventListener('click', () => openEdit(c.id));
     box.appendChild(div);
   });

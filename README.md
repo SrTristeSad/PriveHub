@@ -1,33 +1,43 @@
 # PriveHub — Plataforma de conteúdo exclusivo
 
-**v0.4 — Player e galeria do cliente, com JSON privado no Google Drive**
+**v0.5 — Perfil social e login por e-mail e senha**
 
 Dois Web Apps independentes em Google Apps Script, sem VPS e sem Google Sheets:
-- **Cliente:** login por código, catálogo de fotos e vídeos por plano e validação de sessões.
+- **Cliente:** login por e-mail e senha, catálogo de fotos e vídeos por plano e validação de sessões.
 - **Admin:** cadastro, edição, renovação, bloqueio e exclusão de clientes.
 
 O painel é o único escritor do arquivo `privehub-clientes.json`. O cliente lê o mesmo arquivo, identificado pelo ID do Drive, a cada autorização. A edição usa um lock no projeto administrativo para serializar gravações. Não execute vários projetos administrativos gravando o mesmo arquivo.
 
-## Interface do cliente — v0.3
+## Atualização v0.5
+
+- Perfil com banner, avatar de iniciais, nome, bio, feed e abas de fotos/vídeos. Cada coleção existente aparece como publicação, usando títulos e datas do Drive. Personalize PROFILE_NAME, PROFILE_HANDLE e PROFILE_BIO no APP_CONFIG. Banner e avatar são visuais provisórios, não mídias reais.
+- Só aparecem coleções autorizadas pelo servidor; os planos continuam cumulativos (Básico; Básico + Premium; todos para VIP). Não há publicações bloqueadas ou anúncios de outros planos.
+- Player próprio com controles sobrepostos e galeria simplificada com pontos, setas, gestos e zoom. O limite de 8 MiB e a alternativa explícita pelo Drive permanecem.
+- Login por e-mail e senha, cadastro e redefinição pelo admin. Não há registro público nem recuperação automática por e-mail.
+- Senhas de clientes armazenadas com PBKDF2-HMAC-SHA256 (600 mil iterações, salt individual; SJCL 1.0.8 sob licença BSD). Senhas e hashes não são retornados pelo painel. O limite de tentativas baseado em CacheService é best-effort, sujeito a evicção e quotas; teste desempenho no Apps Script. A credencial separada do proprietário do painel continua como antes.
+
+**Migração obrigatória de v0.2–v0.4:** pare as implantações antigas. Atualize os dois projetos (Code.gs e Index.html), execute configurarGerenciador no admin para migrar schema 1 → 2 e gerar backup privado. Os clientes mantêm nome/plano/validade/status, mas ficam sem credenciais até cadastrar e-mail e senha pelo formulário Editar. Os códigos antigos não funcionam e as sessões antigas expiram. Não publique o backup. Execute instalarPlataforma e publique novas versões após validar o acesso.
+
+## Interface do cliente — histórico v0.3
 
 - Páginas independentes: Início, Fotos, Vídeos e Minha conta.
 - Início mostra coleções recentes de fotos e vídeos, com acesso rápido às categorias.
 - Busca sem distinção de acentos, filtro por plano, ordenação e carregamento incremental de 24 coleções.
 - Navegação fixa no celular, botões maiores, retorno à posição da lista e suporte a teclado.
 - Catálogo com mensagens de erro e nova tentativa, proteção contra respostas atrasadas e cache limitado de imagens.
-- Painel administrativo e backend JSON permanecem inalterados.
+- Na v0.3, o painel administrativo e backend JSON permaneciam inalterados.
 
-Para atualizar uma implantação existente, substitua apenas o HTML Index do projeto cliente e publique nova versão. Teste a interface em seu navegador e celular.
+Para a v0.5 siga a migração acima.
 
 ## Player e galeria — v0.4
 
 - Player HTML5 próprio para MP4, WebM e Ogg de até 8 MiB, sujeito ao codec suportado pelo navegador. O servidor valida sessão, plano e pasta antes de entregar os bytes privados via Apps Script. O navegador carrega o arquivo completo antes de reproduzir; não é streaming adaptativo.
 - Controle de velocidade, salto de 10 segundos, controles nativos e navegação entre vídeos. Tela cheia depende do navegador e das permissões do iframe do Apps Script.
 - Arquivos maiores ou incompatíveis oferecem uma alternativa explícita no player do Drive, com nova validação de acesso. Não é necessário tornar arquivos pequenos públicos. Vídeos privados maiores continuarão sujeitos às permissões do Drive; não altere o compartilhamento para contornar essa restrição.
-- Galeria em grade quadrada, visualizador em tela inteira, zoom 2×, setas, gestos laterais, faixa de até sete miniaturas e contador. Ao fechar, libera a mídia ativa e restaura foco.
+- Galeria em grade quadrada, visualizador em tela inteira, zoom 2×, setas, gestos laterais, faixa de até sete indicadores e contador. Ao fechar, libera a mídia ativa e restaura foco.
 - O limite de 8 MiB é uma escolha conservadora desta versão, não uma garantia de quota do Google. Os arquivos são entregues ao navegador autorizado, não há DRM. Para vídeos grandes privados com player próprio, será necessário um serviço de streaming com suporte a HTTP Range ou HLS e autorização temporária.
 
-Atualização: substitua Code.gs e Index.html do projeto cliente, publique nova versão e teste com MP4 H.264/AAC pequeno, vídeo maior e diferentes planos. O admin e o JSON não mudam.
+Teste MP4 H.264/AAC pequeno, vídeo maior e diferentes planos.
 
 ## Estrutura
 
@@ -52,14 +62,14 @@ Não compartilhe o banco JSON, a senha, as propriedades ou os dados de clientes.
 
 ```json
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "revision": 0,
   "nextId": 1,
   "clients": []
 }
 ```
 
-Cada cliente possui `id` numérico estável, `codigo`, `nome`, `plano` (BASICO, PREMIUM ou VIP), `dataCriacao`, `dataValidade` (YYYY-MM-DD), `status` (ATIVO, BLOQUEADO ou EXPIRADO) e `observacoes`. O servidor recusa registros inválidos, IDs/códigos duplicados e arquivos corrompidos. Datas de validade são obrigatórias. Cada alteração administrativa aumenta a revisão.
+Cada cliente possui `id` numérico estável, `email`, `credentials` (hash, salt, algoritmo e iterações), `authVersion`, `nome`, `plano` (BASICO, PREMIUM ou VIP), `dataCriacao`, `dataValidade` (YYYY-MM-DD), `status` (ATIVO, BLOQUEADO ou EXPIRADO) e `observacoes`. O servidor recusa registros inválidos, IDs/e-mails duplicados e arquivos corrompidos. Datas de validade são obrigatórias. Cada alteração administrativa aumenta a revisão.
 
 ## Mídias
 
