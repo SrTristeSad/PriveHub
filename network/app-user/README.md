@@ -1,4 +1,4 @@
-# PriveHub — app dos usuários v0.1 (Network v0.11)
+# PriveHub — app dos usuários v0.2 (Network v0.12)
 
 Aplicativo único para seguir e acessar vários canais. React Native 0.81.5, React 19.1, Expo SDK 54 e TypeScript, mantendo a base do Studio. A combinação expo-image, expo-video e expo-crypto segue as versões registradas no arquivo bundledNativeModules.json do SDK 54. Não há build APK/IPA nesta entrega.
 
@@ -19,13 +19,38 @@ Copie .env.example para .env e configure EXPO_PUBLIC_API_URL=http://10.0.2.2:810
 - Exploração por nome e identificador, canais seguidos, detalhes de canal, planos ativos e publicações acessíveis. Seguir/deixar de seguir usa API idempotente. A tela não presume estado inicial de follow ou like quando a API não fornece esse dado.
 - Assinaturas gratuitas de 30 dias, sem renovação automática, listagem de próprias assinaturas e cancelamento com revision. Usa UUID de intenção enquanto a tela permanece montada para reduzir duplicação. O servidor é autoritativo e impede dois períodos simultâneos no mesmo canal. Planos pagos são exibidos com pagamento indisponível; não há compra, recarga ou conversão de créditos.
 - Detalhe de publicação, curtida/retirada, denúncia por categoria. O app consulta o post diretamente e não inventa metadados. Anexos só são carregados mediante ação explícita. HEAD autenticado consulta MIME; imagens JPEG/PNG/WebP usam expo-image e cachePolicy none; vídeos MP4/WebM usam expo-video, autorização em headers, useCaching false, sem autoplay ou modo picture-in-picture. Apenas um anexo aberto por vez. O URL é construído a partir do UUID e origem configurada, nunca de link arbitrário retornado pelo servidor. A compatibilidade real com cabeçalhos HTTP Range, codecs, especialmente WebM no iOS, e comportamento de cache/redirect nativo precisa ser testada. Não é DRM; buffers, capturas de tela ou transferências em andamento podem persistir.
-- Feed de lives autorizadas, sem player ao vivo ou solicitação de chamada neste estágio; integração nativa LiveKit pendente.
+- Feed de lives autorizadas, player nativo LiveKit experimental, solicitação de chamadas, consulta de convites e entrada após aceitação.
 - Conta, carteira fictícia, avisos persistentes, preferências, marcação de leitura. Ao abrir aviso, o recurso é consultado novamente e pode estar indisponível. Não há push.
 
 ## Sessões e segurança
 
 Bearer somente em memória. Sessão não é restaurada após fechar processo. Logout local tenta revogar token remoto; falha é informada. 401 nas APIs JSON invalida a sessão correspondente. A navegação privada é desmontada ao sair do primeiro plano; na volta, exige consulta bem-sucedida da conta antes de renderizar novamente. O preview também fecha ao sair do primeiro plano. Não há cache offline intencional. O servidor continua responsável por autorização e revogação. Não assuma que bloquear o app evita captura pelo sistema operacional.
 
-A versão é experimental, sem compilação nativa ou execução de TypeScript confirmadas. Teste com contas fictícias, canais separados, assinatura gratuita/cortesia, post exclusivo sem autorização, bloqueio de conta/canal, revogação, feed com páginas vazias, denúncias, logout, retorno do background, HEAD/Range e reproduções de arquivos fictícios. Teste redirects e ausência de cache em cada plataforma. Não utilize dados reais ou distribua o app antes de homologação, revisão de segurança, mecanismos de verificação/consentimento e requisitos legais e das plataformas. LiveKit, chamadas, push e pagamentos reais continuam pendentes.
+A versão é experimental, sem compilação nativa ou execução de TypeScript confirmadas. Teste com contas fictícias, canais separados, assinatura gratuita/cortesia, post exclusivo sem autorização, bloqueio de conta/canal, revogação, feed com páginas vazias, denúncias, logout, retorno do background, HEAD/Range e reproduções de arquivos fictícios. Teste redirects e ausência de cache em cada plataforma. Não utilize dados reais ou distribua o app antes de homologação, revisão de segurança, mecanismos de verificação/consentimento e requisitos legais e das plataformas. Homologação do LiveKit, push e pagamentos reais continuam pendentes.
 
 Referências: https://github.com/expo/expo/blob/sdk-54/packages/expo/bundledNativeModules.json ; https://docs.expo.dev/versions/v54.0.0/sdk/image/ ; https://docs.expo.dev/versions/v54.0.0/sdk/video/ .
+
+## LiveKit nativo — teste local (v0.12)
+
+Os dois apps agora possuem um cliente WebRTC experimental: LiveKit React Native 2.9.6, WebRTC 137.0.2, livekit-client 2.15.8, plugin LiveKit 1.0.2 e plugin WebRTC 13.0.0 para Expo 54. As versões são uma base explícita a homologar; a combinação de plugins, dependências nativas e Expo não foi compilada neste ambiente. O Expo Go não é compatível. Execute em cada pasta de aplicativo:
+
+    npm install
+    npx expo install --check
+    npm run typecheck
+    npm run android
+
+Para iOS, use macOS/Xcode e npm run ios. Se já existirem pastas nativas geradas por uma compilação anterior, faça backup de customizações e regenere com npx expo prebuild (use --clean apenas se puder descartar alterações nativas locais). Não distribua build de desenvolvimento. Referências: https://docs.livekit.io/transport/sdk-platforms/expo/ ; https://github.com/expo/config-plugins/tree/main/packages/react-native-webrtc .
+
+### Conexão e comportamento
+
+Inicie Manager com --with-livekit ou seu LiveKit externo de teste. Gateway permanece como entrada HTTP; o WebRTC comunica diretamente com o servidor LiveKit. Em ambiente local, o token pode apontar para ws://127.0.0.1:7880. O app converte o hostname loopback para o hostname do Gateway local no emulador Android. Em USB, use adb reverse tcp:8100 tcp:8100 e adb reverse tcp:7880 tcp:7880; para mídia via ICE/TCP, pode ser necessário adb reverse tcp:7881 tcp:7881 e configuração de candidatos alcançáveis pelo dispositivo. O mapeamento de sinalização não garante conectividade ICE/UDP/TCP; valide candidatos, portas, firewall, TURN e roteamento. Para acesso remoto use WSS e HTTPS confiáveis, com LiveKit configurado para endereços de mídia alcançáveis. Não exponha os serviços internos. O Manager local não configura acesso remoto. Use apenas dados fictícios.
+
+- Studio: cria live gratuita ou por nível, após confirmação de direitos/consentimento; aceita ou recusa convites; configura disponibilidade manual de chamadas. Convites consultados a cada 3 s enquanto a tela está aberta. Desative disponibilidade antes de sair; não há presença automática ou push.
+- PriveHub: assiste lives autorizadas, solicita chamada de voz ou vídeo com confirmação explícita, consulta o convite a cada 3 s na tela, entra após aceitação; lista chamadas próprias em aba independente. Pode bloquear/desbloquear chamadas do criador. Não há cobrança.
+- Ambos: tokens de sala obtidos da API, nunca de credencial interna ou URL arbitrária digitada pelo usuário. Câmera/microfone iniciam desligados. Ativação manual, apenas participantes com permissão; chamada AUDIO não apresenta câmera e o espectador não apresenta publicação. Sala privada limitada pelo servidor. Não há compartilhamento de tela ou gravação pela plataforma. A captura de tela/gravação pelo dispositivo não é impedida.
+- A sala reconsulta a autorização pelo endpoint de token a cada 15 s, sem substituir o token de conexão ativo. Falha fecha a sala local. O servidor continua responsável por expulsar participantes ou encerrar sessões. O SDK pode reconectar automaticamente. Na saída, troca de estado de AppState ou desmontagem, solicita desconexão local, para sessão de áudio e tenta encerrar sessão do host/participantes pela API; se rede indisponível, encerramento remoto não é garantido. Espectadores não encerram a live. Por segurança, a mudança para inactive também fecha a sala; uma janela nativa de permissão pode exigir que o usuário conceda permissão e reabra a sala. Teste esse comportamento no iOS. Não há chamada em segundo plano, toque nativo, E2EE, pagamento, chat ou push.
+- Denúncia de sala por categoria, processamento administrativo e encerramento seguem Realtime. A declaração de consentimento não comprova maioridade/consentimento real.
+
+### Homologação obrigatória
+
+Teste dois dispositivos/instâncias com contas fictícias: iniciar live e ligar microfone/câmera manualmente, assistir sem publicação, restrição por assinatura, chamada recusada/aceita/expirada, áudio sem câmera, permissões do SO negadas, mudança de foreground, perda de rede, saída, bloqueio, revogação administrativa e logout. Verifique que nenhuma transmissão ou captura persiste ao fechar a tela. Não utilize conteúdo ou usuários reais, não faça distribuição e não considere esta integração pronta até executar os testes nativos e com o servidor de mídia.

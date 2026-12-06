@@ -1,3 +1,5 @@
+import {registerGlobals} from '@livekit/react-native';
+import {RoomScreen,MediaRoom,RoomMode} from './src/RoomScreen';
 import React,{useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {Alert,AppState,Pressable,StatusBar,Text,View} from 'react-native';
 import {SafeAreaProvider,SafeAreaView} from 'react-native-safe-area-context';
@@ -7,6 +9,7 @@ import {Button,Card,Feedback,Field,H,Screen,T,Toggle,useAction,styles,colors} fr
 import {Channels,Overview,Plans,Posts,Subscribers} from './src/Studio';
 import {Realtime} from './src/Realtime';
 import {AccountPage} from './src/Account';
+registerGlobals();
 type Session={token:string;account:Account};
 type Tab='home'|'posts'|'plans'|'subscribers'|'realtime'|'account';
 function Login({onLogin}:{onLogin:(s:Session)=>void}){
@@ -18,9 +21,9 @@ function Login({onLogin}:{onLogin:(s:Session)=>void}){
  })}/><Button secondary label={register?'Já tenho conta':'Criar conta'} disabled={a.busy} onPress={()=>{R(!register);M('');P('');}}/></Card><T muted>Verificação de maioridade e aprovação de criador são obrigatórias. Use apenas dados fictícios no desenvolvimento.</T></Screen>;
 }
 function Main(){
- const [session,S]=useState<Session|null>(null),[channel,C]=useState<Channel|null>(null),[tab,Tb]=useState<Tab>('home'),[message,M]=useState(''),[transferring,setTransferring]=useState(false);
+ const [session,S]=useState<Session|null>(null),[channel,C]=useState<Channel|null>(null),[tab,Tb]=useState<Tab>('home'),[message,M]=useState(''),[transferring,setTransferring]=useState(false),[media,setMedia]=useState<{info:MediaRoom;mode:RoomMode}|null>(null);
  const live=useRef<Session|null>(null);live.current=session;
- const clear=useCallback((msg='')=>{live.current=null;S(null);C(null);Tb('home');setTransferring(false);M(msg);},[]);
+ const clear=useCallback((msg='')=>{live.current=null;S(null);C(null);Tb('home');setTransferring(false);setMedia(null);M(msg);},[]);
  const token=session?.token??null;
  const onUnauthorized=useCallback(()=>{if(live.current?.token===token)clear('Sessão encerrada. Entre novamente.');},[token,clear]);
  const api=useMemo(()=>apiClient(token,onUnauthorized),[token,onUnauthorized]);
@@ -29,13 +32,14 @@ function Main(){
   const d=await api<{account:Account}>('/v1/identity/me');
   if(live.current?.token!==token)return;
   if(d.account.role!=='USER'||d.account.status!=='ACTIVE'){clear('Conta indisponível.');return;}
-  S({token,account:d.account});if(!eligible(d.account))C(null);
+  S({token,account:d.account});if(!eligible(d.account)){C(null);setMedia(null);}
  },[token,api,clear]);
  useEffect(()=>{if(!token)return;const sub=AppState.addEventListener('change',state=>{if(state==='active')void refresh().catch(()=>{});});return()=>sub.remove();},[token,refresh]);
  const logout=()=>Alert.alert('Sair do Studio?','A sessão local será encerrada. Conclua uploads antes de sair.',[{text:'Cancelar'},{text:'Sair',onPress:()=>{const old=live.current;clear();if(old)void apiClient(old.token)('/v1/identity/logout','POST').catch(()=>{M('Sessão local encerrada; revogação remota não confirmada.');});}}]);
  if(!session)return <><Login onLogin={s=>{live.current=s;S(s);C(null);M('');}}/>{!!message&&<Text style={[styles.error,{padding:16}]}>{message}</Text>}</>;
  const account=session.account;
  if(!eligible(account))return <Pending api={api} account={account} refresh={refresh} logout={logout}/>;
+ if(media)return <RoomScreen key={media.info.id} api={api} info={media.info} mode={media.mode} onClose={()=>setMedia(null)}/>;
  const tabs:{id:Tab;label:string}[]=[{id:'home',label:'Início'},{id:'posts',label:'Conteúdo'},{id:'plans',label:'Planos'},{id:'subscribers',label:'Assinantes'},{id:'realtime',label:'Lives'},{id:'account',label:'Conta'}];
  if(!channel)return <><View style={styles.header}><T muted>PRIVEHUB STUDIO</T><View style={[styles.row,{justifyContent:'space-between'}]}><H>Olá, {account.name}</H><Button secondary label="Sair" onPress={logout}/></View></View><Channels api={api} onSelect={c=>{if(live.current?.token===token){C(c);Tb('home');}}}/></>;
  return <><View style={styles.header}><T muted>PRIVEHUB STUDIO · TESTE</T><View style={[styles.row,{justifyContent:'space-between'}]}><H>{channel.name}</H><Button secondary label="Trocar canal" disabled={transferring} onPress={()=>{C(null);Tb('home');}}/><Button secondary label="Sair" disabled={transferring} onPress={logout}/></View></View><View style={{flex:1}} key={channel.id+':'+tab}>
@@ -43,7 +47,7 @@ function Main(){
  {tab==='posts'&&<Posts api={api} channel={channel} token={session.token} onUnauthorized={onUnauthorized} onTransfer={v=>{if(live.current?.token===token)setTransferring(v);}}/>}
  {tab==='plans'&&<Plans api={api} channel={channel}/>}
  {tab==='subscribers'&&<Subscribers api={api} channel={channel}/>}
- {tab==='realtime'&&<Realtime api={api} channel={channel}/>}
+ {tab==='realtime'&&<Realtime api={api} channel={channel} onOpen={(info,mode)=>{if(live.current?.token===token&&AppState.currentState==='active')setMedia({info,mode});}}/>}
  {tab==='account'&&<AccountPage api={api} account={account} onRefresh={refresh}/>}
  </View><View style={styles.nav}>{tabs.map(x=><Pressable key={x.id} accessibilityRole="tab" disabled={transferring} accessibilityState={{selected:tab===x.id,disabled:transferring}} style={styles.tab} onPress={()=>Tb(x.id)}><Text style={[styles.tabText,tab===x.id&&styles.selected]}>{x.label}</Text></Pressable>)}</View></>;
 }

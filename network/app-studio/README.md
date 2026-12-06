@@ -1,4 +1,4 @@
-# PriveHub Studio — v0.1 (Network v0.10)
+# PriveHub Studio — v0.2 (Network v0.12)
 
 Aplicativo único para criadores de vários canais. React Native 0.81, React 19.1, TypeScript e Expo SDK 54 (base selecionada explicitamente; não é a versão mais recente do Expo). Android e iOS como alvos, sem binários gerados. Não há banco local, serviço pago de build obrigatório nem Docker. A API existente é a fonte de verdade.
 
@@ -14,7 +14,7 @@ Aplicativo único para criadores de vários canais. React Native 0.81, React 19.
     npm run typecheck
     npm run android
 
-A primeira compilação nativa requer internet, Android SDK e ferramentas locais. Para iOS, execute npm run ios em macOS com Xcode. A configuração usa uma base Expo versionada anterior à atual; não presume compatibilidade com o Expo Go instalado hoje. Use build de desenvolvimento compatível. Se a rede HTTP local for bloqueada pelo build/dispositivo, use configuração de debug específica ou um proxy HTTPS confiável. Não habilite tráfego HTTP global em build de distribuição. Para acesso remoto, configure exclusivamente HTTPS no Gateway por proxy reverso com certificado confiável e atualize EXPO_PUBLIC_API_URL antes de compilar. Nunca inclua segredos internos em variáveis EXPO_PUBLIC.
+A primeira compilação nativa requer internet, Android SDK e ferramentas locais. O LiveKit exige build de desenvolvimento. Para iOS, execute npm run ios em macOS com Xcode. A configuração usa uma base Expo versionada anterior à atual; não presume compatibilidade com o Expo Go instalado hoje. Use build de desenvolvimento compatível. Se a rede HTTP local for bloqueada pelo build/dispositivo, use configuração de debug específica ou um proxy HTTPS confiável. Não habilite tráfego HTTP global em build de distribuição. Para acesso remoto, configure exclusivamente HTTPS no Gateway por proxy reverso com certificado confiável e atualize EXPO_PUBLIC_API_URL antes de compilar. Nunca inclua segredos internos em variáveis EXPO_PUBLIC.
 
 ## O que está implementado
 
@@ -23,7 +23,7 @@ A primeira compilação nativa requer internet, Android SDK e ferramentas locais
 - Publicações gratuitas, promocionais e exclusivas; álbuns, filtros e paginação, criação/edição de rascunho, revisão, arquivamento.
 - Seleção de fotos e vídeos locais, envio binário sequencial por expo-file-system/legacy (sem base64), progresso, vínculo e desvínculo em rascunho por revision. O seletor copia arquivos para cache; tenta apagar as cópias após a fila. Não remove o original. Falhas de upload/vínculo interrompem a fila. Um arquivo enviado e não vinculado fica privado; consulte a lista e vincule novamente. Recarregue o estado do servidor em conflito de revisão. O limite de tamanho é o do host e do armazenamento/dispositivo; não há retomada de upload, upload em segundo plano confiável ou preview/reprodução nesta versão. Navegação e saída local ficam desabilitadas durante upload, mas encerramento do sistema ou suspensão de conta ainda podem interromper o fluxo.
 - Lista de assinantes por canal e saldo fictício da conta, histórico recente de notificações e preferências.
-- Lives/chamadas: consulta de preferências, convites e salas; recusa de convite e encerramento. Não inicia live nem aceita convite sem SDK de mídia nativo. Salvar preferências mantém disponibilidade desativada. Não há câmera, microfone, toque, push, chamadas pagas ou player. A listagem de salas usa a primeira página da conta e filtra o canal.
+- Lives/chamadas: SDK LiveKit nativo experimental, início de transmissão, aceitação/recusa, disponibilidade manual, câmera e microfone controlados pelo participante. Consulte a seção LiveKit abaixo. A listagem de salas usa a primeira página da conta e filtra o canal.
 - Interface escura em português, navegação interna e estados de erro/carregamento.
 
 ## Segurança e testes
@@ -33,3 +33,28 @@ Sessão Bearer somente em memória; não é gravada em armazenamento persistente
 Esta entrega é experimental e não foi compilada em Android/iOS. O install, typecheck, compatibilidade do Expo, envio com Content-Length, cancelamento, revisão, logout durante falhas e comportamento de rede precisam ser testados. Use exclusivamente dados e mídia fictícios. Teste com dois criadores, dois canais, conta pendente, suspensão, alteração concorrente de revisão, upload inválido, arquivo grande e fila interrompida. Não publique nas lojas nem use conteúdo real sem revisar requisitos legais, proteção de menores, consentimento, políticas de distribuição e segurança. A carteira e Realtime ainda operam em TEST.
 
 Referências: https://expo.dev/sdk/54 ; https://docs.expo.dev/versions/v54.0.0/sdk/document-picker/ ; https://docs.expo.dev/versions/v54.0.0/sdk/filesystem-legacy/ .
+
+## LiveKit nativo — teste local (v0.12)
+
+Os dois apps agora possuem um cliente WebRTC experimental: LiveKit React Native 2.9.6, WebRTC 137.0.2, livekit-client 2.15.8, plugin LiveKit 1.0.2 e plugin WebRTC 13.0.0 para Expo 54. As versões são uma base explícita a homologar; a combinação de plugins, dependências nativas e Expo não foi compilada neste ambiente. O Expo Go não é compatível. Execute em cada pasta de aplicativo:
+
+    npm install
+    npx expo install --check
+    npm run typecheck
+    npm run android
+
+Para iOS, use macOS/Xcode e npm run ios. Se já existirem pastas nativas geradas por uma compilação anterior, faça backup de customizações e regenere com npx expo prebuild (use --clean apenas se puder descartar alterações nativas locais). Não distribua build de desenvolvimento. Referências: https://docs.livekit.io/transport/sdk-platforms/expo/ ; https://github.com/expo/config-plugins/tree/main/packages/react-native-webrtc .
+
+### Conexão e comportamento
+
+Inicie Manager com --with-livekit ou seu LiveKit externo de teste. Gateway permanece como entrada HTTP; o WebRTC comunica diretamente com o servidor LiveKit. Em ambiente local, o token pode apontar para ws://127.0.0.1:7880. O app converte o hostname loopback para o hostname do Gateway local no emulador Android. Em USB, use adb reverse tcp:8100 tcp:8100 e adb reverse tcp:7880 tcp:7880; para mídia via ICE/TCP, pode ser necessário adb reverse tcp:7881 tcp:7881 e configuração de candidatos alcançáveis pelo dispositivo. O mapeamento de sinalização não garante conectividade ICE/UDP/TCP; valide candidatos, portas, firewall, TURN e roteamento. Para acesso remoto use WSS e HTTPS confiáveis, com LiveKit configurado para endereços de mídia alcançáveis. Não exponha os serviços internos. O Manager local não configura acesso remoto. Use apenas dados fictícios.
+
+- Studio: cria live gratuita ou por nível, após confirmação de direitos/consentimento; aceita ou recusa convites; configura disponibilidade manual de chamadas. Convites consultados a cada 3 s enquanto a tela está aberta. Desative disponibilidade antes de sair; não há presença automática ou push.
+- PriveHub: assiste lives autorizadas, solicita chamada de voz ou vídeo com confirmação explícita, consulta o convite a cada 3 s na tela, entra após aceitação; lista chamadas próprias em aba independente. Pode bloquear/desbloquear chamadas do criador. Não há cobrança.
+- Ambos: tokens de sala obtidos da API, nunca de credencial interna ou URL arbitrária digitada pelo usuário. Câmera/microfone iniciam desligados. Ativação manual, apenas participantes com permissão; chamada AUDIO não apresenta câmera e o espectador não apresenta publicação. Sala privada limitada pelo servidor. Não há compartilhamento de tela ou gravação pela plataforma. A captura de tela/gravação pelo dispositivo não é impedida.
+- A sala reconsulta a autorização pelo endpoint de token a cada 15 s, sem substituir o token de conexão ativo. Falha fecha a sala local. O servidor continua responsável por expulsar participantes ou encerrar sessões. O SDK pode reconectar automaticamente. Na saída, troca de estado de AppState ou desmontagem, solicita desconexão local, para sessão de áudio e tenta encerrar sessão do host/participantes pela API; se rede indisponível, encerramento remoto não é garantido. Espectadores não encerram a live. Por segurança, a mudança para inactive também fecha a sala; uma janela nativa de permissão pode exigir que o usuário conceda permissão e reabra a sala. Teste esse comportamento no iOS. Não há chamada em segundo plano, toque nativo, E2EE, pagamento, chat ou push.
+- Denúncia de sala por categoria, processamento administrativo e encerramento seguem Realtime. A declaração de consentimento não comprova maioridade/consentimento real.
+
+### Homologação obrigatória
+
+Teste dois dispositivos/instâncias com contas fictícias: iniciar live e ligar microfone/câmera manualmente, assistir sem publicação, restrição por assinatura, chamada recusada/aceita/expirada, áudio sem câmera, permissões do SO negadas, mudança de foreground, perda de rede, saída, bloqueio, revogação administrativa e logout. Verifique que nenhuma transmissão ou captura persiste ao fechar a tela. Não utilize conteúdo ou usuários reais, não faça distribuição e não considere esta integração pronta até executar os testes nativos e com o servidor de mídia.

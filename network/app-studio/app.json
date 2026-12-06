@@ -2,7 +2,7 @@
   "expo": {
     "name": "PriveHub Studio",
     "slug": "privehub-studio",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "android": {
@@ -14,7 +14,15 @@
       "supportsTablet": true
     },
     "plugins": [
-      "expo-document-picker"
+      "expo-document-picker",
+      "@livekit/react-native-expo-plugin",
+      [
+        "@config-plugins/react-native-webrtc",
+        {
+          "cameraPermission": "Permitir câmera somente quando você ativar a câmera em uma sala.",
+          "microphonePermission": "Permitir microfone somente quando você ativar o microfone em uma sala."
+        }
+      ]
     ]
   }
 }

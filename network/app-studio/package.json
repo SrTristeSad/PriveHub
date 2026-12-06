@@ -1,10 +1,10 @@
 {
   "name": "privehub-studio",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "main": "expo/AppEntry.js",
   "scripts": {
-    "start": "expo start",
+    "start": "expo start --dev-client",
     "android": "expo run:android",
     "ios": "expo run:ios",
     "typecheck": "tsc --noEmit"
@@ -15,7 +15,14 @@
     "react-native": "0.81.5",
     "react-native-safe-area-context": "~5.6.0",
     "expo-document-picker": "~14.0.8",
-    "expo-file-system": "~19.0.21"
+    "expo-file-system": "~19.0.21",
+    "@livekit/react-native": "2.9.6",
+    "@livekit/react-native-webrtc": "137.0.2",
+    "livekit-client": "2.15.8",
+    "@livekit/react-native-expo-plugin": "1.0.2",
+    "@config-plugins/react-native-webrtc": "13.0.0",
+    "expo-dev-client": "~6.0.20",
+    "expo-crypto": "~15.0.9"
   },
   "devDependencies": {
     "@types/react": "~19.1.0",

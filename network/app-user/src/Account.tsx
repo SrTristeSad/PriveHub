@@ -1,3 +1,4 @@
+import type {MediaRoom} from './RoomScreen';
 import React,{useState} from 'react';
 import type {Api} from './api';
 import {uuid} from './api';
@@ -5,10 +6,10 @@ import type {Account,Notice,Page,Room} from './types';
 import {Button,Card,Feedback,H,Screen,T,Toggle,useAction,useLoad} from './ui';
 import {Pages} from './Content';
 type Pref={posts:boolean;lives:boolean;calls:boolean};
-export function Lives({api,onChannel}:{api:Api;onChannel:(id:string)=>void}){
- const [offset,O]=useState(0);
+export function Lives({api,onChannel,onWatch,accountId}:{api:Api;onChannel:(id:string)=>void;onWatch:(r:MediaRoom)=>void;accountId:string}){
+ const [offset,O]=useState(0),a=useAction();
  const d=useLoad(()=>api<Page<Room>>('/v1/realtime/lives?offset='+offset),String(offset));
- return <Screen><H>Transmissões ao vivo</H><T muted>Somente transmissões autorizadas pelo servidor. A reprodução ao vivo será integrada com o SDK nativo LiveKit.</T><Feedback busy={d.busy} error={d.error}/>{d.data?.items.map(r=><Card key={r.id}><H>{r.title}</H><T>{r.minimumLevel===0?'Gratuita':'Restrita a assinantes autorizados'}</T><Button secondary label="Visitar canal" onPress={()=>onChannel(r.channelId)}/><Button label="Player ao vivo pendente" disabled onPress={()=>{}}/></Card>)}{d.data?.items.length===0&&<T muted>Nenhuma live acessível nesta página.</T>}<Pages offset={offset} next={d.data?.nextOffset} onChange={O} step={10}/><Button secondary label="Atualizar lives" onPress={d.reload}/></Screen>;
+ return <Screen><H>Transmissões ao vivo</H><T muted>Somente transmissões autorizadas pelo servidor. A reprodução utiliza LiveKit, sem ativar a câmera ou microfone do espectador.</T><Feedback busy={d.busy} error={d.error}/>{d.data?.items.map(r=><Card key={r.id}><H>{r.title}</H><T>{r.minimumLevel===0?'Gratuita':'Restrita a assinantes autorizados'}</T><Button secondary label="Visitar canal" onPress={()=>onChannel(r.channelId)}/><Button label="Assistir ao vivo" disabled={a.busy} onPress={()=>void a.run(async()=>{const d=await api<{room:MediaRoom}>('/v1/realtime/rooms/'+uuid(r.id));if(d.room.hostId===accountId)throw Error('Use o Studio para sua própria transmissão.');if(d.room.kind!=='LIVE'||d.room.status!=='ACTIVE')throw Error('Live indisponível.');onWatch(d.room);})}/></Card>)}{d.data?.items.length===0&&<T muted>Nenhuma live acessível nesta página.</T>}<Feedback {...a}/><Pages offset={offset} next={d.data?.nextOffset} onChange={O} step={10}/><Button secondary label="Atualizar lives" onPress={d.reload}/></Screen>;
 }
 export function AccountPage({api,account,onRefresh,onLogout,onChannel,onPost}:{api:Api;account:Account;onRefresh:()=>Promise<void>;onLogout:()=>void;onChannel:(id:string)=>void;onPost:(id:string)=>void}){
  const [offset,O]=useState(0),a=useAction();

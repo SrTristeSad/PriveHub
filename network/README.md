@@ -1,4 +1,4 @@
-# PriveHub Network — API v0.11
+# PriveHub Network — API v0.12
 
 Primeira etapa da edição multicanal. Independente de php/ e gscript/. Backend Node.js 22+ (JavaScript ESM), MySQL 8 / MariaDB 10.6, sem Docker obrigatório. PriveHub Studio e PriveHub iniciam a camada móvel React Native para criadores e usuários.
 
@@ -30,11 +30,15 @@ O [PriveHub Admin](admin/README.md) é um servidor web independente em 127.0.0.1
 
 ## Aplicativo dos criadores (v0.10)
 
-O [PriveHub Studio](app-studio/README.md) usa React Native, Expo e TypeScript. Gerencia canais, planos, rascunhos, álbuns, anexos, assinantes, créditos de teste e notificações pelo Gateway. A câmera/microfone e aceitação de chamadas ainda não estão integradas ao SDK LiveKit nativo. O app não possui banco próprio nem credenciais internas. Leia o manual para testar em um emulador; nenhuma API deve ser exposta diretamente ao celular.
+O [PriveHub Studio](app-studio/README.md) usa React Native, Expo e TypeScript. Gerencia canais, planos, rascunhos, álbuns, anexos, assinantes, créditos de teste e notificações pelo Gateway. A integração nativa experimental de câmera/microfone e chamadas foi iniciada na v0.12. O app não possui banco próprio nem credenciais internas. Leia o manual para testar em um emulador; nenhuma API deve ser exposta diretamente ao celular.
 
 ## Aplicativo dos usuários (v0.11)
 
-O [PriveHub](app-user/README.md) usa React Native, Expo e TypeScript. Oferece feed multicanal, exploração, seguidores, assinaturas gratuitas, leitura de publicações e visualização experimental de anexos autorizados. Pagamentos e chamadas nativas estão desativados. Não usa banco próprio; consulte o manual do aplicativo para configuração e testes.
+O [PriveHub](app-user/README.md) usa React Native, Expo e TypeScript. Oferece feed multicanal, exploração, seguidores, assinaturas gratuitas, leitura de publicações e visualização experimental de anexos autorizados. Pagamentos estão desativados; a integração de chamadas nativas é experimental na v0.12. Não usa banco próprio; consulte o manual do aplicativo para configuração e testes.
+
+## LiveKit nos aplicativos (v0.12)
+
+Os dois apps integram o SDK nativo LiveKit em modo experimental, com controles manuais de captura, lives, convites e chamadas. Exigem build de desenvolvimento (Expo Go não suporta WebRTC nativo), testes em aparelhos e configuração de conectividade ICE. Veja os manuais [Studio](app-studio/README.md) e [PriveHub](app-user/README.md). A API Realtime continua em TEST, sem cobrança e sem push.
 
 ## Instalação local, sem Docker
 
@@ -336,7 +340,7 @@ Para teste da revisão, o campo field aceita age (VERIFIED, REJECTED, PENDING), 
 
 - Integração Wallet/Subscription e Wallet/Realtime: orquestração durável de pedidos, confirmação/reconciliação e compensação entre serviços; integração com provedor de pagamentos compatível, sem usar créditos de teste como dinheiro.
 - Realtime: integração de cobrança por minuto no servidor, chat moderado, notificações push, moderação operacional, testes de revogação/segurança e escalabilidade.
-- Expansão dos dois apps: LiveKit nativo, reprodução de mídia no Studio, notificações push e homologação. O painel Admin web local foi iniciado na v0.9.
+- Expansão dos dois apps: homologação nativa LiveKit, reprodução de mídia no Studio, notificações push e testes de integração. O painel Admin web local foi iniciado na v0.9.
 - Requisitos de produção: verificação de idade/identidade, consentimento e proteção de menores, denúncia, remoção rápida, interrupção de live, políticas de privacidade, backups, MFA administrativa, monitoramento e revisão de segurança.
 
 ## Validação
