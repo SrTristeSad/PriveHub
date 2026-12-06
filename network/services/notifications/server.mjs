@@ -6,8 +6,8 @@ import {identify,accounts} from './identity.mjs';
 import {followerPage} from './channels.mjs';
 import {definition,validAudience,preferences,allowed,noticeView} from './policy.mjs';
 const db=poolFromEnv(),port=portEnv('PORT',8108);
-const keys={CONTENT:secretEnv('NOTIFICATION_CONTENT_KEY'),REALTIME:secretEnv('NOTIFICATION_REALTIME_KEY'),SUBSCRIPTION:secretEnv('NOTIFICATION_SUBSCRIPTION_KEY')};
-if(new Set([...Object.values(keys),secretEnv('NOTIFICATION_CHANNEL_KEY'),secretEnv('INTERNAL_KEY')]).size!==5)throw Error('Use segredos distintos.');
+const keys={CONTENT:secretEnv('NOTIFICATION_CONTENT_KEY'),REALTIME:secretEnv('NOTIFICATION_REALTIME_KEY'),SUBSCRIPTION:secretEnv('NOTIFICATION_SUBSCRIPTION_KEY'),MESSAGING:secretEnv('NOTIFICATION_MESSAGING_KEY')};
+if(new Set([...Object.values(keys),secretEnv('NOTIFICATION_CHANNEL_KEY'),secretEnv('INTERNAL_KEY')]).size!==6)throw Error('Use segredos distintos.');
 function internal(req){
  const source=req.headers['x-privehub-notification-source'];
  if(typeof source!=='string'||!Object.hasOwn(keys,source)||!equalSecret(req.headers['x-privehub-notification-key'],keys[source]))fail(403,'forbidden','Acesso interno necessário.');

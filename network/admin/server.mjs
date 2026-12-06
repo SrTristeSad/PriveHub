@@ -54,7 +54,7 @@ function sweep(){
  for(const [k,a] of attempts)if(a.until<=now)attempts.delete(k);
 }
 setInterval(sweep,60000).unref();
-const servicePorts={gateway:8100,identity:8101,channels:8102,content:8103,media:8104,subscriptions:8105,wallet:8106,realtime:8107,notifications:8108};
+const servicePorts={gateway:8100,identity:8101,channels:8102,content:8103,media:8104,subscriptions:8105,wallet:8106,realtime:8107,notifications:8108,messaging:8109};
 async function serviceHealth(){
  return Promise.all(Object.entries(servicePorts).map(async ([service,p])=>{
   try{const r=await fetch(service==='gateway'?new URL('/health',gateway):'http://127.0.0.1:'+p+'/health',{redirect:'error',signal:AbortSignal.timeout(1800)});const d=await r.json();return {service,port:service==='gateway'?Number(gateway.port||80):p,ok:r.ok&&d.service===service&&d.status==='ok'};}

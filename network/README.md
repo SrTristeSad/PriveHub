@@ -1,4 +1,4 @@
-# PriveHub Network — API v0.12
+# PriveHub Network — API v0.13
 
 Primeira etapa da edição multicanal. Independente de php/ e gscript/. Backend Node.js 22+ (JavaScript ESM), MySQL 8 / MariaDB 10.6, sem Docker obrigatório. PriveHub Studio e PriveHub iniciam a camada móvel React Native para criadores e usuários.
 
@@ -15,6 +15,7 @@ Primeira etapa da edição multicanal. Independente de php/ e gscript/. Backend 
 | wallet | 8106 | Carteira de créditos de teste, reservas e razão contábil | privehub_wallet |
 | realtime | 8107 | Controle de lives e chamadas, integração LiveKit | privehub_realtime |
 | notifications | 8108 | Caixa de avisos, preferências e entrega persistente | privehub_notifications |
+| messaging | 8109 | Conversas privadas, mensagens e denúncias | privehub_messaging |
 
 Cada serviço é um processo independente, com .env próprio, scripts de inicialização e migração próprios e acesso SQL apenas ao seu banco. A pasta shared contém utilitários de transporte e regras puras; não é um serviço central, nem compartilha tabelas. Para deploy independente, inclua shared, package.json e dependências Node na unidade de entrega. Serviços internos aceitam conexões somente em 127.0.0.1 por padrão; não exponha as portas SQL ou internas à internet.
 
@@ -22,7 +23,7 @@ O gateway não consulta banco. Channels valida a sessão via Identity a cada sol
 
 ## Instalação facilitada — PriveHub Manager
 
-A versão 0.8 adiciona um [gerenciador local](manager/README.md) para gerar configurações e chaves, instalar dependências, migrar bancos, executar diagnósticos e iniciar os nove serviços no mesmo terminal, com LiveKit opcional. Não substitui a instalação do MySQL/MariaDB ou do binário LiveKit. Em network/, execute `npm run manager -- init` e siga o manual. A instalação manual abaixo continua disponível para serviços independentes ou máquinas separadas.
+A versão 0.8 adiciona um [gerenciador local](manager/README.md) para gerar configurações e chaves, instalar dependências, migrar bancos, executar diagnósticos e iniciar os dez serviços no mesmo terminal, com LiveKit opcional. Não substitui a instalação do MySQL/MariaDB ou do binário LiveKit. Em network/, execute `npm run manager -- init` e siga o manual. A instalação manual abaixo continua disponível para serviços independentes ou máquinas separadas.
 
 ## Painel administrativo web (v0.9)
 
@@ -39,6 +40,47 @@ O [PriveHub](app-user/README.md) usa React Native, Expo e TypeScript. Oferece fe
 ## LiveKit nos aplicativos (v0.12)
 
 Os dois apps integram o SDK nativo LiveKit em modo experimental, com controles manuais de captura, lives, convites e chamadas. Exigem build de desenvolvimento (Expo Go não suporta WebRTC nativo), testes em aparelhos e configuração de conectividade ICE. Veja os manuais [Studio](app-studio/README.md) e [PriveHub](app-user/README.md). A API Realtime continua em TEST, sem cobrança e sem push.
+
+## Messaging API (v0.13)
+
+Microsserviço independente de mensagens de texto privadas, com banco dedicado, fila de avisos e moderação de mensagens denunciadas. Não é chat de lives, nem oferece criptografia ponta a ponta. Interfaces de conversa dos aplicativos ainda pendentes; o Admin possui fila de denúncias.
+
+### Atualização local
+
+Pare todas as APIs antes de atualizar e faça backup dos bancos e configurações. Crie banco e usuário dedicados (exemplo):
+
+    CREATE DATABASE privehub_messaging CHARACTER SET utf8mb4;
+    CREATE USER 'privehub_messaging'@'localhost' IDENTIFIED BY 'SENHA_UNICA';
+    GRANT ALL PRIVILEGES ON privehub_messaging.* TO 'privehub_messaging'@'localhost';
+
+Gere dois segredos de 64 caracteres hexadecimais, diferentes dos demais. Adicione MESSAGING_CHANNEL_KEY ao .env de channels e ao de messaging; NOTIFICATION_MESSAGING_KEY em notifications e a mesma chave em NOTIFICATION_KEY de messaging. Copie services/messaging/.env.example para .env, configure banco, INTERNAL_KEY e URLs. Adicione MESSAGING_URL=http://127.0.0.1:8109 ao gateway. Execute migrate em notifications e messaging antes de reiniciar. A migração de notifications expande o ENUM source em duas tabelas existentes, removendo e recriando temporariamente a FK; não execute com escritores ativos. Em caso de falha, mantenha os serviços parados, confira o backup e reexecute a migração após corrigir o erro. Não apague tabelas. O procedimento ainda não foi homologado em MySQL/MariaDB.
+
+Manager agora inclui dez processos e nove bancos. Em instalação nova, init gera tudo. Em instalação existente, adicione as variáveis novas manualmente sem substituir chaves. Se init detectar bootstrap.sql antigo divergente, arquive-o privadamente antes de gerar outro; não compartilhe arquivos de credenciais. O bootstrap não altera senhas de usuários SQL existentes.
+
+### Contratos
+
+| Método | Rota | Corpo / acesso |
+|---|---|---|
+| GET | /v1/messaging/channels/:id/preferences | adulto verificado; estado de novas conversas |
+| PATCH | /v1/messaging/channels/:id/preferences | dono aprovado; enabled boolean |
+| POST | /v1/messaging/channels/:id/conversation | adulto; cria ou recupera conversa própria |
+| GET | /v1/messaging/conversations?offset=0 | lista própria paginada |
+| GET | /v1/messaging/conversations/:id | participante autorizado |
+| GET | /v1/messaging/conversations/:id/messages | before ou after (cursor decimal em string); até 50 mensagens |
+| POST | /v1/messaging/conversations/:id/messages | body, requestId UUID |
+| POST | /v1/messaging/conversations/:id/read | seq em string; avança marcador próprio |
+| POST | /v1/messaging/conversations/:id/report | messageId, category, detail opcional |
+| POST / DELETE | /v1/messaging/blocks/:accountId | bloqueio próprio de participante conhecido |
+| GET | /v1/messaging/admin/reports | admin; apenas mensagens denunciadas |
+| POST | /v1/messaging/admin/reports/:id/resolve | admin; reason |
+
+- Novos contatos desligados por padrão; criador opta por canal. Usuário inicia conversa com criador, não com qualquer usuário aleatório. Uma conversa por canal e membro. Desativar novos contatos não encerra conversas existentes. Bloqueio bilateral de envio, específico de Messaging (não altera bloqueios de chamadas). Participantes podem consultar histórico autorizado mesmo bloqueados; canal suspenso ou não verificado não entrega histórico, mas permite denúncia por ID de mensagem previamente conhecido.
+- Envio exige contas adultas ativas e canal ativo com criador aprovado. O servidor consulta Identity/Channels; não há transação distribuída, portanto alterações externas concorrentes podem ocorrer entre consulta e gravação. Bloqueios e envios usam a mesma trava SQL por par. Limites iniciais: 10 novas conversas por hora, 40 mensagens por minuto, 30 denúncias por hora por conta. São limites de operações bem-sucedidas, não proteção completa contra ataques de rede.
+- Texto simples até 2000 caracteres; links não são buscados nem transformados pelo servidor. Sem anexos, envio de arquivos, prévias de URL, grupos, edição, exclusão, recibo de entrega ou presença. O cursor é uma string decimal, não Number; a ordenação é pelo seq SQL. GET sem cursor retorna as 50 mais recentes em ordem crescente. before retorna anteriores; after retorna próximas; hasMore indica páginas adicionais. Marcador de leitura é monotônico, limitado à conversa e não revela a leitura do outro participante. Idempotência por conversa, remetente e requestId; payload diferente conflita.
+- Aviso MESSAGE_RECEIVED é gravado na outbox na mesma transação, entregue por Notification e expira em 24 h. Não contém texto, remetente nem link externo; resourceId é o UUID da conversa. Pode ficar desatualizado após leitura/bloqueio. Ainda não existe preferência específica para avisos de mensagem, push ou entrega em tempo real.
+- Só se denuncia mensagem recebida na própria conversa. Admin recebe exclusivamente a mensagem denunciada e metadados necessários à revisão; não há endpoint administrativo de histórico completo. A resolução é auditada e não suspende automaticamente contas. Dados ainda são armazenados como texto no SQL, acessíveis a operadores com privilégios de banco. Defina retenção, proteção de dados, auditoria de acesso e procedimentos de moderação antes de uso real.
+
+Teste com contas e mensagens fictícias: opt-in, isolamento de canal/conversa, concorrência de bloqueio e envio, retry, paginação, leitura monotônica, denúncias, falha de Notification e migração de um banco já existente. Não exponha a porta 8109. O Manager e Admin precisam ser atualizados junto com os serviços. Apps móveis ainda precisam de interface de mensagens, polling e controle de sessão.
 
 ## Instalação local, sem Docker
 
@@ -69,7 +111,7 @@ Repita o comando. INTERNAL_KEY deve ser igual em identity e channels; GATEWAY_KE
 
 Digite a senha de 12 a 128 bytes e termine a entrada (Ctrl+D no Linux/macOS, Ctrl+Z e Enter no Windows). O terminal pode ecoar a senha; use uma sessão privada ou redirecione de uma entrada protegida. Não use senha de exemplo. A API pública não cria contas administrativas.
 
-6. Abra nove terminais, um em cada pasta de serviço (inclua content, media, subscriptions, wallet, realtime e notifications; veja a configuração abaixo). Execute npm start em cada um. A API local fica em http://127.0.0.1:8100. Consulte /health no gateway e as portas internas separadamente para diagnosticar o banco. Use HTTP local apenas para testes fictícios. Para acesso em celular ou produção, configure um proxy reverso TLS para o gateway, firewall e supervisão de processos. Não abra os serviços diretamente. Se o proxy local sobrescrever X-Forwarded-For com um único IP real, configure TRUST_LOCAL_PROXY=true no gateway; do contrário mantenha false. Sem isso, o rate limit pode agrupar usuários do mesmo proxy.
+6. Abra dez terminais, um em cada pasta de serviço (inclua content, media, subscriptions, wallet, realtime, notifications e messaging; veja a configuração abaixo). Execute npm start em cada um. A API local fica em http://127.0.0.1:8100. Consulte /health no gateway e as portas internas separadamente para diagnosticar o banco. Use HTTP local apenas para testes fictícios. Para acesso em celular ou produção, configure um proxy reverso TLS para o gateway, firewall e supervisão de processos. Não abra os serviços diretamente. Se o proxy local sobrescrever X-Forwarded-For com um único IP real, configure TRUST_LOCAL_PROXY=true no gateway; do contrário mantenha false. Sem isso, o rate limit pode agrupar usuários do mesmo proxy.
 
 ## Adição do serviço Content (v0.2)
 
@@ -287,7 +329,7 @@ Copie services/notifications/.env.example para .env e configure banco, INTERNAL_
 | SUBSCRIPTION_CANCELLED | titular | 30 dias |
 | SUBSCRIPTION_REVOKED | titular | 30 dias |
 
-As notificações são genéricas, com tipo, identificadores de canal/recurso e mensagem pré-definida. Não carregam fotos, títulos de conteúdo, mensagens privadas, documentos, tokens, valores ou dados de outras contas. Para evitar exposição de conteúdo exclusivo, não há fanout de posts exclusivos nem lives restritas nesta fase. O app precisa consultar a API de origem ao abrir o recurso: um aviso pode ficar desatualizado após fim da sala, retirada de conteúdo, bloqueio, revogação ou unfollow. A lista não concede autorização ao recurso. Não utilize o aviso como estado da chamada; consulte incoming/sala. Preferências de posts, lives e chamadas podem ser desativadas individualmente; avisos operacionais de assinatura permanecem ativos. Novos seguidores durante a entrega podem receber o aviso; fanout consulta seguidores atuais, não um snapshot histórico. Não há notificação de mensagem porque chat ainda não foi implementado.
+As notificações são genéricas, com tipo, identificadores de canal/recurso e mensagem pré-definida. Não carregam fotos, títulos de conteúdo, mensagens privadas, documentos, tokens, valores ou dados de outras contas. Para evitar exposição de conteúdo exclusivo, não há fanout de posts exclusivos nem lives restritas nesta fase. O app precisa consultar a API de origem ao abrir o recurso: um aviso pode ficar desatualizado após fim da sala, retirada de conteúdo, bloqueio, revogação ou unfollow. A lista não concede autorização ao recurso. Não utilize o aviso como estado da chamada; consulte incoming/sala. Preferências de posts, lives e chamadas podem ser desativadas individualmente; avisos operacionais de assinatura permanecem ativos. Novos seguidores durante a entrega podem receber o aviso; fanout consulta seguidores atuais, não um snapshot histórico. A partir da v0.13, MESSAGE_RECEIVED é um aviso genérico para o destinatário da mensagem, sem texto ou nome do remetente.
 
 ### Entrega durável
 

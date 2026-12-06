@@ -8,12 +8,12 @@ function generator(){let n=0;return ()=> (++n).toString(16).padStart(64,'0');}
 function fresh(){return plan(templates,{},generator()).config;}
 test('generates all services with correct keys, unique ports and SQL accounts',()=>{
  const {config,created}=plan(templates,{},generator());
- assert.equal(created.length,9);assert.equal(DB_SERVICES.length,8);
+ assert.equal(created.length,10);assert.equal(DB_SERVICES.length,9);
  const keys=[];
  for(const group of Object.values(GROUPS)){const values=group.map(([s,k])=>config[s][k]);assert.equal(new Set(values).size,1);assert.match(values[0],/^[a-f0-9]{64}$/);keys.push(values[0]);}
  assert.equal(new Set(keys).size,keys.length);
- assert.equal(new Set(DB_SERVICES.map(s=>config[s].DB_PASSWORD)).size,8);
- assert.equal(new Set(DB_SERVICES.map(s=>config[s].DB_NAME)).size,8);
+ assert.equal(new Set(DB_SERVICES.map(s=>config[s].DB_PASSWORD)).size,9);
+ assert.equal(new Set(DB_SERVICES.map(s=>config[s].DB_NAME)).size,9);
  for(const s of SERVICES){assert.equal(Number(config[s].PORT),PORTS[s]);assert.deepEqual(parseEnv(envText(config[s])),config[s]);}
  assert.equal(config.wallet.WALLET_MODE,'TEST');assert.equal(config.realtime.REALTIME_MODE,'TEST');
 });
@@ -33,9 +33,9 @@ test('preserves existing configurations and rejects incomplete, conflicting or d
 });
 test('bootstrap SQL and LiveKit config are local, non destructive and use actual generated credentials',()=>{
  const config=fresh(),sql=bootstrapSql(config),yaml=livekitYaml(config.realtime);
- assert.equal((sql.match(/CREATE DATABASE IF NOT EXISTS/g)??[]).length,8);
- assert.equal((sql.match(/CREATE USER IF NOT EXISTS/g)??[]).length,8);
- assert.equal((sql.match(/GRANT ALL PRIVILEGES/g)??[]).length,8);
+ assert.equal((sql.match(/CREATE DATABASE IF NOT EXISTS/g)??[]).length,9);
+ assert.equal((sql.match(/CREATE USER IF NOT EXISTS/g)??[]).length,9);
+ assert.equal((sql.match(/GRANT ALL PRIVILEGES/g)??[]).length,9);
  assert.equal(/DROP |ALTER USER|GRANT.* ON \*\.\*/i.test(sql),false);
  assert.ok(sql.includes(config.identity.DB_PASSWORD));
  assert.ok(yaml.includes('auto_create: false'));assert.ok(yaml.includes('127.0.0.1'));assert.ok(yaml.includes(config.realtime.LIVEKIT_API_SECRET));

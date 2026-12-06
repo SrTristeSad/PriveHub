@@ -1,13 +1,13 @@
 const uuid='[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}';
 const get=[
- '/identity/admin/accounts','/identity/admin/reviews','/channels/admin','/content/admin/posts','/content/admin/review','/content/admin/reports','/subscriptions/admin','/wallet/admin/operations','/wallet/admin/holds','/realtime/admin/rooms','/realtime/admin/reports','/notifications/admin/queue'
+ '/identity/admin/accounts','/identity/admin/reviews','/channels/admin','/content/admin/posts','/content/admin/review','/content/admin/reports','/subscriptions/admin','/wallet/admin/operations','/wallet/admin/holds','/realtime/admin/rooms','/realtime/admin/reports','/notifications/admin/queue','/messaging/admin/reports'
 ];
 const getId=['/identity/admin/accounts/','/channels/','/content/posts/','/wallet/admin/operations/','/realtime/rooms/'];
 const post=[
  '/subscriptions/admin/grant','/wallet/admin/issue','/wallet/admin/burn'
 ];
 const postId=[
- ['/identity/admin/accounts/','/review'],['/channels/','/moderation'],['/content/posts/','/moderation'],['/content/admin/reports/','/resolve'],['/subscriptions/admin/','/revoke'],['/realtime/rooms/','/end']
+ ['/identity/admin/accounts/','/review'],['/channels/','/moderation'],['/content/posts/','/moderation'],['/content/admin/reports/','/resolve'],['/subscriptions/admin/','/revoke'],['/realtime/rooms/','/end'],['/messaging/admin/reports/','/resolve']
 ];
 export function allowedRoute(method,path){
  if(method==='GET')return get.includes(path)||getId.some(prefix=>new RegExp('^'+prefix+uuid+'$').test(path));

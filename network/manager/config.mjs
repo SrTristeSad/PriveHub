@@ -1,6 +1,6 @@
 // Configuration planning is pure: inspect every file before writing anything.
-export const SERVICES=['identity','channels','subscriptions','notifications','content','media','wallet','realtime','gateway'];
-export const PORTS={gateway:8100,identity:8101,channels:8102,content:8103,media:8104,subscriptions:8105,wallet:8106,realtime:8107,notifications:8108};
+export const SERVICES=['identity','channels','subscriptions','notifications','content','media','wallet','realtime','messaging','gateway'];
+export const PORTS={gateway:8100,identity:8101,channels:8102,content:8103,media:8104,subscriptions:8105,wallet:8106,realtime:8107,notifications:8108,messaging:8109};
 export const DB_SERVICES=SERVICES.filter(s=>s!=='gateway');
 export const GROUPS={
  INTERNAL_KEY:DB_SERVICES.filter(s=>s!=='media').map(s=>[s,'INTERNAL_KEY']),
@@ -15,6 +15,8 @@ export const GROUPS={
  NOTIFICATION_CONTENT_KEY:[['notifications','NOTIFICATION_CONTENT_KEY'],['content','NOTIFICATION_KEY']],
  NOTIFICATION_REALTIME_KEY:[['notifications','NOTIFICATION_REALTIME_KEY'],['realtime','NOTIFICATION_KEY']],
  NOTIFICATION_SUBSCRIPTION_KEY:[['notifications','NOTIFICATION_SUBSCRIPTION_KEY'],['subscriptions','NOTIFICATION_KEY']],
+ MESSAGING_CHANNEL_KEY:[['channels','MESSAGING_CHANNEL_KEY'],['messaging','MESSAGING_CHANNEL_KEY']],
+ NOTIFICATION_MESSAGING_KEY:[['notifications','NOTIFICATION_MESSAGING_KEY'],['messaging','NOTIFICATION_KEY']],
  WALLET_SUBSCRIPTION_KEY:[['wallet','WALLET_SUBSCRIPTION_KEY']],
  WALLET_REALTIME_KEY:[['wallet','WALLET_REALTIME_KEY']]
 };
@@ -69,7 +71,7 @@ export function plan(templates,existing,random){
   }
  }
  // This manager is for a single local machine. Distributed installs remain manual.
- const target={IDENTITY_URL:'identity',CHANNELS_URL:'channels',CONTENT_URL:'content',MEDIA_URL:'media',SUBSCRIPTIONS_URL:'subscriptions',WALLET_URL:'wallet',REALTIME_URL:'realtime',NOTIFICATIONS_URL:'notifications'};
+ const target={IDENTITY_URL:'identity',CHANNELS_URL:'channels',CONTENT_URL:'content',MEDIA_URL:'media',SUBSCRIPTIONS_URL:'subscriptions',WALLET_URL:'wallet',REALTIME_URL:'realtime',NOTIFICATIONS_URL:'notifications',MESSAGING_URL:'messaging'};
  for(const s of SERVICES)for(const [key,t] of Object.entries(target))if(Object.hasOwn(templates[s],key)){
   const expected='http://127.0.0.1:'+config[t].PORT;
   if(created.includes(s))config[s][key]=expected;

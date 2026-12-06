@@ -1,5 +1,6 @@
 import {adult} from '../../shared/policy.mjs';
 const types=Object.freeze({
+ MESSAGE_RECEIVED:{source:'MESSAGING',audience:'DIRECT',preference:null,label:'Você recebeu uma nova mensagem'},
  POST_PUBLISHED:{source:'CONTENT',audience:'FOLLOWERS',preference:'posts',label:'Nova publicação disponível'},
  LIVE_STARTED:{source:'REALTIME',audience:'FOLLOWERS',preference:'lives',label:'Uma transmissão começou'},
  CALL_INVITED:{source:'REALTIME',audience:'DIRECT',preference:'calls',label:'Você recebeu um convite de chamada'},

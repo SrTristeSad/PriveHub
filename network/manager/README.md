@@ -15,7 +15,7 @@ Execute o SQL gerado como administrador MySQL (a senha é pedida pelo cliente; n
 
     mysql -u root -p -e "source manager/.runtime/bootstrap.sql"
 
-Se o cliente mysql não estiver no PATH, abra o cliente do seu MySQL/MariaDB e execute source com o caminho privado. O script cria os oito bancos e usuários locais, sem DROP, e concede acesso somente ao banco correspondente. CREATE USER IF NOT EXISTS não altera senha de usuário já existente: se uma conta SQL anterior divergir, corrija-a manualmente ou preserve suas credenciais existentes. Não execute esse script em produção. Configurações SQL personalizadas devem ser preparadas manualmente.
+Se o cliente mysql não estiver no PATH, abra o cliente do seu MySQL/MariaDB e execute source com o caminho privado. O script cria os nove bancos e usuários locais, sem DROP, e concede acesso somente ao banco correspondente. CREATE USER IF NOT EXISTS não altera senha de usuário já existente: se uma conta SQL anterior divergir, corrija-a manualmente ou preserve suas credenciais existentes. Não execute esse script em produção. Configurações SQL personalizadas devem ser preparadas manualmente.
 
 Depois:
 
@@ -25,7 +25,7 @@ Crie a primeira conta administrativa no serviço Identity, seguindo o README pri
 
     npm run manager -- run --with-livekit
 
-O binário livekit-server precisa estar no PATH; alternativamente configure a variável de ambiente LIVEKIT_BIN com caminho completo do executável. Sem --with-livekit, apenas as nove APIs são iniciadas, e o operador deve iniciar o LiveKit externamente. O YAML gerado restringe o listener HTTP a loopback e é destinado a teste local, não acesso remoto ou app de celular. As portas RTC TCP/UDP podem ter comportamento de bind diferente; bloqueie acesso externo no firewall. Não use --dev. Para uso remoto configure TLS/WSS, firewall, ICE/TURN e LiveKit conforme documentação oficial.
+O binário livekit-server precisa estar no PATH; alternativamente configure a variável de ambiente LIVEKIT_BIN com caminho completo do executável. Sem --with-livekit, apenas as dez APIs são iniciadas, e o operador deve iniciar o LiveKit externamente. O YAML gerado restringe o listener HTTP a loopback e é destinado a teste local, não acesso remoto ou app de celular. As portas RTC TCP/UDP podem ter comportamento de bind diferente; bloqueie acesso externo no firewall. Não use --dev. Para uso remoto configure TLS/WSS, firewall, ICE/TURN e LiveKit conforme documentação oficial.
 
 ## Comandos
 
@@ -36,7 +36,7 @@ O binário livekit-server precisa estar no PATH; alternativamente configure a va
 | migrate | Migra bancos na ordem de dependências; sem apagar tabelas |
 | doctor | Verifica configurações, conexão SQL de cada serviço, consulta autenticada ao LiveKit e health HTTP |
 | status | Consulta health HTTP das APIs, mesmo sem gerenciador ativo |
-| run | Inicia as nove APIs em um único terminal |
+| run | Inicia as dez APIs em um único terminal |
 | run --with-livekit | Também inicia o binário LiveKit local |
 | logs media | Exibe últimas linhas do arquivo de log do serviço |
 
