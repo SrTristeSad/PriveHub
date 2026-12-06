@@ -65,3 +65,18 @@ CREATE TABLE IF NOT EXISTS post_media (
  PRIMARY KEY(post_id,media_id), UNIQUE(media_id),
  FOREIGN KEY(post_id) REFERENCES posts(id) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS notification_outbox (
+ id CHAR(36) CHARACTER SET ascii PRIMARY KEY,
+ event_key VARCHAR(140) CHARACTER SET ascii COLLATE ascii_bin NOT NULL UNIQUE,
+ event_type VARCHAR(40) CHARACTER SET ascii NOT NULL,
+ channel_id CHAR(36) CHARACTER SET ascii NOT NULL,
+ resource_id CHAR(36) CHARACTER SET ascii NOT NULL,
+ recipient_id CHAR(36) CHARACTER SET ascii NULL,
+ created_at DATETIME NOT NULL,
+ expires_at DATETIME NOT NULL,
+ delivered_at DATETIME NULL,
+ attempts INT UNSIGNED NOT NULL DEFAULT 0,
+ next_attempt_at DATETIME NOT NULL,
+ INDEX(delivered_at,next_attempt_at,id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

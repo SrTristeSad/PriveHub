@@ -1,3 +1,4 @@
+import {enqueueNotice,startNoticeWorker} from '../../shared/notification-outbox.mjs';
 import {randomUUID} from 'node:crypto';
 import {server,json,body,fail,text,uuid,portEnv,equalSecret,secretEnv} from '../../shared/http.mjs';
 import {poolFromEnv,rows,one,transaction} from '../../shared/db.mjs';
@@ -8,6 +9,7 @@ import {entitlements,entitlementFor} from './subscriptions.mjs';
 import {validLevel,liveChannel,manage,viewPost,inspectPost,canEdit,canSubmit,canModerate,mediaAccess} from './policy.mjs';
 
 const db=poolFromEnv(),port=portEnv('PORT',8103);
+startNoticeWorker(db,'CONTENT');
 const mediaBase=new URL(process.env.MEDIA_URL??'http://127.0.0.1:8104');
 if(mediaBase.username||mediaBase.password||mediaBase.pathname!=='/'||mediaBase.search||mediaBase.hash||!['http:','https:'].includes(mediaBase.protocol)||(mediaBase.protocol==='http:'&&!['127.0.0.1','localhost','[::1]'].includes(mediaBase.hostname)))throw new Error('MEDIA_URL inválida.');
 async function verifyMedia(id,post,ownerId){
@@ -201,6 +203,7 @@ server(async(req,res,url)=>{
       const next={APPROVE:'PUBLISHED',REJECT:'REJECTED',REMOVE:'REMOVED'}[decision];
       await rows(tx,"UPDATE posts SET status=?,revision=revision+1,published_at=CASE WHEN ?='PUBLISHED' THEN UTC_TIMESTAMP() ELSE NULL END WHERE id=?",[next,next,id]);
       await audit(tx,a,current,next,reason);
+      if(next==='PUBLISHED'&&['FREE','PROMOTIONAL'].includes(current.visibility))await enqueueNotice(tx,{key:'post:'+id+':'+(Number(current.revision)+1),type:'POST_PUBLISHED',channelId:current.channel_id,resourceId:id,ttl:86400});
       return one(tx,'SELECT * FROM posts WHERE id=?',[id]);
     });return json(res,200,{post:privatePost(result)});
   }

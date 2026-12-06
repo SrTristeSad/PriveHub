@@ -1,3 +1,4 @@
+import {enqueueNotice,startNoticeWorker} from '../../shared/notification-outbox.mjs';
 import {randomUUID} from 'node:crypto';
 import {server,json,body,fail,text,uuid,portEnv,secretEnv,equalSecret} from '../../shared/http.mjs';
 import {poolFromEnv,rows,one,transaction} from '../../shared/db.mjs';
@@ -7,6 +8,7 @@ import {channelInfo} from './channels.mjs';
 import {eligiblePlan,freeEligible,grantEligible,canListChannel,effective,entitlement,effectiveStatus} from './policy.mjs';
 
 const db=poolFromEnv(),port=portEnv('PORT',8105),contentKey=secretEnv('SUBSCRIPTION_CONTENT_KEY');
+startNoticeWorker(db,'SUBSCRIPTION');
 const clock=async tx=>(await one(tx,"SELECT DATE_FORMAT(UTC_TIMESTAMP(),'%Y-%m-%d %H:%i:%s') AS now")).now;
 function missing(){fail(404,'not_found','Assinatura indisponível.');}
 function adultOnly(a){if(!adult(a))fail(403,'age_required','Maioridade verificada necessária.');}
@@ -54,6 +56,7 @@ async function start(actor,target,c,p,data,source){
     await rows(tx,"UPDATE subscriptions SET plan_id=?,level_rank=?,plan_name=?,price_cents=?,currency=?,source=?,status='ACTIVE',starts_at=UTC_TIMESTAMP(),expires_at=UTC_TIMESTAMP()+INTERVAL ? DAY,cancelled_at=NULL,revision=revision+1 WHERE id=?",[p.id,p.level,p.name,p.priceCents,p.currency,source,days,s.id]);
     s=await one(tx,'SELECT * FROM subscriptions WHERE id=?',[s.id]);
     await audit(tx,s,actor,rid,action,p.id,days,reason);
+    await enqueueNotice(tx,{key:'subscription:'+s.id+':'+s.revision,type:'SUBSCRIPTION_STARTED',channelId:s.channel_id,resourceId:s.id,recipientId:s.account_id,ttl:2592000});
     return view(s,await clock(tx));
   });
 }
@@ -76,6 +79,7 @@ async function change(actor,id,data,action){
     }
     s=await one(tx,'SELECT * FROM subscriptions WHERE id=?',[id]);
     await audit(tx,s,actor,rid,action,null,null,reason);
+    await enqueueNotice(tx,{key:'subscription:'+s.id+':'+s.revision,type:action==='CANCEL'?'SUBSCRIPTION_CANCELLED':'SUBSCRIPTION_REVOKED',channelId:s.channel_id,resourceId:s.id,recipientId:s.account_id,ttl:2592000});
     return view(s,await clock(tx),action==='REVOKE');
   });
 }

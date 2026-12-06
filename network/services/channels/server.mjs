@@ -41,6 +41,17 @@ async function publicPlans(id){
 server(async(req,res,url)=>{
   const method=req.method,path=url.pathname;
   if(method==='GET'&&path==='/health'){await one(db,'SELECT 1 AS ok');return json(res,200,{service:'channels',status:'ok'});}
+  if(method==='POST'&&path==='/internal/notifications/followers'){
+    const key=process.env.NOTIFICATION_CHANNEL_KEY;
+    if(!key||!/^[a-f0-9]{64}$/i.test(key)||!equalSecret(req.headers['x-privehub-notification-channel-key'],key))fail(403,'forbidden','Acesso interno necessário.');
+    const d=await body(req),cid=uuid(d.channelId),cursor=d.cursor===''?'':uuid(d.cursor);
+    const c=await one(db,'SELECT * FROM channels WHERE id=?',[cid]);
+    if(!c||c.status!=='ACTIVE'||!creator((await accounts([c.owner_id]))[0]))return json(res,200,{ids:[],cursor,done:true});
+    const r=await rows(db,'SELECT account_id FROM follows WHERE channel_id=? AND account_id>? ORDER BY account_id LIMIT 51',[cid,cursor]);
+    const batch=r.slice(0,50).map(x=>x.account_id).filter(id=>id!==c.owner_id);
+    const verified=new Set((await accounts(batch)).filter(adult).map(a=>a.id));
+    return json(res,200,{ids:batch.filter(id=>verified.has(id)),cursor:r.slice(0,50).at(-1)?.account_id??cursor,done:r.length<=50});
+  }
   if(method==='POST'&&path==='/internal/subscriptions/channel'){
     const key=process.env.SUBSCRIPTION_CHANNEL_KEY;
     if(!key||!/^[a-f0-9]{64}$/i.test(key)||!equalSecret(req.headers['x-privehub-subscription-key'],key))fail(403,'forbidden','Acesso interno necessário.');

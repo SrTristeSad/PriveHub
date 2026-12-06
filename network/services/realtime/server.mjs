@@ -1,3 +1,4 @@
+import {enqueueNotice,startNoticeWorker} from '../../shared/notification-outbox.mjs';
 import {randomUUID} from 'node:crypto';
 import {server,json,body,fail,text,uuid,portEnv} from '../../shared/http.mjs';
 import {poolFromEnv,rows,one,transaction} from '../../shared/db.mjs';
@@ -8,6 +9,7 @@ import {activeChannel,owner,levelAllowed,canInvite,current,invited,canJoin,canEn
 import * as lk from './livekit.mjs';
 if(process.env.REALTIME_MODE!=='TEST')throw Error('Esta versão de Realtime exige ambiente TEST.');
 const db=poolFromEnv(),port=portEnv('PORT',8107);
+startNoticeWorker(db,'REALTIME');
 const clock=async tx=>(await one(tx,"SELECT DATE_FORMAT(UTC_TIMESTAMP(),'%Y-%m-%d %H:%i:%s') AS now")).now;
 function missing(){fail(404,'not_found','Sala indisponível.');}
 function adultOnly(a){if(!adult(a))fail(403,'age_required','Maioridade verificada necessária.');}
@@ -29,6 +31,10 @@ async function endTx(tx,r,actor,reason,status='ENDED'){
  await rows(tx,'UPDATE rooms SET status=?,ended_at=UTC_TIMESTAMP(),end_reason=?,cleanup_pending=? WHERE id=?',[status,reason,r.status==='ACTIVE'?1:0,r.id]);
  await rows(tx,'DELETE FROM participant_slots WHERE room_id=?',[r.id]);
  await audit(tx,r,actor,status,reason);
+ if(r.kind!=='LIVE'){
+  const recipients=status==='DECLINED'?[r.guest_id]:[r.host_id,r.guest_id].filter(id=>id!==actor);
+  for(const recipientId of recipients)await enqueueNotice(tx,{key:'call:'+r.id+':'+status+':'+recipientId,type:status==='DECLINED'?'CALL_DECLINED':'CALL_ENDED',channelId:r.channel_id,resourceId:r.id,recipientId,ttl:86400});
+ }
  return one(tx,'SELECT * FROM rooms WHERE id=?',[r.id]);
 }
 async function cleanup(r){
@@ -72,6 +78,7 @@ async function make(a,c,kind,data,guest=null){
   if(kind==='LIVE')await lk.create(r);
   const fresh=await one(tx,'SELECT * FROM rooms WHERE id=?',[id]);
   await audit(tx,fresh,a.id,kind==='LIVE'?'START':'INVITE','created');
+  if(kind!=='LIVE')await enqueueNotice(tx,{key:'invite:'+id,type:'CALL_INVITED',channelId:c.id,resourceId:id,recipientId:c.ownerId,ttl:60});
   return fresh;
  });}catch(e){
   // Ambiguous commits can leave a provider room. The orphan sweep checks SQL before deletion.
@@ -93,6 +100,7 @@ async function accept(a,id){
   await lk.create(r);
   await rows(tx,"UPDATE rooms SET status='ACTIVE',expires_at=UTC_TIMESTAMP()+INTERVAL 30 MINUTE WHERE id=?",[id]);
   await audit(tx,r,a.id,'ACCEPT','host_accepted');
+  await enqueueNotice(tx,{key:'accepted:'+id,type:'CALL_ACCEPTED',channelId:r.channel_id,resourceId:id,recipientId:r.guest_id,ttl:1800});
   return one(tx,'SELECT * FROM rooms WHERE id=?',[id]);
  });
 }
@@ -228,6 +236,14 @@ async function checkRoom(r){
   const deny=r.kind!=='LIVE'&&await blocked(db,r.host_id,r.guest_id);
   if(r.kind!=='LIVE'&&!canJoin(map.get(r.guest_id),c,r,now,access.get(r.guest_id),deny)){await end(r.id,null,'guest_unavailable');return;}
   for(const p of people)if(!canJoin(map.get(p.identity),c,r,now,access.get(p.identity),deny))await lk.remove(r.livekit_name,p.identity);
+  const publisher=people.find(p=>p.identity===r.host_id);
+  if(r.kind==='LIVE'&&Number(r.minimum_level)===0&&publisher?.state===2&&publisher.tracks?.some(t=>!t.muted&&(t.type===0||t.type===1))){
+   await transaction(db,async tx=>{
+    const fresh=await lockRoom(tx,r.id);
+    const dbNow=await clock(tx);
+    if(current(fresh,dbNow))await enqueueNotice(tx,{key:'live:'+r.id,type:'LIVE_STARTED',channelId:r.channel_id,resourceId:r.id,ttl:Math.max(1,Math.min(7200,Math.floor((Date.parse(fresh.expires_at.replace(' ','T')+'Z')-Date.parse(dbNow.replace(' ','T')+'Z'))/1000)))});
+   });
+  }
  }catch(e){console.error('room_check_failed',r.id,e.code??e.name);try{await end(r.id,null,'authorization_unavailable');}catch{}}
  finally{await rows(db,'UPDATE rooms SET checked_at=UTC_TIMESTAMP() WHERE id=?',[r.id]).catch(()=>{});}
 }

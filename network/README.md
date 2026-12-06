@@ -1,4 +1,4 @@
-# PriveHub Network — API v0.6
+# PriveHub Network — API v0.7
 
 Primeira etapa da edição multicanal. Independente de php/ e gscript/. Backend Node.js 22+ (JavaScript ESM), MySQL 8 / MariaDB 10.6, sem Docker obrigatório. O aplicativo React Native será consumidor do contrato HTTP; não está implementado nesta etapa.
 
@@ -14,6 +14,7 @@ Primeira etapa da edição multicanal. Independente de php/ e gscript/. Backend 
 | subscriptions | 8105 | Assinaturas por canal, períodos, concessões e autorização | privehub_subscriptions |
 | wallet | 8106 | Carteira de créditos de teste, reservas e razão contábil | privehub_wallet |
 | realtime | 8107 | Controle de lives e chamadas, integração LiveKit | privehub_realtime |
+| notifications | 8108 | Caixa de avisos, preferências e entrega persistente | privehub_notifications |
 
 Cada serviço é um processo independente, com .env próprio, scripts de inicialização e migração próprios e acesso SQL apenas ao seu banco. A pasta shared contém utilitários de transporte e regras puras; não é um serviço central, nem compartilha tabelas. Para deploy independente, inclua shared, package.json e dependências Node na unidade de entrega. Serviços internos aceitam conexões somente em 127.0.0.1 por padrão; não exponha as portas SQL ou internas à internet.
 
@@ -48,7 +49,7 @@ Repita o comando. INTERNAL_KEY deve ser igual em identity e channels; GATEWAY_KE
 
 Digite a senha de 12 a 128 bytes e termine a entrada (Ctrl+D no Linux/macOS, Ctrl+Z e Enter no Windows). O terminal pode ecoar a senha; use uma sessão privada ou redirecione de uma entrada protegida. Não use senha de exemplo. A API pública não cria contas administrativas.
 
-6. Abra oito terminais, um em cada pasta de serviço (inclua content, media, subscriptions, wallet e realtime; veja a configuração abaixo). Execute npm start em cada um. A API local fica em http://127.0.0.1:8100. Consulte /health no gateway e as portas internas separadamente para diagnosticar o banco. Use HTTP local apenas para testes fictícios. Para acesso em celular ou produção, configure um proxy reverso TLS para o gateway, firewall e supervisão de processos. Não abra os serviços diretamente. Se o proxy local sobrescrever X-Forwarded-For com um único IP real, configure TRUST_LOCAL_PROXY=true no gateway; do contrário mantenha false. Sem isso, o rate limit pode agrupar usuários do mesmo proxy.
+6. Abra nove terminais, um em cada pasta de serviço (inclua content, media, subscriptions, wallet, realtime e notifications; veja a configuração abaixo). Execute npm start em cada um. A API local fica em http://127.0.0.1:8100. Consulte /health no gateway e as portas internas separadamente para diagnosticar o banco. Use HTTP local apenas para testes fictícios. Para acesso em celular ou produção, configure um proxy reverso TLS para o gateway, firewall e supervisão de processos. Não abra os serviços diretamente. Se o proxy local sobrescrever X-Forwarded-For com um único IP real, configure TRUST_LOCAL_PROXY=true no gateway; do contrário mantenha false. Sem isso, o rate limit pode agrupar usuários do mesmo proxy.
 
 ## Adição do serviço Content (v0.2)
 
@@ -217,7 +218,7 @@ Em services/realtime execute npm install, copie .env.example para .env, configur
 ### Lives e chamadas
 
 - Live: criador aprovado de canal ativo, declaração de consentimento/direitos, acesso gratuito (minimumLevel=0) ou nível mínimo de assinatura. Somente o host publica câmera/microfone; espectadores só recebem mídia. O feed consulta o LiveKit e mostra salas autorizadas quando o host estiver conectado e publicar uma faixa de áudio/vídeo não silenciada. Criar sala vazia não significa transmissão. Limite inicial de 30 espectadores (configurável de 1 a 99); máximo 2 horas por sessão. Várias salas independentes podem existir em canais diferentes. Sem gravação, RTMP/OBS, chat ou HLS nesta etapa.
-- Chamada: criador configura disponibilidade, áudio/vídeo e nível mínimo. Usuário adulto verificado solicita com consentConfirmed=true; convite dura 60 s, criador aceita expressamente ou recusa. Sala privada com máximo 2 participantes. Áudio permite somente microfone; vídeo permite câmera e microfone. Não há captura obrigatória. Duração máxima 30 min; chamada sem cobrança. Uma conta só pode ocupar uma sessão de publicação/chamada por vez (inclusive convites pendentes); espectadores de lives não ocupam esse slot. Intervalo de 2 min por par/canal entre convites. Bloqueio entre contas impede novas chamadas e solicita encerramento das atuais. Sem notificações push; app poderá consultar incoming. Não há agenda nesta etapa.
+- Chamada: criador configura disponibilidade, áudio/vídeo e nível mínimo. Usuário adulto verificado solicita com consentConfirmed=true; convite dura 60 s, criador aceita expressamente ou recusa. Sala privada com máximo 2 participantes. Áudio permite somente microfone; vídeo permite câmera e microfone. Não há captura obrigatória. Duração máxima 30 min; chamada sem cobrança. Uma conta só pode ocupar uma sessão de publicação/chamada por vez (inclusive convites pendentes); espectadores de lives não ocupam esse slot. Intervalo de 2 min por par/canal entre convites. Bloqueio entre contas impede novas chamadas e solicita encerramento das atuais. Sem notificações push; app poderá consultar incoming e a caixa Notification. Não há agenda nesta etapa.
 - A API gera tokens de ingresso de 60 s para uma sala específica e identidade derivada da sessão, sem poderes de criar, gravar ou administrar salas. O LiveKit pode renovar tokens em conexões existentes; TTL não encerra conexão. Tokens self-hosted já emitidos podem ser reutilizados enquanto válidos, portanto o servidor deve desativar criação automática. A API não emite novo token para sala encerrada, conta inelegível ou acesso revogado. Identidades são UUIDs, não e-mail, mas participantes poderão ver identificadores LiveKit. A mídia usa a proteção padrão do transporte LiveKit; não há criptografia ponta a ponta configurada.
 - Encerrar altera SQL primeiro e solicita remoção da sala LiveKit. Se o servidor de mídia falhar, cleanupPending indica trabalho pendente; a rotina periódica tenta novamente. A checagem rotativa (a cada 10 s, até 20 salas por ciclo, lotes de quatro) verifica validade, canal, contas e assinaturas, remove participantes inelegíveis ou encerra sala. Não é revogação instantânea: atraso depende de carga, falhas e conexões/tokens existentes. Se Realtime parar, a checagem para. Em produção, supervisione processo, alertas, controle de emergência externo e teste o comportamento de revogação. A criação de sala e SQL não são uma transação distribuída; a rotina também tenta remover salas órfãs antigas na instância dedicada. Não reutilize nomes de salas.
 - Denúncias por participantes ou usuários com token previamente emitido; filas administrativas priorizam idade/consentimento e admin pode encerrar salas. Declaração de consentimento não verifica identidade nem consentimento real de terceiros. Antes de uso real implemente verificação, procedimentos de denúncia/remoção e moderação em tempo real, proteção de dados, limites contra abuso e testes de segurança. Admin não recebe token para entrar em chamada de terceiros.
@@ -241,6 +242,49 @@ Em services/realtime execute npm install, copie .env.example para .env, configur
 | GET | /v1/realtime/admin/reports | admin |
 
 Teste local com usuários fictícios: canal suspenso, plano insuficiente, espectadores sem permissão de publicar, chamada antes/depois de aceitação, terceiro bloqueado, áudio sem câmera, cancelamento, fim de sala, reconexão com token antigo, falha de LiveKit/SQL, limpeza de órfãos e reinício. Não use créditos nem conecte pagamentos reais. O SDK e o servidor ainda precisam ser executados e homologados. Referência para criação automática e revogação: https://docs.livekit.io/intro/basics/rooms-participants-tracks/rooms/ e https://docs.livekit.io/frontends/reference/tokens-grants/ .
+
+## Adição do serviço Notifications (v0.7)
+
+Crie banco e usuário dedicados:
+
+    CREATE DATABASE privehub_notifications CHARACTER SET utf8mb4;
+    CREATE USER 'privehub_notifications'@'localhost' IDENTIFIED BY 'SUBSTITUA_POR_SENHA_UNICA_8';
+    GRANT ALL PRIVILEGES ON privehub_notifications.* TO 'privehub_notifications'@'localhost';
+
+Copie services/notifications/.env.example para .env e configure banco, INTERNAL_KEY e URLs. Gere quatro segredos distintos dos existentes. Compartilhe NOTIFICATION_CONTENT_KEY com NOTIFICATION_KEY do Content; NOTIFICATION_REALTIME_KEY com NOTIFICATION_KEY do Realtime; NOTIFICATION_SUBSCRIPTION_KEY com NOTIFICATION_KEY de Subscriptions; NOTIFICATION_CHANNEL_KEY com a chave de mesmo nome em Channels. Configure NOTIFICATIONS_URL=http://127.0.0.1:8108 no gateway e nos três produtores. Execute npm run migrate em notifications, content, subscriptions e realtime (adiciona notification_outbox, sem apagar tabelas). Reinicie os serviços alterados, incluindo channels e gateway. Os três produtores precisam de NOTIFICATION_KEY válida na inicialização. A indisponibilidade temporária do destino não impede a gravação dos eventos de negócio. Mantenha porta 8108 interna.
+
+### Eventos e privacidade
+
+| Evento | Destinatário | Validade |
+|---|---|---|
+| POST_PUBLISHED | seguidores adultos verificados; apenas FREE/PROMOTIONAL aprovados | 24 h |
+| LIVE_STARTED | seguidores adultos verificados; apenas live gratuita efetivamente detectada | até o fim previsto, máximo 2 h |
+| CALL_INVITED | criador convidado | 60 s |
+| CALL_ACCEPTED | solicitante | 30 min |
+| CALL_DECLINED | solicitante | 24 h |
+| CALL_ENDED | participante(s) que não encerraram | 24 h |
+| SUBSCRIPTION_STARTED | titular | 30 dias |
+| SUBSCRIPTION_CANCELLED | titular | 30 dias |
+| SUBSCRIPTION_REVOKED | titular | 30 dias |
+
+As notificações são genéricas, com tipo, identificadores de canal/recurso e mensagem pré-definida. Não carregam fotos, títulos de conteúdo, mensagens privadas, documentos, tokens, valores ou dados de outras contas. Para evitar exposição de conteúdo exclusivo, não há fanout de posts exclusivos nem lives restritas nesta fase. O app precisa consultar a API de origem ao abrir o recurso: um aviso pode ficar desatualizado após fim da sala, retirada de conteúdo, bloqueio, revogação ou unfollow. A lista não concede autorização ao recurso. Não utilize o aviso como estado da chamada; consulte incoming/sala. Preferências de posts, lives e chamadas podem ser desativadas individualmente; avisos operacionais de assinatura permanecem ativos. Novos seguidores durante a entrega podem receber o aviso; fanout consulta seguidores atuais, não um snapshot histórico. Não há notificação de mensagem porque chat ainda não foi implementado.
+
+### Entrega durável
+
+Os produtores gravam a outbox na mesma transação do evento de negócio; LiveKit é consultado pelo worker de Realtime antes de registrar início efetivo da live. O worker tenta enviar lotes de até 20 a cada 2 segundos, com backoff de até 300 segundos em falhas; não reenvia após a validade. Notification recebe eventos por endpoint interno autenticado, valida tipo, fonte, destinatário e payload, persiste e confirma. A entrega para seguidores é paginada em lotes de 50 e idempotente por destinatário, fonte e evento. O processamento em background ocorre somente quando os processos estão rodando; não é uma garantia de latência ou entrega instantânea. Chamadas devem continuar usando polling de incoming como fonte autoritativa. Se houver indisponibilidade maior que a validade, o aviso pode expirar sem entrega. Não há limpeza automática de históricos/outbox nesta versão; defina política de retenção e monitoramento antes de produção.
+
+| Método | Rota | Acesso / corpo |
+|---|---|---|
+| GET | /v1/notifications?offset=0&unread=true | usuário adulto; caixa própria, filtro opcional |
+| GET | /v1/notifications/unread-count | usuário adulto; quantidade não lida |
+| POST | /v1/notifications/:id/read | titular; marca uma notificação |
+| POST | /v1/notifications/read-all | titular; marca avisos visíveis não lidos |
+| GET / PATCH | /v1/notifications/preferences | titular; PATCH: posts, lives, calls (booleanos) |
+| GET | /v1/notifications/admin/queue | admin; total pendente sem dados pessoais |
+
+### Integração dos aplicativos (futura)
+
+A caixa HTTP já permite polling enquanto o app está ativo. Para push em segundo plano, implementar registro de dispositivo autenticado, revogação de token no logout/troca de conta, consentimento explícito, entrega por FCM/APNs ou provedor compatível, expiração e deduplicação. O push deve conter apenas texto genérico e identificador opaco, sem conteúdo adulto, identidade de criadores ou dados de chamadas na tela bloqueada. Nenhum token de dispositivo ou credencial push é coletado nesta versão. Para uma chamada recebida fora do app, é necessário implementar e testar o fluxo nativo de notificação/chamada conforme as regras da plataforma. Não usar polling como garantia de chamada em segundo plano.
 
 ## Contrato inicial
 
