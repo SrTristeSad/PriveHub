@@ -1,5 +1,6 @@
 import {giftHandler} from './gifts.mjs';
 import {giftReport} from './gift-reports.mjs';
+import {giftSummary} from './gift-summary.mjs';
 import {randomUUID} from 'node:crypto';
 import {server,json,body,fail,text,uuid,portEnv,secretEnv,equalSecret} from '../../shared/http.mjs';
 import {poolFromEnv,one,rows} from '../../shared/db.mjs';
@@ -100,6 +101,7 @@ server(async(req,res,url)=>{
   }
   if(!path.startsWith('/v1/wallet/'))missing();
   const actor=await identify(req);
+  if(method==='GET'&&path==='/v1/wallet/admin/gifts/summary')return json(res,200,await giftSummary(db,actor));
   if(method==='GET'&&['/v1/wallet/gifts/received','/v1/wallet/admin/gifts'].includes(path))return json(res,200,await giftReport(db,actor,path.endsWith('/admin/gifts'),url.searchParams));
   if(method==='GET'&&path==='/v1/wallet/me'){adultOnly(actor);return json(res,200,await balances(actor));}
   if(method==='GET'&&path==='/v1/wallet/history'){

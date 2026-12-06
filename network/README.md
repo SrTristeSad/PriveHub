@@ -1,4 +1,4 @@
-# PriveHub Network — API v0.20
+# PriveHub Network — API v0.21
 
 Primeira etapa da edição multicanal. Independente de php/ e gscript/. Backend Node.js 22+ (JavaScript ESM), MySQL 8 / MariaDB 10.6, sem Docker obrigatório. PriveHub Studio e PriveHub iniciam a camada móvel React Native para criadores e usuários.
 
@@ -484,3 +484,10 @@ Consultas somente leitura na Wallet, em modo TEST. Não há migração SQL nesta
 - GET /v1/wallet/admin/gifts?offset=0&status=PENDING: administrador ativo; filtro opcional PENDING, SETTLED, DECLINED ou EXPIRED. Valores de comissão/líquido são nulos quando não liquidados. Paginação de 30 registros nas duas rotas.
 - Admin possui seção Presentes e comissões; Studio mostra recebidos em Minha conta. Os registros refletem a Wallet, não intenções que ainda não chegaram ao serviço. Sem agregação, saque, dinheiro real ou novas operações de escrita.
 - Reinicie Wallet e Admin, recompile Studio. Execute npm test em network/ e valide autorização, paginação, liquidação, falha de comunicação e concorrência em um banco de teste. Testes integrados MySQL e compilação nativa ainda pendentes.
+
+## Monitoramento financeiro (v0.21)
+
+- GET /v1/wallet/admin/gifts/summary: totais históricos, somente liquidados nos valores de bruto, comissão e líquido; contagem por situação. Quantidades e valores agregados são strings decimais exatas.
+- GET /v1/realtime/admin/gifts/monitor: quantidade pendente, quantidade pendente após o prazo e criação do registro pendente mais antigo. Prazo vencido local não autoriza concluir que não houve débito.
+- Ambas as rotas exigem administrador ativo e são somente leitura. Admin exibe métricas e filtro de situação; os totais não dependem da paginação. Os serviços são consultados separadamente; não somar pendências e não tratar os dados como snapshot distribuído.
+- Worker de reconciliação isolado para testes de recuperação e exclusão de execução concorrente. Continua consultando status sem reiniciar cobrança. Não há migração ou nova configuração. Reinicie Wallet, Realtime e Admin. Testes de banco e carga ainda pendentes; consultas agregadas podem exigir índices ou relatórios assíncronos em grandes volumes.

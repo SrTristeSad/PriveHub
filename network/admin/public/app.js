@@ -101,10 +101,10 @@ const specs={
 };
 function toolbar(){
  const bar=el('div',undefined,'toolbar');
- if(section==='accounts'||section==='posts'){
+ if(section==='accounts'||section==='posts'||section==='gifts'){
   const f=el('form',undefined,'toolbar'),q=el('input');q.value=filters.q??'';q.placeholder='Nome ou e-mail';q.maxLength=120;
   if(section==='accounts'){const l=el('label','Busca');l.append(q);f.append(l);}
-  const status=el('select'),options=section==='accounts'?['','ACTIVE','SUSPENDED']:['','DRAFT','PENDING','PUBLISHED','REJECTED','ARCHIVED','REMOVED'];
+  const status=el('select'),options=section==='gifts'?['','PENDING','SETTLED','DECLINED','EXPIRED']:section==='accounts'?['','ACTIVE','SUSPENDED']:['','DRAFT','PENDING','PUBLISHED','REJECTED','ARCHIVED','REMOVED'];
   for(const v of options){const o=el('option',v||'Todos');o.value=v;status.append(o);}status.value=filters.status??'';
   const l=el('label','Situação');l.append(status);f.append(l);
   const search=el('button','Filtrar');search.type='submit';f.append(search);
@@ -133,6 +133,13 @@ async function render(){
   const spec=specs[s],query=new URLSearchParams({offset:String(offset)});for(const [k,v] of Object.entries(filters))if(v)query.set(k,v);
   const d=await api(spec.path+'?'+query);if(g!==generation)return;
   root.replaceChildren(toolbar(),table(d[spec.key]??[],spec.columns,spec.actions));
+  if(s==='gifts'){
+   const [wallet,monitor]=await Promise.allSettled([api('/api/wallet/admin/gifts/summary'),api('/api/realtime/admin/gifts/monitor')]);if(g!==generation)return;
+   const grid=el('div',undefined,'grid');const metric=(label,value)=>{const c=el('div',undefined,'card');c.append(el('small',label),el('strong',String(value??'Indisponível')));grid.append(c);};
+   const w=wallet.status==='fulfilled'?wallet.value:null,m=monitor.status==='fulfilled'?monitor.value:null;
+   metric('Créditos brutos liquidados',w?.gross);metric('Comissão total',w?.commission);metric('Ganhos líquidos dos criadores',w?.creatorNet);metric('Presentes liquidados',w?.settled);metric('Pendentes na Wallet',w?.pending);metric('Recusados',w?.declined);metric('Expirados',w?.expired);metric('Pendentes na Realtime',m?.pending);metric('Realtime: prazo vencido, resultado desconhecido',m?.pastDeadline);metric('Pendente mais antigo (UTC)',m?m.oldestCreatedAt??'Nenhum':null);
+   root.prepend(el('p','Totais históricos · TEST · não afetados pelo filtro da lista. Wallet e Realtime têm momentos de consulta independentes; pendências não são somáveis.','muted'),grid);
+  }
   const pager=el('div',undefined,'pager');const prev=button('Anterior',()=>{offset=Math.max(0,offset-30);return render();});prev.disabled=offset===0;const next=button('Próxima',()=>{offset=d.nextOffset;return render();});next.disabled=d.nextOffset==null;pager.append(prev,el('small','Página '+(Math.floor(offset/30)+1)),next);if(s!=='reviews')root.append(pager);else root.append(el('p','Até 100 pendências retornadas pela API.','muted'));
  }catch(e){if(g===generation)root.replaceChildren(el('p',e.message,'error'),button('Tentar novamente',render));}
  finally{if(g===generation)root.setAttribute('aria-busy','false');}

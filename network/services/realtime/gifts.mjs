@@ -5,6 +5,7 @@ import {adult} from '../../shared/policy.mjs';
 import {chatAccess,label} from './chat-policy.mjs';
 import {giftItem,canReact} from './engagement-policy.mjs';
 import {walletGift} from './gift-wallet.mjs';
+import {giftMonitor,reconciliationWorker} from './gift-monitor.mjs';
 const missing=()=>fail(404,'not_found','Presente indisponível.');
 const intent=r=>({referenceId:r.id,payerId:r.payer_id,creatorId:r.creator_id,amount:Number(r.credits),expiresAt:r.expires_at});
 const view=r=>({id:r.id,requestId:r.request_id,roomId:r.room_id,giftId:r.gift_id,name:r.gift_name,symbol:r.symbol,credits:Number(r.credits),status:r.status,fee:r.fee===null?null:Number(r.fee),creatorNet:r.creator_net===null?null:Number(r.creator_net),reason:r.reason,createdAt:r.created_at,expiresAt:r.expires_at,closedAt:r.closed_at,mode:'TEST'});
@@ -62,6 +63,7 @@ export function giftsService({db,clock,lockRoom,getChannel,right,changed}){
   try{return view(await sync(row,order.created?token:null));}catch{return view(row);}
  }
  async function handle(req,res,url,a){
+  if(req.method==='GET'&&url.pathname==='/v1/realtime/admin/gifts/monitor'){json(res,200,await giftMonitor(db,a));return true;}
   if(req.method==='GET'&&url.pathname==='/v1/realtime/gifts/mine'){
    if(!adult(a))missing();const off=url.searchParams.get('offset')??'0',rid=url.searchParams.has('roomId')?uuid(url.searchParams.get('roomId')):null;
    if(!/^\d{1,6}$/.test(off)||Number(off)>100000)fail(400,'invalid_page','Paginação inválida.');
@@ -74,17 +76,12 @@ export function giftsService({db,clock,lockRoom,getChannel,right,changed}){
   if(req.method!=='POST'||!adult(a))missing();
   const result=await submit(req,a,uuid(m[1]));json(res,result.status==='PENDING'?202:200,{gift:result});return true;
  }
- let working=false;
- async function reconcile(){
-  if(working)return;working=true;
-  try{
-   const batch=await rows(db,"SELECT * FROM live_gifts WHERE status='PENDING' ORDER BY checked_at IS NOT NULL,checked_at,id LIMIT 8");
-   for(let i=0;i<batch.length;i+=2)await Promise.allSettled(batch.slice(i,i+2).map(async r=>{
-    try{await sync(r);}catch{/* unknown is not a decline */}
-    finally{await rows(db,'UPDATE live_gifts SET checked_at=UTC_TIMESTAMP() WHERE id=?',[r.id]).catch(()=>{});}
-   }));
-  }catch(e){console.error('gift_reconcile_failed',e.code??e.name);}finally{working=false;}
- }
+ const reconcile=reconciliationWorker({
+  load:()=>rows(db,"SELECT * FROM live_gifts WHERE status='PENDING' ORDER BY checked_at IS NOT NULL,checked_at,id LIMIT 8"),
+  lookup:r=>sync(r),
+  markChecked:r=>rows(db,'UPDATE live_gifts SET checked_at=UTC_TIMESTAMP() WHERE id=? AND status=\'PENDING\'',[r.id]),
+  onError:e=>console.error('gift_reconcile_failed',e.code??e.name)
+ });
  function start(){const timer=setInterval(reconcile,5000);timer.unref();void reconcile();}
  return {handle,start};
 }
