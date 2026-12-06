@@ -22,28 +22,24 @@ PriveHub/
     01_Cliente_Plataforma/   # Code.gs e Index.html
     02_Administracao_JSON/   # Code.gs e Index.html
     03_Tutoriais_Instalacao/
-      01_Instalacao.md
-      02_Manual_Painel.md
-      03_Live_Chat.md
-      04_Migracao.md
-  examples/
-  tests/
-  third_party/
+      01_Instalacao.html
+      02_Manual_Painel.html
+      03_Live_Chat.html
+    SJCL-LICENSE.txt
   README.md
 ```
 
 ## Instalação e documentação
 
-- [Instalação dos dois projetos e checklist de testes](gscript/03_Tutoriais_Instalacao/01_Instalacao.md)
-- [Manual do painel administrativo](gscript/03_Tutoriais_Instalacao/02_Manual_Painel.md)
-- [Dacast, StreamingVideoProvider e Ably](gscript/03_Tutoriais_Instalacao/03_Live_Chat.md)
-- [Migração de versões antigas](gscript/03_Tutoriais_Instalacao/04_Migracao.md)
+- [Instalação dos dois projetos e checklist de testes](gscript/03_Tutoriais_Instalacao/01_Instalacao.html)
+- [Manual do painel administrativo](gscript/03_Tutoriais_Instalacao/02_Manual_Painel.html)
+- [Dacast, StreamingVideoProvider e Ably](gscript/03_Tutoriais_Instalacao/03_Live_Chat.html)
 
 Comece pelo admin. Execute `configurarGerenciador`, guarde as credenciais iniciais e o ID do banco, depois configure `PRIVEHUB_CLIENTS_JSON_ID_V1` no cliente e execute `instalarPlataforma`. Os projetos devem usar a mesma conta proprietária e fuso horário. Admin: acesso somente ao proprietário. Cliente: teste primeiro com acesso restrito. Use a URL /exec direta. O wrapper de iframe obsoleto foi removido.
 
 ## Dados e segurança
 
-O painel é o único escritor de `privehub-clientes.json`; o cliente lê o banco a cada autorização. Exemplo vazio em [examples/clientes.example.json](examples/clientes.example.json). Schema 2: revision, nextId, clients e campos opcionais siteSettings, siteRevision, publications e live. Cada cliente possui id, email, credentials (PBKDF2-HMAC-SHA256, 600 mil iterações, salt individual), authVersion, nome, plano, dataCriacao, dataValidade, status e observacoes. Planos BASICO, PREMIUM e VIP são cumulativos. Status ATIVO, BLOQUEADO e EXPIRADO. Datas YYYY-MM-DD. A credencial do administrador fica separada nas propriedades do script.
+O painel é o único escritor de `privehub-clientes.json`; o cliente lê o banco a cada autorização. Schema 2: revision, nextId, clients e campos opcionais siteSettings, siteRevision, publications e live. Cada cliente possui id, email, credentials (PBKDF2-HMAC-SHA256, 600 mil iterações, salt individual), authVersion, nome, plano, dataCriacao, dataValidade, status e observacoes. Planos BASICO, PREMIUM e VIP são cumulativos. Status ATIVO, BLOQUEADO e EXPIRADO. Datas YYYY-MM-DD. A credencial do administrador fica separada nas propriedades do script.
 
 Nunca publique dados reais, credenciais ou backups. Mantenha os arquivos e pastas privados. O lock serializa gravações dentro de um único projeto administrativo, não entre projetos independentes. O JSON não é transacional. A confirmação 18+ não equivale à verificação de idade.
 
@@ -55,12 +51,10 @@ Nunca publique dados reais, credenciais ou backups. Mantenha os arquivos e pasta
 - Live: uma agenda por vez, início manual, provedores externos; a proteção SVP depende do provedor. Chat Ably REST com atualização a cada 8 s, não WebSocket.
 - Cotas, latência de autenticação e integrações externas ainda precisam de validação no Apps Script real. Não é uma versão certificada para produção.
 
-## Testes
+## Documentação visual
 
-Execute da raiz com Node.js:
+Baixe o repositório (Code > Download ZIP), extraia e abra `gscript/03_Tutoriais_Instalacao/01_Instalacao.html` no navegador. Os três guias HTML funcionam localmente, com navegação, checklist de instalação e impressão. O GitHub normalmente exibe o código HTML em vez de renderizar o manual.
 
-```bash
-for test in tests/*.test.js; do node "$test" || exit 1; done
-```
+A suíte de testes simulados foi removida da árvore atual a pedido do proprietário; permanece no [commit anterior](https://github.com/SrTristeSad/PriveHub/tree/46e1643c06ad8faf992354097563decdc576c997/tests). Testes reais continuam necessários.
 
-Os testes simulam serviços Google e externos; não comprovam implantação real. Licença da biblioteca SJCL em [third_party/SJCL-LICENSE.txt](third_party/SJCL-LICENSE.txt).
+Licença da biblioteca SJCL: [gscript/SJCL-LICENSE.txt](gscript/SJCL-LICENSE.txt).
