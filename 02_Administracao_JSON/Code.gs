@@ -1412,3 +1412,44 @@ function adminGetSiteBrandImage(token,kind) {
     return {success:true,dataUrl:'data:'+mime+';base64,'+Utilities.base64Encode(bytes)};
   }catch(err){return {success:false,error:'Imagem indisponível.'};}
 }
+
+/** Owner-only, read-only installation checks. Never logs credentials, IDs or customer data. */
+function runInstallChecks_(checks){
+  requireOwner_();
+  const results=checks.map(([name,fn])=>{
+    try{fn();return {name,ok:true};}
+    catch(err){return {name,ok:false};}
+  });
+  const report={success:results.every(r=>r.ok),checks:results};
+  Logger.log(JSON.stringify(report,null,2));
+  return report;
+}
+function checkPrivateFolder_(id,parentId){
+  const folder=DriveApp.getFolderById(id);
+  assertPrivateFile_(folder);
+  if(parentId){
+    const parents=folder.getParents();let found=false;
+    while(parents.hasNext())if(parents.next().getId()===parentId)found=true;
+    if(!found)throw new Error('Pasta fora da estrutura.');
+  }
+  return folder;
+}
+
+function diagnosticarAdmin(){
+  return runInstallChecks_([
+    ['Banco JSON privado e válido',()=>readDatabase_(databaseFile_(PROPS.DATABASE_ID))],
+    ['Conta administrativa configurada',()=>{if(!readAdminAccount_())throw new Error('Conta ausente');}],
+    ['Credencial antiga removida',()=>{if(PropertiesService.getScriptProperties().getProperty(PROPS.ADMIN_PASS))throw new Error('Credencial antiga');}],
+    ['Cache disponível',()=>{const cache=CacheService.getScriptCache(),key='DIAG_'+Utilities.getUuid();try{cache.put(key,'ok',60);if(cache.get(key)!=='ok')throw new Error('Cache indisponível');}finally{cache.remove(key);}}]
+  ]);
+}
+/** Separate benchmark of the actual KDF runtime, with synthetic input only. */
+function medirAutenticacaoAdmin(){
+  requireOwner_();
+  const start=Date.now();
+  const hash=passwordDigest_('PriveHub-diagnostic-only','01'.repeat(32),PASSWORD_ITERATIONS_);
+  if(!/^[a-f0-9]{64}$/.test(hash))throw new Error('Falha de derivação.');
+  const report={iterations:PASSWORD_ITERATIONS_,durationMs:Date.now()-start};
+  Logger.log(JSON.stringify(report));
+  return report;
+}

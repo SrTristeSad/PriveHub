@@ -1,12 +1,16 @@
 # PriveHub — Plataforma de conteúdo exclusivo
 
-**v0.7 — Assistência e conta administrativa**
+**v0.7.1 — Preparação para instalação e testes reais**
 
 Dois Web Apps independentes em Google Apps Script, sem VPS e sem Google Sheets:
 - **Cliente:** login por e-mail e senha, catálogo de fotos e vídeos por plano e validação de sessões.
 - **Admin:** cadastro, edição, renovação, bloqueio e exclusão de clientes.
 
 O painel é o único escritor do arquivo `privehub-clientes.json`. O cliente lê o mesmo arquivo, identificado pelo ID do Drive, a cada autorização. A edição usa um lock no projeto administrativo para serializar gravações. Não execute vários projetos administrativos gravando o mesmo arquivo.
+
+## Primeiro teste real — v0.7.1
+
+Siga o [roteiro de instalação e aceitação](03_Tutoriais_Instalacao/08_Primeiro_Teste_Real.md). Execute `diagnosticarAdmin` e `diagnosticarCliente` nos respectivos editores; `medirAutenticacaoAdmin` mede o custo real da derivação de senha. O diagnóstico não altera registros e não imprime dados privados. Os testes simulados não comprovam implantação real.
 
 ## Atualização v0.7
 
@@ -112,6 +116,7 @@ node tests/client-navigation.test.js
 node tests/media-viewers.test.js
 node tests/site-settings.test.js
 node tests/admin-account.test.js
+node tests/install-diagnostics.test.js
 ```
 
 Os testes simulam os serviços do Google; a implantação real no Apps Script, suas permissões e quotas ainda precisam ser verificadas.

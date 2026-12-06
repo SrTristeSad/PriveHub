@@ -1834,3 +1834,40 @@ function getNativeVideoData(token, fileId) {
     return {success:false, reason:'DENIED_OR_ERROR', error:'Não foi possível carregar o vídeo. Confira o acesso e tente novamente.'};
   }
 }
+
+/** Owner-only, read-only installation checks. Never logs credentials, IDs or customer data. */
+function runInstallChecks_(checks){
+  requireOwner_();
+  const results=checks.map(([name,fn])=>{
+    try{fn();return {name,ok:true};}
+    catch(err){return {name,ok:false};}
+  });
+  const report={success:results.every(r=>r.ok),checks:results};
+  Logger.log(JSON.stringify(report,null,2));
+  return report;
+}
+function checkPrivateFolder_(id,parentId){
+  const folder=DriveApp.getFolderById(id);
+  assertPrivateFile_(folder);
+  if(parentId){
+    const parents=folder.getParents();let found=false;
+    while(parents.hasNext())if(parents.next().getId()===parentId)found=true;
+    if(!found)throw new Error('Pasta fora da estrutura.');
+  }
+  return folder;
+}
+
+function diagnosticarCliente(){
+  return runInstallChecks_([
+    ['Banco JSON privado e válido',()=>readDatabase_(databaseFile_(PROP_KEYS.DATABASE_ID))],
+    ['Configuração pública disponível',()=>{if(!getPublicConfig().success)throw new Error('Configuração indisponível');}],
+    ['Pasta raiz privada',()=>checkPrivateFolder_(getStructureIds_().rootId)],
+    ...PLAN_LEVELS.map(level=>['Estrutura privada '+level,()=>{
+      const structure=getStructureIds_(),entry=structure.levels[level];
+      checkPrivateFolder_(entry.folderId,structure.rootId);
+      checkPrivateFolder_(entry.fotosId,entry.folderId);
+      checkPrivateFolder_(entry.videosId,entry.folderId);
+    }]),
+    ['Cache disponível',()=>{const cache=CacheService.getScriptCache(),key='DIAG_'+Utilities.getUuid();try{cache.put(key,'ok',60);if(cache.get(key)!=='ok')throw new Error('Cache indisponível');}finally{cache.remove(key);}}]
+  ]);
+}
