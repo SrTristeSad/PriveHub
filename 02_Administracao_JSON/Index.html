@@ -254,7 +254,7 @@ textarea.input{font:inherit;resize:vertical;min-height:72px}
     <div class="err hidden" id="loginErr"></div>
     <form onsubmit="doLogin(event)">
       <div class="fg">
-        <input class="input" id="passInput" type="password" placeholder="Digite sua senha administrativa" required>
+        <label for="adminLoginEmail">E-mail administrativo</label><input class="input" id="adminLoginEmail" type="email" autocomplete="username" maxlength="254" required></div><div class="fg"><label for="passInput">Senha</label><input class="input" id="passInput" type="password" autocomplete="current-password" minlength="12" maxlength="128" required>
       </div>
       <button type="submit" class="btn-grad" id="loginBtn" style="width:100%">Entrar</button>
     </form>
@@ -283,6 +283,7 @@ textarea.input{font:inherit;resize:vertical;min-height:72px}
     <nav class="admin-nav" aria-label="Seções do painel">
       <button type="button" class="active" id="adminClientsTab" onclick="switchAdminPage('clients')" aria-current="page">Assinantes</button>
       <button type="button" id="adminSiteTab" onclick="switchAdminPage('site')">Meu site</button>
+      <button type="button" id="adminAccountTab" onclick="switchAdminPage('account')">Minha conta</button>
     </nav>
     <div id="adminClientsPage">
     <section class="kpis">
@@ -405,7 +406,7 @@ textarea.input{font:inherit;resize:vertical;min-height:72px}
                 <div class="fg"><label for="site_accent">Destaque</label><div class="color-row"><input type="color" id="site_accent" value="#101013"><output id="site_accentValue"></output></div></div><div class="fg"><label for="site_background">Fundo</label><div class="color-row"><input type="color" id="site_background" value="#101013"><output id="site_backgroundValue"></output></div></div><div class="fg"><label for="site_surface">Superfícies</label><div class="color-row"><input type="color" id="site_surface" value="#101013"><output id="site_surfaceValue"></output></div></div></div>
               </section>
               <section class="card site-card"><h2>Imagens de marca</h2><p>Use somente imagens destinadas à identidade pública do site. Não envie mídias exclusivas de assinantes.</p><div class="asset-editor"><div class="asset-thumb" id="site_avatarThumb"></div><div><label for="site_avatar">Avatar</label><input class="input" id="site_avatar" type="file" accept="image/jpeg,image/png,image/webp" onchange="chooseBrandImage('avatar')"><small id="site_avatarStatus">Máximo 512 KiB</small><button class="btn-sec" type="button" onclick="removeBrandImage('avatar')">Remover imagem</button></div></div><div class="asset-editor"><div class="asset-thumb" id="site_bannerThumb"></div><div><label for="site_banner">Banner</label><input class="input" id="site_banner" type="file" accept="image/jpeg,image/png,image/webp" onchange="chooseBrandImage('banner')"><small id="site_bannerStatus">Máximo 1,5 MiB</small><button class="btn-sec" type="button" onclick="removeBrandImage('banner')">Remover imagem</button></div></div></section>
-              <section class="card site-card"><h2>Contato e suporte</h2><p>O botão usa o link HTTPS, senão WhatsApp, senão e-mail. Os canais extras aparecem na conta.</p><div class="site-fields"><div class="fg"><label for="site_contactLabel">Texto do botão de contato</label><input class="input" id="site_contactLabel" type="text" maxlength="60" required></div><div class="fg"><label for="site_supportEmail">E-mail de suporte (público)</label><input class="input" id="site_supportEmail" type="email" maxlength="254"></div><div class="fg"><label for="site_whatsapp">WhatsApp com DDI (só números)</label><input class="input" id="site_whatsapp" type="tel" maxlength="15"></div><div class="fg"><label for="site_contactUrl">Link de contato prioritário (HTTPS)</label><input class="input" id="site_contactUrl" type="url" maxlength="500"></div><div class="fg"><label for="site_recoveryText">Instruções para recuperar senha</label><textarea class="input" id="site_recoveryText" maxlength="500" rows="3" required></textarea></div></div></section>
+              <section class="card site-card"><h2>Contato e suporte</h2><p>O botão usa o link HTTPS, senão WhatsApp, senão e-mail. Os canais extras aparecem na conta.</p><div class="site-fields"><div class="fg"><label for="site_contactLabel">Texto do botão de contato</label><input class="input" id="site_contactLabel" type="text" maxlength="60" required></div><div class="fg"><label for="site_supportEmail">E-mail de suporte (público)</label><input class="input" id="site_supportEmail" type="email" maxlength="254"></div><div class="fg"><label for="site_whatsapp">WhatsApp com DDI (só números)</label><input class="input" id="site_whatsapp" type="tel" maxlength="15"></div><div class="fg"><label for="site_contactUrl">Link de contato prioritário (HTTPS)</label><input class="input" id="site_contactUrl" type="url" maxlength="500"></div><div class="fg"><label for="site_helpUrl">Central de assistência (HTTPS)</label><input class="input" id="site_helpUrl" type="url" maxlength="500"></div><div class="fg"><label for="site_renewalUrl">Link de renovação (HTTPS)</label><input class="input" id="site_renewalUrl" type="url" maxlength="500"></div><div class="fg"><label for="site_supportHours">Horário de atendimento</label><input class="input" id="site_supportHours" type="text" maxlength="160"></div><div class="fg"><label for="site_recoveryText">Instruções para recuperar senha</label><textarea class="input" id="site_recoveryText" maxlength="500" rows="3" required></textarea></div></div></section>
             </div>
             <aside class="site-preview-pane">
               <div class="card"><h2>Prévia ao vivo</h2><p>Simulação da identidade; não é o site publicado.</p>
@@ -424,6 +425,23 @@ textarea.input{font:inherit;resize:vertical;min-height:72px}
           <div class="site-savebar"><span id="siteDirtyLabel">Nenhuma alteração.</span><button type="submit" class="btn-grad" id="siteSaveBtn">Salvar e publicar</button></div>
         </fieldset>
       </form>
+    </section>
+    <section id="adminAccountPage" class="hidden">
+      <div class="site-heading"><div><h1>Minha conta</h1><p>Gerencie suas credenciais administrativas.</p></div></div>
+      <div class="card" style="max-width:560px">
+        <h2>E-mail e senha</h2><p>Confirme a senha atual. A alteração desconecta todas as sessões administrativas. O acesso continua restrito à conta Google proprietária.</p>
+        <form id="adminAccountForm" onsubmit="saveAdminAccount(event)">
+          <fieldset id="adminAccountFields" disabled style="border:0;padding:0;margin:0;min-width:0">
+            <div class="fg"><label for="adminNewEmail">E-mail de login</label><input class="input" id="adminNewEmail" type="email" autocomplete="username" maxlength="254" required></div>
+            <div class="fg"><label for="adminCurrentPassword">Senha atual</label><input class="input" id="adminCurrentPassword" type="password" autocomplete="current-password" minlength="12" maxlength="128" required></div>
+            <div class="fg"><label for="adminNewPassword">Nova senha (opcional)</label><input class="input" id="adminNewPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128"></div>
+            <div class="fg"><label for="adminConfirmPassword">Confirmar nova senha</label><input class="input" id="adminConfirmPassword" type="password" autocomplete="new-password" maxlength="128"></div>
+            <button class="btn-grad" type="submit">Salvar credenciais</button>
+          </fieldset>
+        </form>
+        <p id="adminAccountNotice" role="status" aria-live="polite" style="margin-top:12px"></p>
+        <p>Esqueceu a senha? O proprietário pode executar recuperarContaAdmin_ no editor do Apps Script para gerar uma senha temporária.</p>
+      </div>
     </section>
   </main>
 </div>
@@ -503,7 +521,7 @@ textarea.input{font:inherit;resize:vertical;min-height:72px}
 <div class="toast" id="toast"></div>
 
 <script>
-const STORAGE_KEY = 'mgr_standalone_token_v1';
+const STORAGE_KEY = 'mgr_standalone_token_v2';
 let TOKEN = null;
 let CLIENTS = [];
 
@@ -546,7 +564,8 @@ function init() {
 
 function doLogin(e) {
   e.preventDefault();
-  const pass = document.getElementById('passInput').value.trim();
+  const pass = document.getElementById('passInput').value;
+  const email = document.getElementById('adminLoginEmail').value.trim();
   const err = document.getElementById('loginErr');
   const btn = document.getElementById('loginBtn');
   err.classList.add('hidden');
@@ -573,7 +592,7 @@ function doLogin(e) {
       err.textContent = ex.message || 'Erro de conexão.';
       err.classList.remove('hidden');
     })
-    .adminLogin(pass);
+    .adminLogin(email,pass);
 }
 
 function doLogout() {
@@ -582,6 +601,7 @@ function doLogout() {
   TOKEN = null;
   CLIENTS = [];
   resetSiteEditor();
+  accountBusy=false;accountRequest++;clearAccountForm();
   document.getElementById('cPassword').value='';
   document.getElementById('ePassword').value='';
   closeModal('editModal');closeModal('codeModal');
@@ -618,7 +638,7 @@ function loadAll() {
     .adminGetData(TOKEN);
 }
 
-const SITE_KEYS=["brandName","brandSubtitle","profileName","profileHandle","profileBio","loginMessage","footerText","contactLabel","supportEmail","whatsapp","contactUrl","recoveryText","theme","accent","background","surface"];
+const SITE_KEYS=["brandName","brandSubtitle","profileName","profileHandle","profileBio","loginMessage","footerText","contactLabel","supportEmail","whatsapp","contactUrl","recoveryText","helpUrl","renewalUrl","supportHours","theme","accent","background","surface"];
 let adminPage='clients',siteRevision=null,siteDirty=false,siteBusy=false,siteRequest=0;
 let siteImages={avatar:{action:'keep',preview:''},banner:{action:'keep',preview:''}};
 const el=id=>document.getElementById(id);
@@ -628,19 +648,22 @@ function resetSiteEditor(){
   el('siteForm').reset();el('siteFields').disabled=true;el('siteNotice').textContent='Carregue as configurações para começar.';
 }
 function switchAdminPage(page,force=false){
-  if(!force&&siteBusy){toast('Aguarde a conclusão da operação.');return;}
+  if(!force&&(siteBusy||accountBusy)){toast('Aguarde a conclusão da operação.');return;}
   if(!force&&page!==adminPage&&siteDirty&&!confirm('Há alterações não salvas. Descartá-las?'))return;
   if(page!==adminPage&&siteDirty)resetSiteEditor();
+  if(adminPage==='account'&&page!=='account')clearAccountForm();
   adminPage=page;
-  ['clients','site'].forEach(key=>{
-    el(key==='clients'?'adminClientsPage':'adminSitePage').classList.toggle('hidden',key!==page);
-    const button=el(key==='clients'?'adminClientsTab':'adminSiteTab');
+  ['clients','site','account'].forEach(key=>{
+    const name=key.charAt(0).toUpperCase()+key.slice(1);
+    el('admin'+name+'Page').classList.toggle('hidden',key!==page);
+    const button=el('admin'+name+'Tab');
     button.classList.toggle('active',key===page);
     if(key===page)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
   });
   if(page==='site'&&siteRevision===null)loadSiteSettings();
+  if(page==='account')loadAdminAccount();
 }
-function refreshAdminPage(){if(adminPage==='site')reloadSiteSettings();else loadAll();}
+function refreshAdminPage(){if(adminPage==='site')reloadSiteSettings();else if(adminPage==='account')loadAdminAccount();else loadAll();}
 function reloadSiteSettings(){
   if(siteBusy)return;
   if(siteDirty&&!confirm('Descartar alterações e recarregar a versão salva?'))return;
@@ -752,6 +775,34 @@ function saveSiteSettings(event){
   }).withFailureHandler(()=>{
     if(!current())return;siteBusy=false;el('siteFields').disabled=false;siteNotice('Falha de conexão. Confira a versão publicada antes de tentar novamente.');
   }).adminSaveSiteSettings(token,payload,siteRevision);
+}
+
+let accountBusy=false,accountRequest=0;
+function clearAccountForm(){el('adminAccountForm').reset();el('adminAccountFields').disabled=true;el('adminAccountNotice').textContent='';}
+function loadAdminAccount(){
+  if(!TOKEN||accountBusy)return;
+  clearAccountForm();accountBusy=true;
+  const token=TOKEN,request=++accountRequest;
+  el('adminAccountNotice').textContent='Carregando conta...';
+  const current=()=>TOKEN===token&&request===accountRequest;
+  google.script.run.withSuccessHandler(res=>{
+    if(!current())return;accountBusy=false;
+    if(!res?.success){el('adminAccountNotice').textContent=res?.error||'Falha ao carregar.';return;}
+    el('adminNewEmail').value=res.email;el('adminAccountFields').disabled=false;el('adminAccountNotice').textContent='';
+  }).withFailureHandler(()=>{if(current()){accountBusy=false;el('adminAccountNotice').textContent='Falha de conexão.';}}).adminGetAccount(token);
+}
+function saveAdminAccount(event){
+  event.preventDefault();if(!TOKEN||accountBusy)return;
+  const payload={email:el('adminNewEmail').value,currentPassword:el('adminCurrentPassword').value,newPassword:el('adminNewPassword').value};
+  if(payload.newPassword!==el('adminConfirmPassword').value){el('adminAccountNotice').textContent='As senhas não coincidem.';return;}
+  if(!confirm('Salvar credenciais e encerrar todas as sessões administrativas?'))return;
+  accountBusy=true;el('adminAccountFields').disabled=true;el('adminAccountNotice').textContent='Salvando credenciais...';
+  const token=TOKEN,request=++accountRequest,current=()=>TOKEN===token&&request===accountRequest;
+  google.script.run.withSuccessHandler(res=>{
+    if(!current())return;accountBusy=false;
+    if(!res?.success){el('adminAccountFields').disabled=false;el('adminCurrentPassword').value='';el('adminAccountNotice').textContent=res?.error||'Não foi possível salvar.';return;}
+    doLogout();el('adminLoginEmail').value=payload.email;toast('Credenciais atualizadas. Entre novamente.');
+  }).withFailureHandler(()=>{if(current()){accountBusy=false;el('adminAccountFields').disabled=false;el('adminAccountNotice').textContent='Falha de conexão. Confira se as credenciais foram alteradas antes de tentar novamente.';}}).adminUpdateAccount(token,payload);
 }
 
 function createClient(e) {

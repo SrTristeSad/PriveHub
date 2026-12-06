@@ -1,0 +1,44 @@
+// node tests/admin-account.test.js
+const fs=require('node:fs');const path=require('node:path');const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+function testAdminAccount(code,html){
+  const tests=[];const ok=(n,v)=>{if(!v)throw Error(n);tests.push(n);};
+  const owner={getEmail:()=> 'owner@example.test'};let active=owner,locked=false,serial=0,logs=[];
+  const props={ADMIN_MANAGER_PASSWORD_V1:'Legacy-password-123',PRIVEHUB_CLIENTS_JSON_ID_V1:'db'},cache=new Map();
+  const db={getId:()=> 'db',getName:()=> 'db',getOwner:()=>owner,isTrashed:()=>false,getSharingAccess:()=> 'PRIVATE',getEditors:()=>[],getViewers:()=>[],getBlob:()=>({getDataAsString:()=>JSON.stringify({schemaVersion:2,revision:0,nextId:1,clients:[]})})};
+  const PropertiesService={getScriptProperties:()=>({getProperty:k=>props[k],setProperty:(k,v)=>props[k]=v,deleteProperty:k=>delete props[k]})};
+  const CacheService={getScriptCache:()=>({get:k=>cache.get(k),put:(k,v)=>cache.set(k,v),remove:k=>cache.delete(k)})};
+  const LockService={getScriptLock:()=>({tryLock:()=>{if(locked)return false;locked=true;return true;},waitLock:()=>{if(locked)throw Error('locked');locked=true;},releaseLock:()=>{locked=false;}})};
+  const Session={getEffectiveUser:()=>owner,getActiveUser:()=>active},Utilities={getUuid:()=> '00000000-0000-4000-8000-'+String(++serial).padStart(12,'0')},DriveApp={Access:{PRIVATE:'PRIVATE'},getFileById:()=>db},Logger={log:s=>logs.push(s)};
+  const api=new Function('PropertiesService','CacheService','LockService','Session','Utilities','DriveApp','Logger',code.replace('const PASSWORD_ITERATIONS_ = 600000;','const PASSWORD_ITERATIONS_ = 2;')+'\nreturn {configurarGerenciador,adminLogin,adminGetAccount,adminUpdateAccount,adminCheckSession,adminLogout,recuperarContaAdmin_};')(PropertiesService,CacheService,LockService,Session,Utilities,DriveApp,Logger);
+  const first=api.configurarGerenciador();
+  ok('legacy password migrated',first.emailAdmin==='owner@example.test'&&first.senhaAdmin==='Legacy-password-123'&&!props.ADMIN_MANAGER_PASSWORD_V1&&!props.ADMIN_ACCOUNT_V2.includes(first.senhaAdmin));
+  const original=props.ADMIN_ACCOUNT_V2;logs=[];const second=api.configurarGerenciador();
+  ok('setup idempotent without printing password',props.ADMIN_ACCOUNT_V2===original&&!second.senhaAdmin&&!logs.some(x=>x.includes('Senha')));
+  ok('wrong email rejected',!api.adminLogin('wrong@example.test',first.senhaAdmin).success);
+  const one=api.adminLogin('OWNER@example.test',first.senhaAdmin).token,two=api.adminLogin(first.emailAdmin,first.senhaAdmin).token;
+  ok('two authenticated sessions',!!one&&!!two&&one!==two);
+  ok('account metadata contains no hash',JSON.stringify(api.adminGetAccount(one))==='{"success":true,"email":"owner@example.test"}');
+  active={getEmail:()=> 'other@example.test'};
+  ok('non-owner cannot sign in or edit',!api.adminLogin(first.emailAdmin,first.senhaAdmin).success&&!api.adminUpdateAccount(one,{email:'other@example.test',currentPassword:first.senhaAdmin}).success);
+  active=owner;
+  ok('wrong current password rejected',!api.adminUpdateAccount(one,{email:'new@example.test',currentPassword:'Wrong-password-123'}).success);
+  ok('short new password rejected',!api.adminUpdateAccount(one,{email:'new@example.test',currentPassword:first.senhaAdmin,newPassword:'short'}).success);
+  ok('email only change',api.adminUpdateAccount(one,{email:'new@example.test',currentPassword:first.senhaAdmin,newPassword:''}).success);
+  ok('both sessions invalidated',!api.adminCheckSession(one).success&&!api.adminCheckSession(two).success);
+  ok('old email rejected',!api.adminLogin(first.emailAdmin,first.senhaAdmin).success);
+  const three=api.adminLogin('new@example.test',first.senhaAdmin).token;
+  ok('new email accepts existing password',!!three);
+  ok('password change',api.adminUpdateAccount(three,{email:'new@example.test',currentPassword:first.senhaAdmin,newPassword:'New-password-456'}).success);
+  ok('old password denied',!api.adminLogin('new@example.test',first.senhaAdmin).success);
+  const four=api.adminLogin('new@example.test','New-password-456').token;
+  ok('new password accepts login',!!four);
+  logs=[];api.recuperarContaAdmin_();const recovery=logs.find(x=>x.startsWith('Senha temporária: ')).slice('Senha temporária: '.length);
+  ok('owner reset invalidates previous session',!api.adminCheckSession(four).success);
+  ok('owner recovery password works',!!api.adminLogin('owner@example.test',recovery).token&&!props.ADMIN_ACCOUNT_V2.includes(recovery));
+  for(let i=0;i<8;i++)api.adminLogin('owner@example.test','Wrong-password-123');
+  ok('attempt limit enforced',!api.adminLogin('owner@example.test',recovery).success);
+  ok('locks released',!locked);
+  ok('admin UI credential form',html.includes('adminLogin(email,pass)')&&html.includes('adminUpdateAccount(token,payload)'));
+  return tests;
+}
+for(const name of testAdminAccount(read('02_Administracao_JSON/Code.gs'),read('02_Administracao_JSON/Index.html')))console.log('PASS',name);

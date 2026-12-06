@@ -8,7 +8,7 @@ function runAuthTests(c,a,adminHtml){
   const user={getEmail:()=> 'owner@example.test'};
   const file={getId:()=> 'file-id',getOwner:()=>user,isTrashed:()=>false,getSharingAccess:()=>share,getEditors:()=>[],getViewers:()=>[],getBlob:()=>({getDataAsString:()=>body}),setContent:s=>{if(!locked)throw Error('unlocked write');body=s;writes++;},getName:()=> 'privehub-clientes.json'};
   const DriveApp={Access:{PRIVATE:'PRIVATE'},getFileById:id=>{if(id!=='file-id')throw Error('bad id');return file;},createFile:(n,s)=>{if(n.includes('backup')){backup=s;return file;}createdFiles++;body=s;return file;}};
-  const PropertiesService={getScriptProperties:()=>({getProperty:k=>props[k],setProperty:(k,v)=>props[k]=v})};
+  const PropertiesService={getScriptProperties:()=>({getProperty:k=>props[k],setProperty:(k,v)=>props[k]=v,deleteProperty:k=>delete props[k]})};
   const Session={getEffectiveUser:()=>user,getActiveUser:()=>({getEmail:()=>active}),getScriptTimeZone:()=> 'UTC'};
   const Utilities={getUuid:()=> '00000000-0000-4000-8000-'+String(++counter).padStart(12,'0'),formatDate:(d,t,f)=>{const s=d.toISOString().slice(0,10);return f==='yyyy-MM-dd'?s:f==='dd'?s.slice(8):f==='MM'?s.slice(5,7):s.slice(0,4);}};
   const LockService={getScriptLock:()=>({waitLock:()=>{if(locked)throw Error('already locked');locked=true;},tryLock:()=>{if(locked)return false;locked=true;return true;},releaseLock:()=>{locked=false;}})};
@@ -19,7 +19,7 @@ function runAuthTests(c,a,adminHtml){
   const client=new Function(...args,fast(c)+'\nreturn {loginWithEmail,validateExistingSession,getAllowedLevels_,passwordDigest_};')(...vals);
   const cfg=admin.configurarGerenciador();admin.configurarGerenciador();
   ok('schema 2 and idempotent install',JSON.parse(body).schemaVersion===2&&createdFiles===1);
-  const token=admin.adminLogin(cfg.senhaAdmin).token;ok('owner login',!!token);
+  const token=admin.adminLogin(cfg.emailAdmin,cfg.senhaAdmin).token;ok('owner login',!!token);
   active='other@example.test';ok('non-owner denied',!admin.adminGetData(token).success);active='owner@example.test';
   const password='Test-password-123',other='Other-password-456';
   const create=(email,senha=password)=>admin.adminCreateClient(token,{nome:'Teste',plano:'PREMIUM',dias:30,email,senha});

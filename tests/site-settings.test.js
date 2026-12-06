@@ -9,15 +9,16 @@ function testSiteSettings(clientCode,adminCode,clientHtml,adminHtml){
   files.set('database',privateFile('database','application/json'));
   const DriveApp={Access:{PRIVATE:'PRIVATE'},getFileById:id=>{if(!files.has(id))throw Error('missing');return files.get(id);},createFile:blob=>{const id='asset-'+(++serial);files.set(id,privateFile(id,blob.mime,blob.bytes));return files.get(id);}};
   const Session={getEffectiveUser:()=>owner,getActiveUser:()=>currentUser};
-  const PropertiesService={getScriptProperties:()=>({getProperty:k=>props[k]})};
+  const PropertiesService={getScriptProperties:()=>({getProperty:k=>props[k],setProperty:(k,v)=>props[k]=v,deleteProperty:k=>delete props[k]})};
   const CacheService={getScriptCache:()=>({get:k=>cache.get(k),put:(k,v)=>cache.set(k,v),remove:k=>cache.delete(k)})};
-  const LockService={getScriptLock:()=>({waitLock:()=>{if(locked)throw Error('busy');locked=true;},releaseLock:()=>{locked=false;}})};
+  const LockService={getScriptLock:()=>({tryLock:()=>{if(locked)return false;locked=true;return true;},waitLock:()=>{if(locked)throw Error('busy');locked=true;},releaseLock:()=>{locked=false;}})};
   const bytes=[137,80,78,71,13,10,26,10];
   const Utilities={getUuid:()=> '00000000-0000-4000-8000-'+String(++serial).padStart(12,'0'),base64Decode:v=>v==='iVBORw0KGgo='?bytes:[1,2,3],base64Encode:v=>v===bytes?'iVBORw0KGgo=':'AQID',newBlob:(bytes,mime,name)=>({bytes,mime,name})};
   const args=['DriveApp','Session','PropertiesService','CacheService','LockService','Utilities'],vals=[DriveApp,Session,PropertiesService,CacheService,LockService,Utilities];
-  const admin=new Function(...args,adminCode+'\nreturn {adminLogin,adminGetSiteSettings,adminSaveSiteSettings,adminGetSiteBrandImage};')(...vals);
+  const admin=new Function(...args,adminCode.replace('const PASSWORD_ITERATIONS_ = 600000;','const PASSWORD_ITERATIONS_ = 2;')+'\nreturn {writeAdminAccount_,adminLogin,adminGetSiteSettings,adminSaveSiteSettings,adminGetSiteBrandImage};')(...vals);
   const client=new Function(...args,clientCode+'\nreturn {getPublicConfig,getSiteBrandImage};')(...vals);
-  const token=admin.adminLogin('password').token;ok('owner token',!!token);
+  admin.writeAdminAccount_('owner@example.test','Test-password-123');
+  const token=admin.adminLogin('owner@example.test','Test-password-123').token;ok('owner token',!!token);
   const initialSettings=admin.adminGetSiteSettings(token);ok('legacy schema 2 defaults without migration',initialSettings.success&&initialSettings.revision===0&&!initialSettings.hasAvatar);
   ok('public config whitelist',client.getPublicConfig().success&&!JSON.stringify(client.getPublicConfig()).includes('Cliente teste'));
   const draft={...initialSettings.settings,brandName:'Minha marca',profileName:'Meu perfil',theme:'light',accent:'#a81c50',background:'#ffffff',surface:'#f5f5f7',supportEmail:'Contato@Example.test',whatsapp:'5571999999999',contactUrl:'https://example.test/support'};
@@ -42,6 +43,9 @@ function testSiteSettings(clientCode,adminCode,clientHtml,adminHtml){
   ok('remove image and contact fallback',save({...draft,contactUrl:''},1,{avatar:{action:'remove'}}).success&&client.getPublicConfig().config.contactUrl==='https://wa.me/5571999999999'&&!client.getPublicConfig().config.hasAvatar);
   ok('removed slot inaccessible',client.getSiteBrandImage('avatar').dataUrl==='');
   ok('email contact fallback',save({...draft,contactUrl:'',whatsapp:''},2).success&&client.getPublicConfig().config.contactUrl==='mailto:contato@example.test');
+  ok('assistance and renewal links',save({...draft,helpUrl:'https://example.test/help',renewalUrl:'https://example.test/renew',supportHours:'Segunda a sexta'},3).success&&client.getPublicConfig().config.helpUrl==='https://example.test/help'&&client.getPublicConfig().config.renewalUrl==='https://example.test/renew'&&client.getPublicConfig().config.supportHours==='Segunda a sexta');
+  ok('invalid assistance link rejected',!save({...draft,helpUrl:'javascript:alert(1)'},4).success);
+  ok('invalid renewal link rejected',!save({...draft,renewalUrl:'http://example.test/renew'},4).success);
   ok('locks released',!locked);
   for(const html of [clientHtml,adminHtml]){
     const js=html.match(/<script>([\s\S]*?)<\/script>/)[1];new Function(js);

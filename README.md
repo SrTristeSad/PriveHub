@@ -1,12 +1,21 @@
 # PriveHub — Plataforma de conteúdo exclusivo
 
-**v0.6 — Painel de personalização do site**
+**v0.7 — Assistência e conta administrativa**
 
 Dois Web Apps independentes em Google Apps Script, sem VPS e sem Google Sheets:
 - **Cliente:** login por e-mail e senha, catálogo de fotos e vídeos por plano e validação de sessões.
 - **Admin:** cadastro, edição, renovação, bloqueio e exclusão de clientes.
 
 O painel é o único escritor do arquivo `privehub-clientes.json`. O cliente lê o mesmo arquivo, identificado pelo ID do Drive, a cada autorização. A edição usa um lock no projeto administrativo para serializar gravações. Não execute vários projetos administrativos gravando o mesmo arquivo.
+
+## Atualização v0.7
+
+- Meu site: central de assistência HTTPS, link de renovação HTTPS e horário de atendimento, além do WhatsApp, e-mail e contato prioritário. Links vazios ficam ocultos.
+- Minha conta: e-mail de login do administrador e troca de senha com confirmação da senha atual. Alterações revogam sessões anteriores. O painel permanece restrito à conta Google proprietária; mudar o e-mail de login não transfere propriedade nem concede acesso a outro usuário Google.
+- Credenciais administrativas ficam em Script Properties, separadas do JSON compartilhado, com PBKDF2-HMAC-SHA256 e salt individual. Limite de tentativas via cache é best-effort.
+- Para atualizar, desative as implantações antigas, substitua Code.gs e Index.html nos dois projetos e execute configurarGerenciador no editor administrativo. A senha antiga válida (12–128 caracteres) é migrada para hash; caso contrário uma senha inicial é gerada. O e-mail inicial é o da conta Google proprietária. Guarde a senha inicial exibida uma única vez no log de instalação. Sessões antigas não são aceitas. Publique novas versões e teste.
+- Se esquecer as credenciais, execute recuperarContaAdmin_ no editor como proprietário. O e-mail volta ao do proprietário, uma senha temporária é registrada no log e sessões antigas são revogadas. Não exponha logs ou propriedades. Não há recuperação automática por e-mail.
+- O schema 2 do banco de clientes permanece; novos campos de assistência são opcionais. O limite de vídeo e a necessidade de testes reais no Apps Script permanecem.
 
 ## Atualização v0.6 — Meu site
 
@@ -60,7 +69,7 @@ Teste MP4 H.264/AAC pequeno, vídeo maior e diferentes planos.
 ## Instalação
 
 1. Crie um projeto Apps Script para o admin, copie `02_Administracao_JSON/Code.gs` e crie o HTML `Index` com o conteúdo correspondente.
-2. Execute `configurarGerenciador` no editor e autorize o Drive. Guarde a senha e o ID do JSON exibidos no registro. Reexecutar a função com o ID configurado não cria outro arquivo.
+2. Execute `configurarGerenciador` no editor e autorize o Drive. Guarde o e-mail, a senha inicial (quando gerada) e o ID do JSON exibidos no registro. Reexecutar a função com o ID configurado não cria outro arquivo.
 3. Implante o admin como Web App, executar como você, acesso **somente você**.
 4. Crie ou atualize o projeto Apps Script do cliente com os arquivos em `01_Cliente_Plataforma/`. Em Configurações do projeto > Propriedades do script, crie `PRIVEHUB_CLIENTS_JSON_ID_V1` com o ID obtido no passo 2. Ambos os projetos devem usar a mesma conta proprietária e o mesmo fuso horário.
 5. Execute `instalarPlataforma` no editor. Personalize os textos e o contato em `APP_CONFIG`. A estrutura de mídia existente é preservada quando suas propriedades estão intactas.
@@ -102,6 +111,7 @@ node tests/json-storage.test.js
 node tests/client-navigation.test.js
 node tests/media-viewers.test.js
 node tests/site-settings.test.js
+node tests/admin-account.test.js
 ```
 
 Os testes simulam os serviços do Google; a implantação real no Apps Script, suas permissões e quotas ainda precisam ser verificadas.

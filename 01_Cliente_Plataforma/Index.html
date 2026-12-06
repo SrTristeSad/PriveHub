@@ -817,6 +817,7 @@ html[data-site-theme="dark"]{color-scheme:dark}
     </form>
 
     <div class="gate-links">
+      <a class="contact-btn hidden" id="loginHelpLink" href="#" target="_blank" rel="noopener noreferrer">Preciso de ajuda</a>
       <button type="button" class="link-subtle" onclick="openRecoveryModal()">Esqueceu sua senha?</button>
       <a class="contact-btn hidden" id="gateContactLink" href="#" target="_blank" rel="noopener noreferrer">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -1005,7 +1006,7 @@ html[data-site-theme="dark"]{color-scheme:dark}
             </svg>
             <span id="accContactLabel">Falar com o suporte</span>
           </a>
-          <div class="support-links" id="supportLinks"></div>
+          <div class="support-links" id="supportLinks"></div><p id="supportHours" class="hidden"></p>
         </div>
       </div>
     </section>
@@ -1013,7 +1014,7 @@ html[data-site-theme="dark"]{color-scheme:dark}
 
   <footer class="wrap footer">
     <span id="footerBrand">PRIVEHUB · Conteúdo privado para membros.</span>
-    <span><a class="hidden" id="footerContactLink" href="#" target="_blank" rel="noopener noreferrer">Suporte ao cliente · Ajuda com seu acesso</a></span>
+    <span><a class="hidden" id="footerHelpLink" href="#" target="_blank" rel="noopener noreferrer">Central de ajuda</a> <a class="hidden" id="footerContactLink" href="#" target="_blank" rel="noopener noreferrer">Suporte ao cliente · Ajuda com seu acesso</a></span>
   </footer>
 
   <!-- NAVEGAÇÃO MÓVEL -->
@@ -1336,14 +1337,18 @@ function applyBranding(cfg) {
 
   const contactUrl=safeContact(cfg.contactUrl);
   const contactLabel=cfg.contactLabel||'Falar com o suporte';
-  ['gateContactLink','accContactLink','footerContactLink','recoveryContactBtn','profileContactLink'].forEach(id=>setContactLink(id,contactUrl));
+  ['gateContactLink','accContactLink','footerContactLink','profileContactLink'].forEach(id=>setContactLink(id,contactUrl));
+  setContactLink('recoveryContactBtn',contactUrl||safeContact(cfg.helpUrl));
   document.getElementById('gateContactLabel').textContent=contactLabel;
   document.getElementById('accContactLabel').textContent=contactLabel;
   document.getElementById('profileContactLink').textContent=contactLabel;
   document.getElementById('footerContactLink').textContent=contactLabel;
   document.getElementById('recoveryBodyText').textContent=cfg.recoveryText||'Entre em contato com o suporte.';
+  const help=safeContact(cfg.helpUrl),renewal=safeContact(cfg.renewalUrl);
+  setContactLink('loginHelpLink',help);setContactLink('footerHelpLink',help);
+  const hours=document.getElementById('supportHours');hours.textContent=cfg.supportHours||'';hours.classList.toggle('hidden',!cfg.supportHours);
   const links=document.getElementById('supportLinks');links.replaceChildren();
-  const channels=[['WhatsApp',cfg.whatsapp&&/^[1-9]\d{7,14}$/.test(cfg.whatsapp)?'https://wa.me/'+cfg.whatsapp:''],
+  const channels=[['Central de assistência',help],['Renovar assinatura',renewal],['WhatsApp',cfg.whatsapp&&/^[1-9]\d{7,14}$/.test(cfg.whatsapp)?'https://wa.me/'+cfg.whatsapp:''],
     ['E-mail',cfg.supportEmail?'mailto:'+encodeURIComponent(cfg.supportEmail).replace('%40','@'):'']];
   channels.forEach(([name,value])=>{
     const url=safeContact(value);if(!url||url===contactUrl)return;

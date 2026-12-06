@@ -995,7 +995,7 @@ function siteDefaults_() {
     profileBio:'Meu espaço exclusivo, feito para quem gosta de estar mais perto.',
     loginMessage:'Entre com seu e-mail e senha para acessar seu conteúdo exclusivo.',
     footerText:'Conteúdo privado para membros.',
-    contactLabel:'Falar com o suporte',supportEmail:'',whatsapp:'',contactUrl:'',
+    contactLabel:'Falar com o suporte',supportEmail:'',whatsapp:'',contactUrl:'',helpUrl:'',renewalUrl:'',supportHours:'',
     recoveryText:'Entre em contato com o suporte informando seu e-mail cadastrado para redefinir sua senha.',
     theme:'dark',accent:'#f2a6bd',background:'#101013',surface:'#1a1a20',
     avatarId:'',bannerId:''
@@ -1012,9 +1012,10 @@ function siteContrast_(a,b){
 }
 function normalizeSiteSettings_(input) {
   if(!input||typeof input!=='object'||Array.isArray(input))throw new Error('Configuração inválida.');
+  input={helpUrl:'',renewalUrl:'',supportHours:'',...input};
   const result={};
   const limits={brandName:60,brandSubtitle:90,profileName:80,profileHandle:60,profileBio:500,
-    loginMessage:240,footerText:160,contactLabel:60,supportEmail:254,whatsapp:15,contactUrl:500,recoveryText:500};
+    loginMessage:240,footerText:160,contactLabel:60,supportEmail:254,whatsapp:15,contactUrl:500,recoveryText:500,helpUrl:500,renewalUrl:500,supportHours:160};
   Object.keys(limits).forEach(key=>{
     if(typeof input[key]!=='string')throw new Error('Campo inválido: '+key);
     const value=input[key].trim();
@@ -1028,7 +1029,7 @@ function normalizeSiteSettings_(input) {
   if(result.supportEmail&&!/^[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z]{2,63}$/.test(result.supportEmail))throw new Error('E-mail de suporte inválido.');
   if(result.whatsapp&&!/^[1-9]\d{7,14}$/.test(result.whatsapp))throw new Error('WhatsApp: informe apenas números, incluindo o DDI.');
   // Deliberately accept HTTPS only, no embedded credentials, whitespace or backslashes.
-  if(result.contactUrl&&!/^https:\/\/[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?\.[A-Za-z]{2,63}(?::\d{1,5})?(?:[/?#][^\s\\<>"']*)?$/i.test(result.contactUrl))throw new Error('Link de contato inválido. Use HTTPS.');
+  ['contactUrl','helpUrl','renewalUrl'].forEach(key=>{if(result[key]&&!/^https:\/\/[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?\.[A-Za-z]{2,63}(?::\d{1,5})?(?:[/?#][^\s\\<>"']*)?$/i.test(result[key]))throw new Error('Link de contato inválido. Use HTTPS.');});
   if(!['dark','light'].includes(input.theme))throw new Error('Tema inválido.');
   result.theme=input.theme;
   ['accent','background','surface'].forEach(key=>{

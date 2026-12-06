@@ -14,7 +14,8 @@ const MANAGER_CONFIG = {
 
 const PROPS = {
   DATABASE_ID: 'PRIVEHUB_CLIENTS_JSON_ID_V1',
-  ADMIN_PASS: 'ADMIN_MANAGER_PASSWORD_V1'
+  ADMIN_PASS: 'ADMIN_MANAGER_PASSWORD_V1', // legacy migration only
+  ADMIN_ACCOUNT: 'ADMIN_ACCOUNT_V2'
 };
 
 const VALID_PLANS = ['BASICO', 'PREMIUM', 'VIP'];
@@ -888,7 +889,7 @@ function siteDefaults_() {
     profileBio:'Meu espaço exclusivo, feito para quem gosta de estar mais perto.',
     loginMessage:'Entre com seu e-mail e senha para acessar seu conteúdo exclusivo.',
     footerText:'Conteúdo privado para membros.',
-    contactLabel:'Falar com o suporte',supportEmail:'',whatsapp:'',contactUrl:'',
+    contactLabel:'Falar com o suporte',supportEmail:'',whatsapp:'',contactUrl:'',helpUrl:'',renewalUrl:'',supportHours:'',
     recoveryText:'Entre em contato com o suporte informando seu e-mail cadastrado para redefinir sua senha.',
     theme:'dark',accent:'#f2a6bd',background:'#101013',surface:'#1a1a20',
     avatarId:'',bannerId:''
@@ -905,9 +906,10 @@ function siteContrast_(a,b){
 }
 function normalizeSiteSettings_(input) {
   if(!input||typeof input!=='object'||Array.isArray(input))throw new Error('Configuração inválida.');
+  input={helpUrl:'',renewalUrl:'',supportHours:'',...input};
   const result={};
   const limits={brandName:60,brandSubtitle:90,profileName:80,profileHandle:60,profileBio:500,
-    loginMessage:240,footerText:160,contactLabel:60,supportEmail:254,whatsapp:15,contactUrl:500,recoveryText:500};
+    loginMessage:240,footerText:160,contactLabel:60,supportEmail:254,whatsapp:15,contactUrl:500,recoveryText:500,helpUrl:500,renewalUrl:500,supportHours:160};
   Object.keys(limits).forEach(key=>{
     if(typeof input[key]!=='string')throw new Error('Campo inválido: '+key);
     const value=input[key].trim();
@@ -921,7 +923,7 @@ function normalizeSiteSettings_(input) {
   if(result.supportEmail&&!/^[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z]{2,63}$/.test(result.supportEmail))throw new Error('E-mail de suporte inválido.');
   if(result.whatsapp&&!/^[1-9]\d{7,14}$/.test(result.whatsapp))throw new Error('WhatsApp: informe apenas números, incluindo o DDI.');
   // Deliberately accept HTTPS only, no embedded credentials, whitespace or backslashes.
-  if(result.contactUrl&&!/^https:\/\/[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?\.[A-Za-z]{2,63}(?::\d{1,5})?(?:[/?#][^\s\\<>"']*)?$/i.test(result.contactUrl))throw new Error('Link de contato inválido. Use HTTPS.');
+  ['contactUrl','helpUrl','renewalUrl'].forEach(key=>{if(result[key]&&!/^https:\/\/[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?\.[A-Za-z]{2,63}(?::\d{1,5})?(?:[/?#][^\s\\<>"']*)?$/i.test(result[key]))throw new Error('Link de contato inválido. Use HTTPS.');});
   if(!['dark','light'].includes(input.theme))throw new Error('Tema inválido.');
   result.theme=input.theme;
   ['accent','background','surface'].forEach(key=>{
@@ -1022,14 +1024,21 @@ function configurarGerenciador() {
     const file = databaseFile_(PROPS.DATABASE_ID);
     migrateLegacyDatabase_(file);
     readDatabase_(file);
-    let pass = props.getProperty(PROPS.ADMIN_PASS);
-    if (!pass) {
-      pass = 'ADM-' + Utilities.getUuid().replace(/-/g, '').toUpperCase();
-      props.setProperty(PROPS.ADMIN_PASS, pass);
+    let account=readAdminAccount_(),initialPassword='';
+    if(!account){
+      const old=props.getProperty(PROPS.ADMIN_PASS);
+      const email=normalizeEmail_(Session.getEffectiveUser().getEmail());
+      if(!validEmail_(email))throw new Error('E-mail do proprietário indisponível.');
+      initialPassword=validPassword_(old)?old:temporaryAdminPassword_();
+      account=writeAdminAccount_(email,initialPassword);
     }
-    Logger.log('ID do banco JSON (copie para as propriedades do projeto cliente): ' + id);
-    Logger.log('Senha administrativa: ' + pass);
-    return { databaseId: id, databaseName: file.getName(), senhaAdmin: pass };
+    props.deleteProperty(PROPS.ADMIN_PASS);
+    if(initialPassword)CacheService.getScriptCache().remove('MGR_RATE_V2');
+    Logger.log('ID do banco JSON: '+id);
+    Logger.log('E-mail administrativo: '+account.email);
+    if(initialPassword)Logger.log('Senha inicial (guarde em local seguro): '+initialPassword);
+    return {databaseId:id,databaseName:file.getName(),emailAdmin:account.email,senhaAdmin:initialPassword||undefined};
+
   } finally { lock.releaseLock(); }
 }
 
@@ -1069,55 +1078,105 @@ function mutateDatabase_(mutator) {
  * 2. AUTENTICAÇÃO DO PAINEL
  * ============================================================================ */
 
-function adminLogin(passwordInput) {
+function temporaryAdminPassword_(){
+  return 'ADM-'+Utilities.getUuid().replace(/-/g,'')+Utilities.getUuid().replace(/-/g,'');
+}
+function readAdminAccount_(){
+  const raw=PropertiesService.getScriptProperties().getProperty(PROPS.ADMIN_ACCOUNT);
+  if(!raw)return null;
+  const account=JSON.parse(raw);
+  if(!validEmail_(account.email)||!validCredentials_(account.credentials)||
+     typeof account.version!=='string'||!/^[a-f0-9-]{36}$/i.test(account.version))throw new Error('Conta administrativa inválida. Recupere pelo editor.');
+  return account;
+}
+function writeAdminAccount_(email,password){
+  const account={email,credentials:newCredentials_(password),version:Utilities.getUuid()};
+  PropertiesService.getScriptProperties().setProperty(PROPS.ADMIN_ACCOUNT,JSON.stringify(account));
+  return account;
+}
+/** Owner recovery, execute in Apps Script editor; private suffix prevents browser RPC. */
+function recuperarContaAdmin_(){
+  requireOwner_();
+  const email=normalizeEmail_(Session.getEffectiveUser().getEmail());
+  if(!validEmail_(email))throw new Error('E-mail do proprietário indisponível.');
+  const lock=LockService.getScriptLock();lock.waitLock(30000);
+  try{
+    const password=temporaryAdminPassword_();
+    writeAdminAccount_(email,password);
+    PropertiesService.getScriptProperties().deleteProperty(PROPS.ADMIN_PASS);
+    CacheService.getScriptCache().remove('MGR_RATE_V2');
+    Logger.log('E-mail administrativo: '+email);
+    Logger.log('Senha temporária: '+password);
+  }finally{lock.releaseLock();}
+}
+function reserveAdminAttempt_(){
+  const lock=LockService.getScriptLock();
+  if(!lock.tryLock(1500))return false;
+  try{
+    const cache=CacheService.getScriptCache(),key='MGR_RATE_V2',now=Date.now();
+    let r;try{r=JSON.parse(cache.get(key)||'null');}catch(e){}
+    if(!r||now>=r.until)r={count:0,until:now+600000};
+    if(r.count>=8)return false;
+    r.count++;cache.put(key,JSON.stringify(r),Math.max(1,Math.ceil((r.until-now)/1000)));
+    return true;
+  }finally{lock.releaseLock();}
+}
+function adminLogin(emailInput,password) {
   try {
     requireOwner_();
-    const props = PropertiesService.getScriptProperties();
-    let stored = props.getProperty(PROPS.ADMIN_PASS);
-    if (!stored) {
-      return { success: false, error: 'Painel ainda nao configurado pelo proprietario.' };
-    }
-
-    const clean = String(passwordInput || '').trim();
-    if (!clean || clean !== stored) {
-      return { success: false, error: 'Senha de acesso incorreta.' };
-    }
-
-    const token = Utilities.getUuid() + '-' + Utilities.getUuid();
-    CacheService.getScriptCache().put('MGR_TOK_' + token, '1', MANAGER_CONFIG.SESSION_TTL_SECONDS);
-    return { success: true, token: token };
-  } catch (err) {
-    return { success: false, error: err.message };
-  }
+    const account=readAdminAccount_();
+    if(!account)return {success:false,error:'Execute configurarGerenciador no editor para configurar a conta.'};
+    if(!validPassword_(password)||!reserveAdminAttempt_())return {success:false,error:'Credenciais inválidas ou muitas tentativas. Tente novamente mais tarde.'};
+    const valid=verifyPassword_(password,account.credentials);
+    if(!valid||normalizeEmail_(emailInput)!==account.email)return {success:false,error:'E-mail ou senha incorretos.'};
+    const lock=LockService.getScriptLock();lock.waitLock(30000);
+    try{
+      if(readAdminAccount_()?.version!==account.version)throw new Error('Conta alterada. Entre novamente.');
+      const token=Utilities.getUuid()+'-'+Utilities.getUuid();
+      CacheService.getScriptCache().put('MGR_TOK_V2_'+token,account.version,MANAGER_CONFIG.SESSION_TTL_SECONDS);
+      return {success:true,token};
+    }finally{lock.releaseLock();}
+  }catch(err){return {success:false,error:err.message};}
 }
-
-function verifyToken_(token) {
+function verifyToken_(token){
   requireOwner_();
-  if (!token) throw new Error('Sessão inválida. Faça login novamente.');
-  const cache = CacheService.getScriptCache();
-  const key = 'MGR_TOK_' + String(token).trim();
-  if (cache.get(key) !== '1') {
-    throw new Error('Sessão expirada. Entre novamente.');
-  }
-  try {
-    cache.put(key, '1', MANAGER_CONFIG.SESSION_TTL_SECONDS);
-  } catch (e) {}
+  if(typeof token!=='string'||!/^[a-f0-9-]{73}$/i.test(token))throw new Error('Sessão inválida. Faça login novamente.');
+  const account=readAdminAccount_(),cache=CacheService.getScriptCache(),key='MGR_TOK_V2_'+token;
+  if(!account||cache.get(key)!==account.version)throw new Error('Sessão expirada. Entre novamente.');
+  cache.put(key,account.version,MANAGER_CONFIG.SESSION_TTL_SECONDS);
+  return account;
 }
-
-function adminCheckSession(token) {
-  try {
-    verifyToken_(token);
-    return { success: true };
-  } catch (err) {
-    return { success: false, error: err.message };
-  }
+function adminCheckSession(token){
+  try{verifyToken_(token);return {success:true};}catch(err){return {success:false,error:err.message};}
 }
-
-function adminLogout(token) {
-  try {
-    if (token) CacheService.getScriptCache().remove('MGR_TOK_' + String(token).trim());
-  } catch (e) {}
-  return { success: true };
+function adminLogout(token){
+  try{requireOwner_();if(typeof token==='string')CacheService.getScriptCache().remove('MGR_TOK_V2_'+token);}catch(e){}
+  return {success:true};
+}
+function adminGetAccount(token){
+  try{const account=verifyToken_(token);return {success:true,email:account.email};}
+  catch(err){return {success:false,error:err.message};}
+}
+function adminUpdateAccount(token,payload){
+  try{
+    const account=verifyToken_(token);
+    const email=normalizeEmail_(payload?.email),password=payload?.newPassword||'';
+    if(!validEmail_(email))throw new Error('Informe um e-mail válido.');
+    if(password&&!validPassword_(password))throw new Error('A nova senha deve ter de 12 a 128 caracteres.');
+    if(email===account.email&&!password)throw new Error('Nenhuma alteração informada.');
+    if(!validPassword_(payload?.currentPassword)||!reserveAdminAttempt_())throw new Error('Senha inválida ou muitas tentativas.');
+    if(!verifyPassword_(payload.currentPassword,account.credentials))throw new Error('Senha atual incorreta.');
+    const credentials=password?newCredentials_(password):account.credentials;
+    const lock=LockService.getScriptLock();lock.waitLock(30000);
+    try{
+      if(verifyToken_(token).version!==account.version)throw new Error('A conta foi alterada. Entre novamente.');
+      const next={email,credentials,version:Utilities.getUuid()};
+      PropertiesService.getScriptProperties().setProperty(PROPS.ADMIN_ACCOUNT,JSON.stringify(next));
+      CacheService.getScriptCache().remove('MGR_TOK_V2_'+token);
+      CacheService.getScriptCache().remove('MGR_RATE_V2');
+      return {success:true};
+    }finally{lock.releaseLock();}
+  }catch(err){return {success:false,error:err.message};}
 }
 
 /* ============================================================================
