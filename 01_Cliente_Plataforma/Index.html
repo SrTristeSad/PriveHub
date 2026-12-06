@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5">
-<meta name="theme-color" content="#0b1222">
+<meta name="theme-color" content="#101013">
 <title>PriveHub</title>
 <style>
 :root{
@@ -429,6 +429,195 @@ main{padding:34px 0 72px}
   .cover{height:190px}
   .summary-card:nth-child(3){grid-column:auto}
 }
+
+/* v0.3 — visual system: neutral surfaces, rose accent, readable typography */
+:root{--bg:#101013;--bg2:#16161b;--panel:#1a1a20;--panel2:#23232a;--line:#ffffff16;--text:#f7f5f7;--muted:#b2aeb9;--pink:#f2a6bd;--pink2:#eaa0b6;--blue:#f2a6bd;--blue2:#eaa0b6;--radius:16px;--max:1280px;--shadow:0 12px 36px #0003}
+html{scroll-behavior:auto;scroll-padding-top:88px}
+body{background:var(--bg);font-size:15px;line-height:1.5}
+.wrap{width:min(var(--max),calc(100% - 64px))}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--pink);outline-offset:4px}
+button:disabled{cursor:not-allowed}
+.gate{min-height:100dvh;background:radial-gradient(ellipse at 50% 0%,#34232e 0%,transparent 52%),var(--bg)}
+.gate:before,.gate:after{display:none}
+.gate-card{width:min(440px,100%);background:#1b1b21;border:1px solid #ffffff1c;border-radius:24px;padding:36px;backdrop-filter:none}
+.gate-brand{margin-bottom:28px;align-items:flex-start;text-align:left}
+.gate-mark,.brandmark{background:#34242c;border-color:#f2a6bd30;color:var(--pink);box-shadow:none}
+.gate-brand h1{font-family:inherit;line-height:1.15;font-size:32px;font-weight:750;letter-spacing:-.04em}
+.gate-brand p,.age-check span{font-size:14px;line-height:1.55}
+.gate-kicker,.field-label{font-size:11px;color:var(--muted);letter-spacing:.08em}
+.code-input{background:#111116;font-size:16px;min-height:52px;border-color:#ffffff25}
+.code-input::placeholder{font-size:14px;color:#a29da9}
+.gate-submit,.primary{background:var(--pink);color:#22131c;box-shadow:none;font-size:14px;min-height:46px;font-weight:750;border-radius:12px}
+.gate-submit{min-height:50px}
+.link-subtle,.contact-btn{font-size:13px;min-height:42px}
+.contact-btn,.secondary,.back{background:#25252c;color:var(--text);border:1px solid #ffffff1c;font-size:13px;min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+.gate-links{gap:8px}
+.topbar{height:72px;background:#101013f5;backdrop-filter:blur(12px)}
+.topinner{gap:24px}
+.brand{min-width:0;gap:10px;background:none;border:0;padding:0;text-align:left;color:inherit}
+.brandname{font-size:16px;letter-spacing:-.025em;font-weight:800}
+.brandname small{font-size:9px;letter-spacing:.06em;margin-top:0}
+.brandmark{width:40px;height:40px;border-radius:12px}
+.nav{gap:4px}
+.nav button{font-size:14px;min-height:44px;padding:10px 16px;border-radius:10px;color:var(--muted);font-weight:600}
+.nav button.active{background:#34242c;color:var(--pink);box-shadow:none}
+.account{background:none;border:0;color:inherit;min-width:0;min-height:44px}
+.account-text{max-width:140px}
+.account-text strong,.account-text small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.account-text strong{font-size:13px}
+.account-text small{font-size:11px}
+.avatar-badge{background:#34242c;border-color:#f2a6bd30;color:var(--pink)}
+.plan-pill{color:var(--pink);background:#34242c;border-color:#f2a6bd30;font-size:10px;padding:6px 9px;white-space:nowrap}
+main{padding:28px 0 48px;min-height:70vh}
+.hero{min-height:190px;display:grid;grid-template-columns:minmax(0,1fr) minmax(170px,.42fr);border:1px solid #f2a6bd22;border-radius:20px;box-shadow:none;background:linear-gradient(120deg,#242029,#30212c)}
+.hero:before{display:none}
+.hero-copy{padding:30px 34px}
+.eyebrow{color:var(--pink);font-size:11px;letter-spacing:.1em;margin-bottom:8px}
+.hero h1{font-family:inherit;font-size:clamp(28px,3.3vw,44px);font-weight:750;letter-spacing:-.04em;line-height:1.12;margin-bottom:9px}
+.hero h1 br{display:none}
+.hero h1 em{color:var(--pink);margin-left:.18em}
+.hero p{font-size:14px;color:#d7ccd5;line-height:1.55;max-width:600px}
+.hero-actions{margin-top:18px}
+.hero-art{min-height:0;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 55% 50%,#f2a6bd14,transparent 65%)}
+.hero-art:after{display:none}
+.hero-symbol{width:116px;height:116px;display:grid;place-items:center;border-radius:32px;border:1px solid #f2a6bd38;background:#f2a6bd0c;color:var(--pink)}
+.hero-symbol svg{width:54px;height:54px}
+.summary{margin:14px 0 30px;gap:12px}
+.summary-card{min-width:0;text-align:left;color:var(--text);background:var(--panel);padding:15px;border-radius:14px;min-height:76px}
+.summary-card:hover{border-color:#f2a6bd50}
+.summary-icon,.summary-card:nth-child(2) .summary-icon,.summary-card:nth-child(3) .summary-icon{background:#f2a6bd12;color:var(--pink);width:39px;height:39px}
+.summary-card strong{font-size:15px;line-height:1.3}
+.summary-card small{font-size:12px;line-height:1.3}
+.library-head{align-items:center;margin-bottom:20px}
+.section-kicker{font-size:11px;letter-spacing:.08em;color:var(--pink)}
+.library-head h2,.detail-heading h2{font-family:inherit;font-weight:750;font-size:28px;letter-spacing:-.035em;line-height:1.2}
+.library-head p,.detail-heading p{font-size:14px;line-height:1.45}
+.controls{gap:8px}
+.search input,.sort{font-size:14px;background:var(--panel);border-color:#ffffff20;border-radius:10px;height:46px}
+.search input{width:clamp(160px,23vw,280px);padding-left:37px}
+.sort{max-width:170px}
+.sort option{background:var(--panel);color:var(--text)}
+.tabs-row{align-items:center;margin-bottom:18px}
+.tabs{display:none}
+.filter-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
+.filter-tools .sort{max-width:180px}
+.access-caption{font-size:12px}
+.access-caption b{color:var(--pink)}
+.grid-meta{margin-bottom:12px}
+.grid-meta h3{font-size:16px;font-weight:650}
+.grid-meta span{font-size:13px}
+.collection-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.collection{border-radius:15px;background:var(--panel);box-shadow:none}
+.collection:hover{transform:translateY(-2px);border-color:#f2a6bd70;box-shadow:none}
+.cover{height:auto;aspect-ratio:16/10;background:#2a252c}
+.cover:after{display:none}
+.cover img.loaded,.video-cover img.loaded{filter:none}
+.cover-fallback{position:absolute;inset:0;display:grid;place-items:center;color:#b2aeb9}
+.cover-fallback svg{width:32px;height:32px}
+.cover img.loaded{position:relative;z-index:1}
+.cover-label,.cover-count{z-index:2;border:0;border-radius:6px;background:#111116e6;font-size:10px;font-weight:650;letter-spacing:0;padding:5px 8px;color:#fff}
+.cover-label{top:9px;left:9px}
+.cover-count{top:auto;bottom:9px;right:9px}
+.card-foot{display:block;padding:13px}
+.card-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}
+.card-title h4{font-size:16px;font-weight:650;line-height:1.3;margin:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card-title .arrow{width:24px;height:24px;border:0;background:none;color:var(--muted)}
+.card-foot p{font-size:12px;color:var(--muted);white-space:normal;line-height:1.4}
+.empty{font-size:14px;padding:42px 20px;background:var(--panel);border-color:#ffffff20}
+.empty strong{font-size:16px}
+.empty button{margin-top:14px}
+.more-row{display:flex;justify-content:center;margin:24px 0 0}
+.detail-top{display:grid;grid-template-columns:1fr auto;gap:12px;margin:0 0 20px}
+.detail-top .back{grid-column:1/-1;justify-self:start}
+.detail-tools{font-size:12px}
+.photo-grid{columns:4 180px}
+.photo-item{border-radius:10px;background:var(--panel)}
+.video-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.video-card{background:var(--panel);border-radius:14px}
+.video-cover{height:auto;aspect-ratio:16/9;background:#2a252c}
+.video-info strong{font-family:inherit;font-size:15px;font-weight:650;overflow-wrap:anywhere}
+.video-info small,.duration{font-size:12px}
+.account-card{background:var(--panel);border-radius:16px}
+.account-card h3{font-family:inherit;font-size:20px;font-weight:700}
+.account-card>p,.info-row,.perk-list li{font-size:14px}
+.info-row{background:#111116;align-items:flex-start}
+.info-row strong{overflow-wrap:anywhere;text-align:right;min-width:0}
+.danger-btn{min-height:44px;font-size:14px}
+.modal{background:#08080bee;backdrop-filter:blur(8px)}
+.modal-box{max-height:90dvh}
+.modal-box .close{position:fixed;top:12px;right:12px}
+.close{width:44px;height:44px;color:#fff}
+.lightbox{max-height:76dvh}
+.modal-caption,.modal-nav button{font-size:13px}
+.modal-nav button{min-height:44px}
+.video-modal-box,.recovery-box{background:var(--panel)}
+.video-modal-top strong,.recovery-box h3{font-family:inherit;font-weight:700}
+.video-modal-top small,.video-modal-note,.recovery-box p{font-size:13px}
+.footer{font-size:12px;color:var(--muted)}
+.toast{font-size:14px;max-width:calc(100% - 32px);width:max-content;background:#2a2931;border-color:#ffffff25}
+.skeleton{background:linear-gradient(90deg,#ffffff08 25%,#ffffff13 50%,#ffffff08 75%);background-size:200% 100%;height:210px}
+@media(max-width:1100px){.collection-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.account-text{display:none}}
+@media(max-width:760px){
+ .wrap{width:calc(100% - 32px)}
+ .topbar{height:64px}
+ .topinner{gap:12px}
+ .nav{display:none}
+ .brandname{font-size:15px}
+ .brandname small{display:none}
+ .account{padding:0;gap:8px}
+ .avatar-badge{width:36px;height:36px}
+ main{padding:18px 0 28px}
+ .hero{grid-template-columns:1fr;min-height:0}
+ .hero-copy{padding:22px}
+ .hero-art{display:none}
+ .hero h1{font-size:29px}
+ .hero p{font-size:13px}
+ .hero-actions{gap:8px;margin-top:16px}
+ .primary,.secondary{padding:10px 14px}
+ .summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 25px}
+ .summary-card{padding:11px;gap:8px;min-height:62px}
+ .summary-card:nth-child(3){grid-column:1/-1}
+ .summary-icon{width:32px;height:32px}
+ .summary-card strong{font-size:14px}
+ .summary-card small{font-size:11px}
+ .library-head{display:block;margin-bottom:14px}
+ .library-head h2,.detail-heading h2{font-size:24px}
+ .library-head p,.detail-heading p{font-size:13px}
+ .controls{display:grid;grid-template-columns:minmax(0,1fr) auto;margin-top:14px}
+ .search input{width:100%;font-size:16px}
+ .sort{font-size:13px;max-width:142px}
+ .tabs-row{flex-direction:row;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+ .filter-tools .sort{max-width:180px}
+ .access-caption{font-size:11px}
+ .collection-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .card-foot{padding:10px}
+ .card-title h4{font-size:14px}
+ .card-title .arrow{width:17px;height:17px}
+ .card-foot p{font-size:11px}
+ .cover-label,.cover-count{font-size:10px;padding:4px 6px}
+ .grid-meta h3{font-size:14px}
+ .grid-meta span{font-size:12px}
+ .detail-top{grid-template-columns:1fr}
+ .detail-tools{display:block;margin:0}
+ .photo-grid{columns:2 120px;column-gap:8px}
+ .video-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .account-card{padding:18px}
+ .account-grid{grid-template-columns:1fr}
+ .footer{padding-bottom:calc(94px + env(safe-area-inset-bottom));font-size:12px}
+ .mobile-nav{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;bottom:0;left:0;right:0;z-index:25;padding:7px 9px calc(7px + env(safe-area-inset-bottom));background:#101013fa;border-top:1px solid var(--line)}
+ .mobile-nav button{min-height:54px;padding:5px 4px;gap:3px;border-radius:12px;font-size:11px;font-weight:600;justify-content:center}
+ .mobile-nav button.active{background:#34242c;color:var(--pink)}
+ .mobile-nav svg{width:22px;height:22px}
+ .toast{bottom:calc(80px + env(safe-area-inset-bottom))}
+ .modal-caption{flex-wrap:wrap;justify-content:center;text-align:center}
+ .gate-card{padding:25px}
+ .gate-links{align-items:stretch;flex-direction:column}
+ .link-subtle{text-align:left}
+ .gate-brand h1{font-size:30px}
+}
+@media(max-width:350px){.wrap{width:calc(100% - 24px)}.collection-grid,.video-grid{grid-template-columns:1fr}.summary-card{padding:10px}.hero-copy{padding:17px}.hero-actions{flex-direction:column;align-items:stretch}.hero-actions button{width:100%}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
 </style>
 </head>
 <body>
@@ -445,8 +634,8 @@ main{padding:34px 0 72px}
         </svg>
       </span>
       <div class="gate-kicker" id="gateBrandSub">SEU CANTINHO PRIVADO</div>
-      <h1 id="gateBrandName">Espaço <em>Exclusivo</em></h1>
-      <p>Área privada reservada para membros autorizados. Informe seu código individual para entrar.</p>
+      <h1 id="gateBrandName">PriveHub</h1>
+      <p>Entre com seu código para acessar suas fotos e vídeos exclusivos.</p>
     </div>
 
     <form class="gate-form" id="loginForm" onsubmit="handleLogin(event)">
@@ -497,7 +686,7 @@ main{padding:34px 0 72px}
 <div class="hidden" id="memberApp">
   <header class="topbar">
     <div class="wrap topinner">
-      <div class="brand" onclick="goHome()" role="button" tabindex="0" aria-label="Página inicial">
+      <button type="button" class="brand" onclick="goHome()" aria-label="Página inicial">
         <span class="brandmark">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 3c4.8 0 8.5 3.7 8.5 8.5S16.8 20 12 20 3.5 16.3 3.5 11.5 7.2 3 12 3Z"/>
@@ -506,7 +695,7 @@ main{padding:34px 0 72px}
           </svg>
         </span>
         <span class="brandname"><span id="topBrandName">PRIVEHUB</span><small id="topBrandSub">SEU CANTINHO PRIVADO</small></span>
-      </div>
+      </button>
 
       <nav class="nav" aria-label="Navegação principal">
         <button class="active" id="navHome" onclick="goHome()">Início</button>
@@ -515,14 +704,14 @@ main{padding:34px 0 72px}
         <button id="navAccount" onclick="openAccountView()">Minha conta</button>
       </nav>
 
-      <div class="account" onclick="openAccountView()" role="button" tabindex="0" title="Ver detalhes da sua conta">
+      <button type="button" class="account" onclick="openAccountView()" aria-label="Ver minha conta">
         <div class="account-text">
           <strong id="headerClientName">Olá</strong>
           <small id="headerValidity">Acesso ativo</small>
         </div>
         <span class="plan-pill" id="planPill">PLANO</span>
-        <div class="avatar-badge" id="avatarInitial">M</div>
-      </div>
+        <span class="avatar-badge" id="avatarInitial">M</span>
+      </button>
     </div>
   </header>
 
@@ -539,17 +728,13 @@ main{padding:34px 0 72px}
         </div>
       </div>
       <div class="hero-art" aria-hidden="true">
-        <div class="hero-placeholder one"></div>
-        <div class="hero-placeholder two"></div>
-        <img class="hero-photo one" id="heroImgOne" alt="">
-        <img class="hero-photo two" id="heroImgTwo" alt="">
-        <div class="hero-stamp">CONTEÚDO PRIVADO <b>•</b> ACESSO LIBERADO</div>
+        <span class="hero-symbol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg></span>
       </div>
     </section>
 
     <!-- RESUMO RÁPIDO -->
     <section class="summary" id="summarySection" aria-label="Resumo do espaço">
-      <div class="summary-card">
+      <button type="button" class="summary-card" onclick="switchTab('FOTOS')">
         <span class="summary-icon">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
             <rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/>
@@ -557,10 +742,10 @@ main{padding:34px 0 72px}
         </span>
         <div>
           <strong id="photoSummary">Carregando...</strong>
-          <small>Para explorar em fotos</small>
+          <small>Ver fotos</small>
         </div>
-      </div>
-      <div class="summary-card">
+      </button>
+      <button type="button" class="summary-card" onclick="switchTab('VIDEOS')">
         <span class="summary-icon">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
             <rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/>
@@ -568,10 +753,10 @@ main{padding:34px 0 72px}
         </span>
         <div>
           <strong id="videoSummary">Carregando...</strong>
-          <small>Na sua sala de vídeos</small>
+          <small>Ver vídeos</small>
         </div>
-      </div>
-      <div class="summary-card">
+      </button>
+      <button type="button" class="summary-card" onclick="openAccountView()">
         <span class="summary-icon">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
             <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
@@ -579,9 +764,9 @@ main{padding:34px 0 72px}
         </span>
         <div>
           <strong id="summaryValidity">—</strong>
-          <small>Validade do seu acesso</small>
+          <small>Minha assinatura</small>
         </div>
-      </div>
+      </button>
     </section>
 
     <!-- BIBLIOTECA PRINCIPAL -->
@@ -597,7 +782,7 @@ main{padding:34px 0 72px}
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/>
             </svg>
-            <input id="searchInput" type="search" placeholder="Buscar coleção..." oninput="renderCollections()" aria-label="Buscar coleção">
+            <input id="searchInput" type="search" placeholder="Buscar pelo nome..." oninput="renderCollections()" aria-label="Buscar coleção">
           </label>
           <select class="sort" id="sortSelect" onchange="renderCollections()" aria-label="Ordenar coleções">
             <option value="recent">Mais recentes</option>
@@ -608,28 +793,21 @@ main{padding:34px 0 72px}
       </div>
 
       <div class="tabs-row">
-        <div class="tabs" role="tablist">
-          <button class="tab active" id="tabPhotos" role="tab" aria-selected="true" onclick="switchTab('FOTOS')">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-              <rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/>
-            </svg>
-            Fotos
-          </button>
-          <button class="tab" id="tabVideos" role="tab" aria-selected="false" onclick="switchTab('VIDEOS')">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-              <rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/>
-            </svg>
-            Vídeos
-          </button>
+        <div class="filter-tools">
+          <select class="sort" id="levelFilter" onchange="renderCollections()" aria-label="Filtrar por plano">
+            <option value="ALL">Todos os planos</option>
+          </select>
+          <button class="secondary" type="button" onclick="refreshCatalog()" aria-label="Atualizar catálogo">↻ Atualizar</button>
         </div>
         <div class="access-caption">Seu acesso atual: <b id="accessLevel">—</b></div>
       </div>
 
       <div class="grid-meta">
         <h3 id="gridHeading">Coleções de fotos</h3>
-        <span id="collectionCount">0 coleções</span>
+        <span id="collectionCount" aria-live="polite">0 coleções</span>
       </div>
-      <div class="collection-grid" id="collectionGrid"></div>
+      <div class="collection-grid" id="collectionGrid" aria-busy="false"></div>
+      <div class="more-row hidden" id="moreRow"><button class="secondary" type="button" onclick="showMoreCollections()">Ver mais coleções</button></div>
     </section>
 
     <!-- DETALHE DE ÁLBUM OU COLEÇÃO DE VÍDEOS -->
@@ -637,7 +815,7 @@ main{padding:34px 0 72px}
       <div class="detail-top">
         <button class="back" onclick="backToCollections()">← Voltar às coleções</button>
         <div class="detail-heading">
-          <h2 id="detailTitle"></h2>
+          <h2 id="detailTitle" tabindex="-1"></h2>
           <p id="detailMeta"></p>
         </div>
         <span class="detail-tools" id="detailTools"></span>
@@ -767,7 +945,7 @@ main{padding:34px 0 72px}
   </div>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 /* ============================================================================
@@ -788,6 +966,21 @@ let SESSION = null;
 let PHOTO_COLLECTIONS = [];
 let VIDEO_COLLECTIONS = [];
 let currentTab = 'FOTOS';
+let currentPage = 'HOME';
+let catalogState = 'loading';
+let catalogRequest = 0;
+let detailRequest = 0;
+let sessionGeneration = 0;
+let visibleLimit = 24;
+let returnScroll = 0;
+let returnCardKey = '';
+let renderedCards = [];
+const PAGE_SIZE = 24;
+const PAGE_TITLES = {
+  HOME: ['Novidades da biblioteca','Fotos e vídeos disponíveis no seu plano.','Coleções recentes'],
+  FOTOS: ['Fotos','Explore seus álbuns e galerias.','Coleções de fotos'],
+  VIDEOS: ['Vídeos','Escolha uma coleção e assista.','Coleções de vídeos']
+};
 let currentCollection = null;
 let currentPhotos = [];
 let photoIndex = 0;
@@ -804,14 +997,17 @@ const MAX_CONCURRENT_IMAGES = 5;
 function pumpImageQueue() {
   while (activeImageRequests < MAX_CONCURRENT_IMAGES && IMAGE_QUEUE.length > 0) {
     const task = IMAGE_QUEUE.shift();
+    if (!SESSION || task.generation !== sessionGeneration) { task.reject(new Error('Sessão encerrada')); continue; }
     activeImageRequests++;
 
     google.script.run
       .withSuccessHandler(res => {
         activeImageRequests--;
+        if (task.generation !== sessionGeneration) { task.reject(new Error('Sessão encerrada')); pumpImageQueue(); return; }
         IMAGE_INFLIGHT.delete(task.cacheKey);
         if (res && res.success && res.dataUrl) {
           IMAGE_CACHE.set(task.cacheKey, res.dataUrl);
+          if (IMAGE_CACHE.size > 60) IMAGE_CACHE.delete(IMAGE_CACHE.keys().next().value);
           task.resolve(res.dataUrl);
         } else {
           task.reject(new Error((res && res.error) || 'Falha ao carregar imagem'));
@@ -820,7 +1016,7 @@ function pumpImageQueue() {
       })
       .withFailureHandler(err => {
         activeImageRequests--;
-        IMAGE_INFLIGHT.delete(task.cacheKey);
+        if (task.generation === sessionGeneration) IMAGE_INFLIGHT.delete(task.cacheKey);
         task.reject(err);
         pumpImageQueue();
       })
@@ -841,7 +1037,7 @@ function fetchDriveImage(fileId, mode) {
   }
 
   const promise = new Promise((resolve, reject) => {
-    IMAGE_QUEUE.push({ cacheKey, fileId, mode, resolve, reject });
+    IMAGE_QUEUE.push({ cacheKey, fileId, mode, resolve, reject, generation:sessionGeneration });
     pumpImageQueue();
   });
 
@@ -857,9 +1053,11 @@ const lazyObserver = new IntersectionObserver((entries, observer) => {
     const mode = img.dataset.mode || 'thumb';
     observer.unobserve(img);
 
-    if (!fileId) return;
+    if (!fileId || !img.isConnected) return;
+    const generation = sessionGeneration;
     fetchDriveImage(fileId, mode)
       .then(dataUrl => {
+        if (generation !== sessionGeneration || !img.isConnected) return;
         img.src = dataUrl;
         img.classList.add('loaded');
       })
@@ -896,6 +1094,7 @@ function applyBranding(cfg) {
   APP_META = cfg;
 
   document.title = cfg.brandName || 'PriveHub';
+  document.getElementById('gateBrandName').textContent = cfg.brandName || 'PriveHub';
   document.getElementById('gateBrandSub').textContent = cfg.brandSubtitle || 'SEU CANTINHO PRIVADO';
   document.getElementById('topBrandName').textContent = cfg.brandName || 'PRIVEHUB';
   document.getElementById('topBrandSub').textContent = cfg.brandSubtitle || 'SEU CANTINHO PRIVADO';
@@ -954,6 +1153,7 @@ function initApp() {
 function toggleCodeVisibility() {
   const input = document.getElementById('accessCodeInput');
   input.type = input.type === 'password' ? 'text' : 'password';
+  document.getElementById('toggleCodeBtn').setAttribute('aria-pressed', String(input.type === 'text'));
 }
 
 function handleLogin(event) {
@@ -1003,12 +1203,15 @@ function handleLogin(event) {
 }
 
 function enterMemberArea(session) {
+  sessionGeneration++;
   SESSION = session;
   updateSessionUI(session);
 
   document.getElementById('loginGate').classList.add('hidden');
   document.getElementById('memberApp').classList.remove('hidden');
 
+  catalogState = 'loading';
+  goHome();
   loadLibraryFromServer();
 }
 
@@ -1033,6 +1236,11 @@ function updateSessionUI(session) {
   const perksEl = document.getElementById('accPerks');
   perksEl.innerHTML = '';
   const rank = PLAN_RANK[session.plan] || 1;
+  const filter = document.getElementById('levelFilter');
+  const selected = filter.value;
+  filter.replaceChildren(new Option('Todos os planos', 'ALL'));
+  Object.keys(PLAN_RANK).filter(level => PLAN_RANK[level] <= rank).forEach(level => filter.add(new Option(PLAN_LABEL[level], level)));
+  filter.value = Array.from(filter.options).some(o => o.value === selected) ? selected : 'ALL';
   const perks = [
     'Acesso completo às galerias de fotos e vídeos do nível Básico'
   ];
@@ -1053,14 +1261,27 @@ function handleLogout() {
   const token = SESSION ? SESSION.token : sessionStorage.getItem(SESSION_STORAGE_KEY);
   sessionStorage.removeItem(SESSION_STORAGE_KEY);
   SESSION = null;
+  sessionGeneration++;
+  catalogRequest++;
+  detailRequest++;
+  catalogState = 'loading';
+  currentCollection = null;
+  currentPhotos = [];
+  renderedCards = [];
+  document.getElementById('collectionGrid').replaceChildren();
+  document.getElementById('detailContent').replaceChildren();
+  document.getElementById('lightboxImage').removeAttribute('src');
+  document.getElementById('adultConfirm').checked = false;
   PHOTO_COLLECTIONS = [];
   VIDEO_COLLECTIONS = [];
   IMAGE_CACHE.clear();
   IMAGE_INFLIGHT.clear();
-  IMAGE_QUEUE.length = 0;
+  IMAGE_QUEUE.splice(0).forEach(task => task.reject(new Error('Sessão encerrada')));
+  lazyObserver.disconnect();
 
   closePhoto();
   closeVideo();
+  closeRecoveryModal();
 
   document.getElementById('memberApp').classList.add('hidden');
   document.getElementById('loginGate').classList.remove('hidden');
@@ -1076,44 +1297,84 @@ function handleLogout() {
  * ============================================================================ */
 function showGridSkeletons() {
   const grid = document.getElementById('collectionGrid');
-  grid.innerHTML = '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>';
+  grid.setAttribute('aria-busy', 'true');
+  grid.querySelectorAll('img').forEach(img=>lazyObserver.unobserve(img));
+  grid.innerHTML = '<div class="skeleton"></div>'.repeat(4);
+  document.getElementById('collectionCount').textContent = 'Carregando...';
+  document.getElementById('moreRow').classList.add('hidden');
 }
 
 function loadLibraryFromServer() {
   if (!SESSION) return;
-  showGridSkeletons();
+  const request = ++catalogRequest;
+  const generation = sessionGeneration;
+  catalogState = 'loading';
+  if (currentPage !== 'ACCOUNT') showGridSkeletons();
+  const isCurrent = () => SESSION && generation === sessionGeneration && request === catalogRequest;
 
   google.script.run
     .withSuccessHandler(res => {
+      if (!isCurrent()) return;
       if (!res || !res.success) {
-        showToast((res && res.error) || 'Sessão expirada.');
-        handleLogout();
+        // Revalidate instead of logging out on temporary catalog failures.
+        google.script.run.withSuccessHandler(check => {
+          if (!isCurrent()) return;
+          if (check && check.success) {
+            if (SESSION.plan !== check.session.plan) {
+              sessionGeneration++;
+              IMAGE_CACHE.clear();
+              IMAGE_INFLIGHT.clear();
+              IMAGE_QUEUE.splice(0).forEach(task=>task.reject(new Error('Plano alterado')));
+              lazyObserver.disconnect();
+              PHOTO_COLLECTIONS = [];
+              VIDEO_COLLECTIONS = [];
+              if (currentCollection) backToCollections(false);
+              closePhoto();
+              closeVideo();
+            }
+            SESSION = check.session;
+            updateSessionUI(SESSION);
+            catalogState = 'error';
+            renderCollections();
+          } else {
+            handleLogout();
+            showToast((check && check.error) || 'Faça login novamente.');
+          }
+        }).withFailureHandler(() => {
+          if (!isCurrent()) return;
+          catalogState = 'error';
+          renderCollections();
+        }).validateExistingSession(SESSION.token);
         return;
       }
 
       if (res.session) {
+        if (SESSION.plan !== res.session.plan) {
+          sessionGeneration++;
+          IMAGE_CACHE.clear();
+          IMAGE_INFLIGHT.clear();
+          IMAGE_QUEUE.splice(0).forEach(task=>task.reject(new Error('Plano alterado')));
+          lazyObserver.disconnect();
+          if (currentCollection) backToCollections(false);
+          closePhoto();
+          closeVideo();
+        }
         SESSION = res.session;
         updateSessionUI(res.session);
       }
-
-      PHOTO_COLLECTIONS = res.photos || [];
-      VIDEO_COLLECTIONS = res.videos || [];
-
+      PHOTO_COLLECTIONS = (res.photos || []).map(item => ({...item, mediaType:'FOTOS'}));
+      VIDEO_COLLECTIONS = (res.videos || []).map(item => ({...item, mediaType:'VIDEOS'}));
       document.getElementById('photoSummary').textContent =
-        PHOTO_COLLECTIONS.length + (PHOTO_COLLECTIONS.length === 1 ? ' coleção' : ' coleções');
+        PHOTO_COLLECTIONS.length + (PHOTO_COLLECTIONS.length === 1 ? ' coleção de fotos' : ' coleções de fotos');
       document.getElementById('videoSummary').textContent =
-        VIDEO_COLLECTIONS.length + (VIDEO_COLLECTIONS.length === 1 ? ' coleção' : ' coleções');
-
-      const covers = PHOTO_COLLECTIONS.concat(VIDEO_COLLECTIONS)
-        .map(item => item.coverId)
-        .filter(Boolean);
-      if (covers[0]) observeDriveImage(document.getElementById('heroImgOne'), covers[0], 'thumb');
-      if (covers[1]) observeDriveImage(document.getElementById('heroImgTwo'), covers[1], 'thumb');
-
+        VIDEO_COLLECTIONS.length + (VIDEO_COLLECTIONS.length === 1 ? ' coleção de vídeos' : ' coleções de vídeos');
+      catalogState = 'ready';
       renderCollections();
     })
-    .withFailureHandler(err => {
-      showToast('Erro ao carregar catálogo: ' + (err.message || 'Tente novamente.'));
+    .withFailureHandler(() => {
+      if (!isCurrent()) return;
+      catalogState = 'error';
+      renderCollections();
     })
     .getLibraryCatalog(SESSION.token);
 }
@@ -1124,162 +1385,143 @@ function refreshCatalog() {
   showToast('Atualizando coleções...');
 }
 
-/* ============================================================================
- * NAVEGAÇÃO ENTRE INÍCIO, FOTOS, VÍDEOS E MINHA CONTA
- * ============================================================================ */
 function setActiveNav(key) {
-  ['navHome', 'navPhotos', 'navVideos', 'navAccount'].forEach(id => {
-    document.getElementById(id).classList.toggle('active', id === key);
-  });
-  const mobileMap = {
-    navHome: 'mobileHome',
-    navPhotos: 'mobilePhotos',
-    navVideos: 'mobileVideos',
-    navAccount: 'mobileAccount'
-  };
-  ['mobileHome', 'mobilePhotos', 'mobileVideos', 'mobileAccount'].forEach(id => {
-    document.getElementById(id).classList.toggle('active', id === mobileMap[key]);
+  const map = {navHome:'mobileHome',navPhotos:'mobilePhotos',navVideos:'mobileVideos',navAccount:'mobileAccount'};
+  Object.keys(map).forEach(id => {
+    [id,map[id]].forEach(buttonId => {
+      const btn = document.getElementById(buttonId);
+      const active = id === key;
+      btn.classList.toggle('active',active);
+      if (active) btn.setAttribute('aria-current','page');
+      else btn.removeAttribute('aria-current');
+    });
   });
 }
 
-function showMainLibraryViews() {
-  document.getElementById('accountSection').classList.remove('show');
-  document.getElementById('hero').classList.remove('hidden');
-  document.getElementById('summarySection').classList.remove('hidden');
+function navigatePage(page) {
+  if (!SESSION) return;
+  currentPage = page;
+  currentTab = page === 'VIDEOS' ? 'VIDEOS' : 'FOTOS';
+  backToCollections(false);
+  document.getElementById('accountSection').classList.toggle('show',page === 'ACCOUNT');
+  document.getElementById('hero').classList.toggle('hidden',page !== 'HOME');
+  document.getElementById('summarySection').classList.toggle('hidden',page !== 'HOME');
+  document.getElementById('library').classList.toggle('hide',page === 'ACCOUNT');
+  setActiveNav({HOME:'navHome',FOTOS:'navPhotos',VIDEOS:'navVideos',ACCOUNT:'navAccount'}[page]);
+  if (page !== 'ACCOUNT') {
+    const titles = PAGE_TITLES[page];
+    document.getElementById('pageTitle').textContent = titles[0];
+    document.getElementById('pageSubtitle').textContent = titles[1];
+    document.getElementById('gridHeading').textContent = titles[2];
+    document.getElementById('searchInput').value = '';
+    document.getElementById('levelFilter').value = 'ALL';
+    document.getElementById('sortSelect').value = 'recent';
+    renderCollections();
+  }
+  window.scrollTo(0,0);
 }
 
-function openAccountView() {
-  setActiveNav('navAccount');
-  backToCollections();
-  document.getElementById('hero').classList.add('hidden');
-  document.getElementById('summarySection').classList.add('hidden');
-  document.getElementById('library').classList.add('hide');
-  document.getElementById('accountSection').classList.add('show');
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
-function switchTab(tab) {
-  currentTab = tab;
-  showMainLibraryViews();
-  document.getElementById('tabPhotos').classList.toggle('active', tab === 'FOTOS');
-  document.getElementById('tabVideos').classList.toggle('active', tab === 'VIDEOS');
-  document.getElementById('tabPhotos').setAttribute('aria-selected', String(tab === 'FOTOS'));
-  document.getElementById('tabVideos').setAttribute('aria-selected', String(tab === 'VIDEOS'));
-
-  document.getElementById('pageTitle').textContent =
-    tab === 'FOTOS' ? 'Encontre suas fotos favoritas' : 'Sua sala de vídeos';
-  document.getElementById('pageSubtitle').textContent =
-    tab === 'FOTOS'
-      ? 'Abra um álbum ou veja todas as imagens de uma galeria.'
-      : 'Escolha uma coleção e reproduza diretamente no player.';
-  document.getElementById('gridHeading').textContent =
-    tab === 'FOTOS' ? 'Coleções de fotos' : 'Coleções de vídeos';
-
-  setActiveNav(tab === 'FOTOS' ? 'navPhotos' : 'navVideos');
-  backToCollections();
-  renderCollections();
-  document.getElementById('library').scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
-
-function goHome() {
-  currentTab = 'FOTOS';
-  showMainLibraryViews();
-  document.getElementById('tabPhotos').classList.add('active');
-  document.getElementById('tabVideos').classList.remove('active');
-  document.getElementById('tabPhotos').setAttribute('aria-selected', 'true');
-  document.getElementById('tabVideos').setAttribute('aria-selected', 'false');
-
-  document.getElementById('pageTitle').textContent = 'Encontre algo especial';
-  document.getElementById('pageSubtitle').textContent = 'Escolha uma coleção para começar a explorar.';
-  document.getElementById('gridHeading').textContent = 'Coleções de fotos';
-
-  setActiveNav('navHome');
-  backToCollections();
-  renderCollections();
-  document.getElementById('hero').scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
+function openAccountView() { navigatePage('ACCOUNT'); }
+function switchTab(tab) { if (tab === 'FOTOS' || tab === 'VIDEOS') navigatePage(tab); }
+function goHome() { navigatePage('HOME'); }
 
 /* ============================================================================
  * RENDERIZAÇÃO DAS COLEÇÕES E ABERTURA SOB DEMANDA
  * ============================================================================ */
-function renderCollections() {
-  const source = currentTab === 'FOTOS' ? PHOTO_COLLECTIONS : VIDEO_COLLECTIONS;
-  const query = document.getElementById('searchInput').value.trim().toLocaleLowerCase('pt-BR');
-  const sort = document.getElementById('sortSelect').value;
+function normalizedSearch(value) {
+  return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').trim();
+}
 
-  const filtered = source.filter(x =>
-    (x.title + ' ' + x.description + ' ' + x.levelLabel).toLocaleLowerCase('pt-BR').includes(query)
-  );
+function collectionKey(item) { return item.mediaType + ':' + item.id; }
 
-  if (sort === 'name') {
-    filtered.sort((a, b) => a.title.localeCompare(b.title, 'pt-BR', { numeric: true }));
-  } else if (sort === 'count') {
-    filtered.sort((a, b) => b.count - a.count);
-  } else {
-    filtered.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-  }
-
+function renderCollections(reset = true) {
+  if (reset) visibleLimit = PAGE_SIZE;
+  if (currentPage === 'ACCOUNT') return;
+  if (catalogState === 'loading') { showGridSkeletons(); return; }
   const grid = document.getElementById('collectionGrid');
-  grid.innerHTML = '';
-  document.getElementById('collectionCount').textContent =
-    filtered.length + (filtered.length === 1 ? ' coleção' : ' coleções');
-
-  if (!filtered.length) {
-    grid.innerHTML =
-      '<div class="empty"><strong>Nenhuma coleção encontrada</strong>Tente outro termo de busca ou aguarde novas atualizações.</div>';
+  const more = document.getElementById('moreRow');
+  grid.setAttribute('aria-busy','false');
+  if (reset) {
+    grid.querySelectorAll('img').forEach(img=>lazyObserver.unobserve(img));
+    grid.replaceChildren();
+  }
+  more.classList.add('hidden');
+  if (catalogState === 'error') {
+    grid.innerHTML = '<div class="empty"><strong>Não foi possível carregar a biblioteca.</strong>Tente novamente.<br><button type="button" class="secondary" onclick="refreshCatalog()">Recarregar</button></div>';
+    document.getElementById('collectionCount').textContent = 'Indisponível';
     return;
   }
+  const source = currentPage === 'HOME' ? PHOTO_COLLECTIONS.concat(VIDEO_COLLECTIONS)
+    : currentPage === 'FOTOS' ? PHOTO_COLLECTIONS : VIDEO_COLLECTIONS;
+  const query = normalizedSearch(document.getElementById('searchInput').value);
+  const level = document.getElementById('levelFilter').value;
+  const sort = document.getElementById('sortSelect').value;
+  const filtered = source.filter(x =>
+    (level === 'ALL' || x.level === level) &&
+    normalizedSearch(x.title + ' ' + x.description + ' ' + x.levelLabel).includes(query)
+  );
+  if (sort === 'name') filtered.sort((a,b)=>a.title.localeCompare(b.title,'pt-BR',{numeric:true}));
+  else if (sort === 'count') filtered.sort((a,b)=>b.count-a.count);
+  else filtered.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
 
-  filtered.forEach(item => {
+  document.getElementById('collectionCount').textContent = filtered.length + (filtered.length === 1 ? ' coleção' : ' coleções');
+  if (!filtered.length) {
+    grid.innerHTML = query || level !== 'ALL'
+      ? '<div class="empty"><strong>Nenhum resultado.</strong>Altere a busca ou os filtros.<br><button type="button" class="secondary" onclick="clearCollectionFilters()">Limpar filtros</button></div>'
+      : '<div class="empty"><strong>Nenhuma coleção disponível ainda.</strong>Novos conteúdos aparecerão aqui.</div>';
+    return;
+  }
+  if (reset) renderedCards = [];
+  filtered.slice(renderedCards.length,visibleLimit).forEach(item => {
     const card = document.createElement('article');
     card.className = 'collection';
     card.tabIndex = 0;
-    card.setAttribute('role', 'button');
-    card.setAttribute('aria-label', 'Abrir ' + item.title);
-
-    const label = currentTab === 'FOTOS'
-      ? (item.kind === 'loose' ? 'GALERIA DE FOTOS' : 'ÁLBUM DE FOTOS')
-      : (item.kind === 'loose' ? 'VÍDEOS DIRETOS' : 'COLEÇÃO DE VÍDEOS');
-
-    const unit = currentTab === 'FOTOS'
-      ? (item.count === 1 ? ' foto' : ' fotos')
-      : (item.count === 1 ? ' vídeo' : ' vídeos');
-
-    card.innerHTML =
-      '<div class="cover">' +
-        '<img alt="Capa ' + escapeHtml(item.title) + '">' +
-        '<span class="cover-label">' + label + '</span>' +
-        '<span class="cover-count">' + item.count + unit + '</span>' +
-        '<div class="cover-bottom">' +
-          '<h4>' + escapeHtml(item.title) + '</h4>' +
-          '<span class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 5l7 7-7 7"/></svg></span>' +
-        '</div>' +
-      '</div>' +
-      '<div class="card-foot">' +
-        '<p>' + escapeHtml(item.description) + '</p>' +
-        '<b>' + escapeHtml(item.levelLabel) + '</b>' +
-      '</div>';
-
-    const imgEl = card.querySelector('img');
-    if (item.coverId) {
-      observeDriveImage(imgEl, item.coverId, 'thumb');
-    }
-
-    card.addEventListener('click', () => openCollection(item));
-    card.addEventListener('keydown', e => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        openCollection(item);
-      }
-    });
-
+    card.setAttribute('role','button');
+    card.setAttribute('aria-label','Abrir ' + item.title);
+    card.dataset.key = collectionKey(item);
+    const isPhoto = item.mediaType === 'FOTOS';
+    const unit = isPhoto ? (item.count===1?' foto':' fotos') : (item.count===1?' vídeo':' vídeos');
+    const icon = isPhoto ? '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/>'
+      : '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/>';
+    card.innerHTML = '<div class="cover">' +
+      '<span class="cover-fallback" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">'+icon+'</svg></span>' +
+      '<img alt="" decoding="async">' +
+      '<span class="cover-label">'+escapeHtml(item.levelLabel)+'</span>' +
+      '<span class="cover-count">'+escapeHtml(String(item.count)+unit)+'</span></div>' +
+      '<div class="card-foot"><div class="card-title"><h4>'+escapeHtml(item.title)+'</h4>' +
+      '<span class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg></span></div>' +
+      '<p>'+(isPhoto?'Fotos':'Vídeos')+' · '+escapeHtml(item.description)+'</p></div>';
+    if (item.coverId) observeDriveImage(card.querySelector('img'),item.coverId,'thumb');
+    card.addEventListener('click',()=>openCollection(item));
+    card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openCollection(item);}});
     grid.appendChild(card);
+    renderedCards.push(card);
   });
+  more.classList.toggle('hidden',filtered.length <= visibleLimit);
+}
+
+function clearCollectionFilters() {
+  document.getElementById('searchInput').value = '';
+  document.getElementById('levelFilter').value = 'ALL';
+  renderCollections();
+}
+
+function showMoreCollections() {
+  visibleLimit += PAGE_SIZE;
+  renderCollections(false);
 }
 
 function openCollection(item) {
   if (!SESSION) return;
+  const request = ++detailRequest;
+  const generation = sessionGeneration;
   currentCollection = item;
+  currentTab = item.mediaType;
+  returnScroll = window.scrollY;
+  returnCardKey = collectionKey(item);
+  const isCurrent = () => SESSION && generation === sessionGeneration && request === detailRequest;
+  document.getElementById('hero').classList.add('hidden');
+  document.getElementById('summarySection').classList.add('hidden');
 
   document.getElementById('library').classList.add('hide');
   document.getElementById('detail').classList.add('show');
@@ -1294,10 +1536,12 @@ function openCollection(item) {
 
   const content = document.getElementById('detailContent');
   content.innerHTML = '<div class="collection-grid"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>';
-  document.getElementById('detail').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  window.scrollTo(0,0);
+  document.getElementById('detailTitle').focus({preventScroll:true});
 
   google.script.run
     .withSuccessHandler(res => {
+      if (!isCurrent()) return;
       if (!res || !res.success) {
         content.innerHTML = '<div class="empty"><strong>Não foi possível abrir esta coleção</strong>' + escapeHtml((res && res.error) || 'Tente novamente.') + '</div>';
         return;
@@ -1364,15 +1608,27 @@ function openCollection(item) {
       }
     })
     .withFailureHandler(err => {
+      if (!isCurrent()) return;
       content.innerHTML = '<div class="empty"><strong>Erro de carregamento</strong>' + escapeHtml(err.message || 'Tente novamente.') + '</div>';
     })
-    .getCollectionDetails(SESSION.token, currentTab, item.id);
+    .getCollectionDetails(SESSION.token, item.mediaType, item.id);
 }
 
-function backToCollections() {
+function backToCollections(restore = true) {
+  detailRequest++;
   document.getElementById('library').classList.remove('hide');
   document.getElementById('detail').classList.remove('show');
+  document.getElementById('detailContent').querySelectorAll('img').forEach(img=>lazyObserver.unobserve(img));
+  document.getElementById('detailContent').replaceChildren();
+  document.getElementById('hero').classList.toggle('hidden', currentPage !== 'HOME');
+  document.getElementById('summarySection').classList.toggle('hidden', currentPage !== 'HOME');
   currentCollection = null;
+  currentPhotos = [];
+  if (restore) {
+    window.scrollTo(0,returnScroll);
+    const card = renderedCards.find(el=>el.dataset.key === returnCardKey && el.isConnected);
+    if (card) card.focus({preventScroll:true});
+  }
 }
 
 /* ============================================================================
@@ -1391,6 +1647,8 @@ function showPhoto() {
 
   const imgEl = document.getElementById('lightboxImage');
   const loaderEl = document.getElementById('lightboxLoader');
+  loaderEl.textContent = 'Carregando imagem...';
+  const generation = sessionGeneration;
 
   document.getElementById('lightboxCaption').textContent =
     (currentCollection ? currentCollection.title : 'Galeria') +
@@ -1416,23 +1674,20 @@ function showPhoto() {
     const targetIndex = photoIndex;
     fetchDriveImage(photo.id, 'full')
       .then(fullDataUrl => {
-        if (photoIndex === targetIndex && document.getElementById('photoModal').classList.contains('show')) {
+        if (generation === sessionGeneration && currentPhotos[photoIndex]?.id === photo.id && photoIndex === targetIndex && document.getElementById('photoModal').classList.contains('show')) {
           imgEl.src = fullDataUrl;
           imgEl.classList.remove('hidden');
           loaderEl.classList.add('hidden');
         }
       })
       .catch(() => {
-        if (!cachedThumb) {
+        if (!cachedThumb && generation === sessionGeneration && currentPhotos[photoIndex]?.id === photo.id) {
           loaderEl.textContent = 'Não foi possível carregar esta imagem.';
         }
       });
   }
 
-  if (currentPhotos.length > 1) {
-    const nextPhoto = currentPhotos[(photoIndex + 1) % currentPhotos.length];
-    if (nextPhoto) fetchDriveImage(nextPhoto.id, 'full').catch(() => {});
-  }
+
 }
 
 function movePhoto(dir) {
@@ -1443,6 +1698,7 @@ function movePhoto(dir) {
 
 function closePhoto() {
   document.getElementById('photoModal').classList.remove('show');
+  document.getElementById('lightboxImage').removeAttribute('src');
   document.body.style.overflow = '';
 }
 

@@ -1,12 +1,23 @@
 # PriveHub — Plataforma de conteúdo exclusivo
 
-**v0.2 — JSON privado no Google Drive**
+**v0.3 — Nova interface do cliente, com JSON privado no Google Drive**
 
 Dois Web Apps independentes em Google Apps Script, sem VPS e sem Google Sheets:
 - **Cliente:** login por código, catálogo de fotos e vídeos por plano e validação de sessões.
 - **Admin:** cadastro, edição, renovação, bloqueio e exclusão de clientes.
 
 O painel é o único escritor do arquivo `privehub-clientes.json`. O cliente lê o mesmo arquivo, identificado pelo ID do Drive, a cada autorização. A edição usa um lock no projeto administrativo para serializar gravações. Não execute vários projetos administrativos gravando o mesmo arquivo.
+
+## Interface do cliente — v0.3
+
+- Páginas independentes: Início, Fotos, Vídeos e Minha conta.
+- Início mostra coleções recentes de fotos e vídeos, com acesso rápido às categorias.
+- Busca sem distinção de acentos, filtro por plano, ordenação e carregamento incremental de 24 coleções.
+- Navegação fixa no celular, botões maiores, retorno à posição da lista e suporte a teclado.
+- Catálogo com mensagens de erro e nova tentativa, proteção contra respostas atrasadas e cache limitado de imagens.
+- Painel administrativo e backend JSON permanecem inalterados.
+
+Para atualizar uma implantação existente, substitua apenas o HTML Index do projeto cliente e publique nova versão. Teste a interface em seu navegador e celular.
 
 ## Estrutura
 
@@ -58,6 +69,7 @@ Links de vídeos compartilhados publicamente no Drive podem ser acessados fora d
 
 ```bash
 node tests/json-storage.test.js
+node tests/client-navigation.test.js
 ```
 
 Os testes simulam os serviços do Google; a implantação real no Apps Script, suas permissões e quotas ainda precisam ser verificadas.
