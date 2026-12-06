@@ -1,3 +1,4 @@
+import {catalog,canReact,reactionKind} from './engagement-policy.mjs';
 import {randomUUID} from 'node:crypto';
 import {json,body,fail,uuid,text} from '../../shared/http.mjs';
 import {rows,one,transaction} from '../../shared/db.mjs';
@@ -39,7 +40,7 @@ export function chatHandler({db,clock,lockRoom,getChannel,right,changed=()=>{}})
     await audit(tx,prior.room_id,a,'REPORT_RESOLVE',r.message_id);
    });if(d.remove)changed(prior.room_id);json(res,200,{resolved:true});return true;
   }
-  const route=/^\/v1\/realtime\/rooms\/([^/]+)\/chat(?:\/(settings|moderation|report))?$/.exec(path);
+  const route=/^\/v1\/realtime\/rooms\/([^/]+)\/chat(?:\/(settings|moderation|report|reaction|gifts))?$/.exec(path);
   if(!route)return false;
   if(!adult(a))missing();const id=uuid(route[1]),action=route[2];
   const initial=await one(db,'SELECT * FROM rooms WHERE id=?',[id]);if(initial?.kind!=='LIVE')missing();
@@ -62,10 +63,25 @@ export function chatHandler({db,clock,lockRoom,getChannel,right,changed=()=>{}})
    const now=await clock(tx);
    if(!chatAccess(a,c,r,now,access,await admitted(tx,id,a)))missing();
    const host=chatHost(a,c,r),enabled=await settings(tx,id),silenced=await muted(tx,id,a);
+   const reactionAllowed=canReact(true,host,enabled,silenced);
+   if(method==='GET'&&action==='gifts')return catalog();
+   if(method==='POST'&&action==='reaction'){
+    reactionKind(d.kind);const requestId=uuid(d.requestId);
+    const previous=await one(tx,'SELECT request_id FROM live_reaction_requests WHERE room_id=? AND account_id=? AND request_id=?',[id,a.id,requestId]);
+    if(previous)return {accepted:true};
+    if(!reactionAllowed)fail(403,'reaction_disabled','Reações indisponíveis.');
+    await limit(tx,a.id,'REACTION',20);
+    const total=await one(tx,'SELECT hearts FROM live_reaction_totals WHERE room_id=?',[id]);
+    if(Number(total?.hearts??0)>=1000000000)fail(409,'reaction_limit','Limite de reações da live atingido.');
+    await rows(tx,'INSERT INTO live_reaction_requests(room_id,account_id,request_id) VALUES (?,?,?)',[id,a.id,requestId]);
+    await rows(tx,'INSERT INTO live_reaction_totals(room_id,hearts) VALUES (?,1) ON DUPLICATE KEY UPDATE hearts=hearts+1',[id]);
+    return {accepted:true};
+   }
    if(method==='GET'&&!action){
     const list=await rows(tx,'SELECT '+fields+' FROM live_chat_messages WHERE room_id=? AND removed_at IS NULL'+(before?' AND seq<CAST(? AS UNSIGNED)':'')+' ORDER BY seq DESC LIMIT 51',before?[id,before]:[id]);
     const mutes=host?await rows(tx,'SELECT account_id,message_id FROM live_chat_mutes WHERE room_id=? ORDER BY account_id LIMIT 100',[id]):[];
-    return {enabled,muted:silenced,canSend:canWrite(true,host,enabled,silenced),host,serverTime:now,hasMore:list.length>50,items:list.slice(0,50).reverse().map(m=>messageView(m,r,a)),mutes:mutes.map(m=>({messageId:m.message_id,sender:label(r,m.account_id)}))};
+    const total=await one(tx,'SELECT hearts FROM live_reaction_totals WHERE room_id=?',[id]);
+    return {hearts:Number(total?.hearts??0),canReact:reactionAllowed,enabled,muted:silenced,canSend:canWrite(true,host,enabled,silenced),host,serverTime:now,hasMore:list.length>50,items:list.slice(0,50).reverse().map(m=>messageView(m,r,a)),mutes:mutes.map(m=>({messageId:m.message_id,sender:label(r,m.account_id)}))};
    }
    if(method==='POST'&&!action){
     const rid=uuid(d.requestId),value=chatText(d.body);

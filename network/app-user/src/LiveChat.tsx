@@ -1,3 +1,4 @@
+import {LiveEngagement} from './LiveEngagement';
 import {useLiveSignal} from './live-signal';
 import React,{useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {AppState,PanResponder,Pressable,ScrollView,StyleSheet,Text,TextInput,View,useWindowDimensions} from 'react-native';
@@ -7,7 +8,7 @@ import {uuid,errorText} from './api';
 import {Button,Choice,Field,Feedback,H,T,useAction,styles,colors} from './ui';
 import {overlay,opacity} from './live-model';
 import type {LiveComment,OverlayComment} from './live-model';
-type ChatState={enabled:boolean;muted:boolean;canSend:boolean;host:boolean;items:LiveComment[];mutes:{messageId:string;sender:string}[];serverTime:string;hasMore:boolean};
+type ChatState={hearts:number;canReact:boolean;enabled:boolean;muted:boolean;canSend:boolean;host:boolean;items:LiveComment[];mutes:{messageId:string;sender:string}[];serverTime:string;hasMore:boolean};
 type Action='REMOVE'|'MUTE'|'UNMUTE';
 export function LiveChat({api,token,roomId}:{api:Api;token:string;roomId:string}){
  const path='/v1/realtime/rooms/'+uuid(roomId)+'/chat';
@@ -77,6 +78,7 @@ export function LiveChat({api,token,roomId}:{api:Api;token:string;roomId:string}
   <View style={s.grab} accessibilityElementsHidden importantForAccessibility="no"/>
  </View>}
  {!socketConnected&&data&&<Text style={s.notice}>Reconectando chat · atualização periódica</Text>}
+ {data&&<LiveEngagement api={api} roomId={roomId} hearts={data.hearts} canReact={data.canReact} host={data.host} onChanged={refresh}/>}
  {!!error&&<Text accessibilityRole="alert" style={s.notice}>{error}</Text>}{!!a.error&&<Text accessibilityRole="alert" style={s.notice}>{a.error}</Text>}{!!notice&&<Text style={s.notice}>{notice}</Text>}
  {data&&!data.canSend&&<Text style={s.notice}>{data.muted?'Você está silenciado.':'Comentários pausados.'}</Text>}
  <View style={s.composer}><TextInput accessibilityLabel="Comentar" placeholder="Comentar..." placeholderTextColor="#ccc" style={s.input} value={draft} onChangeText={F} maxLength={500} editable={!!data?.canSend&&!a.busy} returnKeyType="send" onSubmitEditing={()=>{if(draft.trim()&&data?.canSend&&!a.busy)void a.run(send);}}/><Pressable accessibilityRole="button" accessibilityLabel="Enviar comentário" disabled={!data?.canSend||a.busy||!draft.trim()} onPress={()=>void a.run(send)} style={[s.send,(!data?.canSend||a.busy||!draft.trim())&&{opacity:.45}]}><Text style={s.sendText}>➤</Text></Pressable></View>

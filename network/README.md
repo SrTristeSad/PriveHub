@@ -1,4 +1,4 @@
-# PriveHub Network — API v0.17
+# PriveHub Network — API v0.18
 
 Primeira etapa da edição multicanal. Independente de php/ e gscript/. Backend Node.js 22+ (JavaScript ESM), MySQL 8 / MariaDB 10.6, sem Docker obrigatório. PriveHub Studio e PriveHub iniciam a camada móvel React Native para criadores e usuários.
 
@@ -134,6 +134,22 @@ Os apps agrupam avisos recebidos em janelas de 250 ms e consultam o chat, inclus
 Dependência de backend: ws 8.23.1 fixada no package.json de network, com limite de payload 256 bytes, fragmentos/chunks/pongs limitados, compressão desativada, heartbeat 20 s, backpressure e limites de 100 conexões por processo, 50 autenticadas por live e duas por conta. Revalidação do socket aproximadamente a cada 10–15 s, quatro verificações simultâneas e até oito autenticações iniciais concorrentes; sob carga ou falha, a conexão pode ser fechada. Não substitui limitação de rede e monitoramento no proxy. Eventos ficam em memória: a entrega imediata pressupõe uma instância Realtime; várias instâncias necessitarão de barramento compartilhado. Nenhuma fila financeira, pagamento, reações ou presentes foi adicionada.
 
 Atualização: pare os processos, execute npm install na pasta network (ou npm run manager -- install), reinicie Gateway e Realtime. Recompile os apps 0.5.0. Sem migração SQL adicional após v0.15. Em desenvolvimento loopback/emulador use WS pelo Gateway; em produção, use HTTPS/WSS com proxy reverso confiável que encaminhe upgrade exclusivamente pela rota autorizada, limite conexões e permita heartbeat. Não exponha a porta interna 8107. LiveKit continua usando seu próprio WebRTC/WSS. Testes: npm test em network após instalar dependências; testes live-socket-policy e live-socket-integration cobrem protocolo e ponte com servidores HTTP locais. Homologue com duas contas e duas salas fictícias, revogação, encerramento, moderação, falha de rede, perda de foreground e reconexão. A integração MySQL/LiveKit e compilação móvel ainda não foram executadas.
+
+## Reações e catálogo de presentes (v0.18)
+
+Reações gratuitas nas lives abertas e exclusivas, com animação flutuante e contador por transmissão. O espectador adulto admitido na sala ativa pode enviar HEART; o criador vê o total mas não pode enviar reações para a própria live. Pausar comentários também pausa novas reações, e silenciar um espectador bloqueia novas reações dele. As regras de acesso são as mesmas do chat. Não há reações nas chamadas privadas.
+
+| Método | Rota | Resposta / corpo |
+|---|---|---|
+| GET | /v1/realtime/rooms/:id/chat | acrescenta hearts (inteiro acumulado) e canReact |
+| POST | /v1/realtime/rooms/:id/chat/reaction | kind HEART, requestId UUID; accepted true |
+| GET | /v1/realtime/rooms/:id/chat/gifts | catálogo TEST, purchaseEnabled false, items |
+
+Cada reação é registrada uma vez por (room_id, account_id, request_id), com incremento do contador na mesma transação e trava da sala. Repetições do mesmo pedido não incrementam novamente. Limite de 20 novas reações por minuto por conta, e teto acumulado de 1 bilhão por live. A sinalização WebSocket já existente dispara a consulta autenticada após commit. O socket não transporta reações, saldo ou conteúdo; usa somente changed. No aplicativo, há no máximo 12 partículas simultâneas, até 5 novas por atualização, e a configuração de movimento reduzido é respeitada. O contador inicial não gera animações retroativas. Há pausa local de 1 segundo depois de cada tentativa; em falha o mesmo UUID é reutilizado enquanto a tela permanecer montada. O contador não representa pessoas únicas, e a animação não reproduz necessariamente cada reação em períodos movimentados.
+
+Catálogo inicial ilustrativo: Rosa (5 créditos), Estrela (15), Coração (30), Coroa (100). Preços são inteiros definidos no servidor. O app consulta GET /v1/wallet/me para exibir availableCredits em modo TEST, sem armazenar saldo offline. Não existe rota de compra nesta versão, não são feitas reservas/débitos/transferências, não há saque nem moeda real. O catálogo pode ser alterado por código e não permite enviar presentes. Não há ranking, metas, presentes animados, compras em pacote ou pagamentos. Antes de habilitar compra, implementar transações idempotentes entre Realtime e Wallet, reconciliação, compensação e autorização do beneficiário; não confiar em preços enviados pelo cliente.
+
+Atualização v0.17 -> v0.18: pare os serviços, faça backup e execute a migração Realtime (cria live_reaction_totals e live_reaction_requests). Reinicie Realtime e recompile os dois apps (0.6.0). Sem serviços, portas, chaves ou dependências novas. A retenção dos registros de reação precisa ser definida antes de produção. Teste concorrência, duplicidade de requestId, silenciamento, pause, revogação, encerramento da sala e ausência de alterações no saldo. Execute npm test em network e npm run test:engagement nos apps com Node 22.6+. A compilação nativa, execução SQL e testes entre dispositivos continuam pendentes.
 
 ## Instalação local, sem Docker
 
