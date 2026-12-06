@@ -90,6 +90,15 @@ server(async(req,res,url)=>{
   if(!path.startsWith('/v1/content/'))fail(404,'not_found','Rota inexistente.');
   const a=await identify(req);
   if(method==='GET'&&path==='/v1/content/feed')return publicFeed(req,a,url,res);
+  if(method==='GET'&&path==='/v1/content/admin/posts'){
+    adminOnly(a);const offset=page(url),status=url.searchParams.get('status'),cid=url.searchParams.has('channelId')?uuid(url.searchParams.get('channelId')):null;
+    if(status&&!statuses.includes(status))fail(400,'invalid_status','Situação inválida.');
+    const filters=[],args=[];
+    if(status){filters.push('status=?');args.push(status);}
+    if(cid){filters.push('channel_id=?');args.push(cid);}
+    const r=await rows(db,'SELECT * FROM posts'+(filters.length?' WHERE '+filters.join(' AND '):'')+' ORDER BY created_at DESC,id DESC LIMIT 31 OFFSET '+offset,args);
+    return json(res,200,paginated(r,offset,privatePost));
+  }
   if(method==='GET'&&path==='/v1/content/admin/review'){
     adminOnly(a);const offset=page(url);
     const r=await rows(db,"SELECT * FROM posts WHERE status='PENDING' ORDER BY created_at,id LIMIT 31 OFFSET "+offset);

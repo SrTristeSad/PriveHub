@@ -95,6 +95,17 @@ server(async(req,res,url)=>{
     await rows(db,"UPDATE accounts SET creator_status='PENDING' WHERE id=? AND status='ACTIVE' AND age_status='VERIFIED' AND creator_status IN ('NONE','REJECTED')",[a.id]);
     return json(res,200,{account:publicAccount(await one(db,'SELECT * FROM accounts WHERE id=?',[a.id]))});
   }
+  if(method==='GET'&&path==='/v1/identity/admin/accounts'){
+    await requireAdmin(req);
+    const raw=url.searchParams.get('offset')??'0',q=text(url.searchParams.get('q')??'',120,false);
+    if(!/^\d{1,6}$/.test(raw)||Number(raw)>100000)fail(400,'invalid_page','Paginação inválida.');
+    const offset=Number(raw),status=url.searchParams.get('status');
+    if(status&&!['ACTIVE','SUSPENDED'].includes(status))fail(400,'invalid_status','Situação inválida.');
+    const args=['%'+q+'%','%'+q+'%'];
+    if(status)args.push(status);
+    const r=await rows(db,'SELECT * FROM accounts WHERE (email LIKE ? OR name LIKE ?)'+(status?' AND status=?':'')+' ORDER BY created_at DESC,id DESC LIMIT 31 OFFSET '+offset,args);
+    return json(res,200,{accounts:r.slice(0,30).map(publicAccount),nextOffset:r.length>30?offset+30:null});
+  }
   if(method==='GET'&&path==='/v1/identity/admin/reviews'){
     await requireAdmin(req);
     const r=await rows(db,"SELECT * FROM accounts WHERE role='USER' AND (age_status='PENDING' OR creator_status='PENDING') ORDER BY created_at,id LIMIT 100");

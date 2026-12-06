@@ -1,4 +1,4 @@
-# PriveHub Network — API v0.8
+# PriveHub Network — API v0.9
 
 Primeira etapa da edição multicanal. Independente de php/ e gscript/. Backend Node.js 22+ (JavaScript ESM), MySQL 8 / MariaDB 10.6, sem Docker obrigatório. O aplicativo React Native será consumidor do contrato HTTP; não está implementado nesta etapa.
 
@@ -23,6 +23,10 @@ O gateway não consulta banco. Channels valida a sessão via Identity a cada sol
 ## Instalação facilitada — PriveHub Manager
 
 A versão 0.8 adiciona um [gerenciador local](manager/README.md) para gerar configurações e chaves, instalar dependências, migrar bancos, executar diagnósticos e iniciar os nove serviços no mesmo terminal, com LiveKit opcional. Não substitui a instalação do MySQL/MariaDB ou do binário LiveKit. Em network/, execute `npm run manager -- init` e siga o manual. A instalação manual abaixo continua disponível para serviços independentes ou máquinas separadas.
+
+## Painel administrativo web (v0.9)
+
+O [PriveHub Admin](admin/README.md) é um servidor web independente em 127.0.0.1:8090, sem acesso SQL direto, conectado ao Gateway. Inicie as APIs com Manager e, em outro terminal, copie admin/.env.example para admin/.env e execute npm start dentro de admin/. O painel usa a conta administrativa de Identity. Ainda não é destinado a produção nem acesso remoto. As APIs Identity e Content agora oferecem listagens administrativas paginadas de contas e publicações; reinicie os serviços após atualizar. Não há alterações de schema nesta etapa.
 
 ## Instalação local, sem Docker
 
@@ -324,7 +328,7 @@ Para teste da revisão, o campo field aceita age (VERIFIED, REJECTED, PENDING), 
 
 - Integração Wallet/Subscription e Wallet/Realtime: orquestração durável de pedidos, confirmação/reconciliação e compensação entre serviços; integração com provedor de pagamentos compatível, sem usar créditos de teste como dinheiro.
 - Realtime: integração de cobrança por minuto no servidor, chat moderado, notificações push, moderação operacional, testes de revogação/segurança e escalabilidade.
-- Admin web e dois apps React Native: PriveHub e PriveHub Studio.
+- Dois apps React Native: PriveHub e PriveHub Studio. O painel Admin web local foi iniciado na v0.9.
 - Requisitos de produção: verificação de idade/identidade, consentimento e proteção de menores, denúncia, remoção rápida, interrupção de live, políticas de privacidade, backups, MFA administrativa, monitoramento e revisão de segurança.
 
 ## Validação
