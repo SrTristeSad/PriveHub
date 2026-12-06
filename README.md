@@ -8,6 +8,18 @@ O repositório contém duas aplicações independentes:
 
 > O histórico de conversa não faz parte deste repositório. Foram incluídos apenas os arquivos da aplicação e os tutoriais de instalação.
 
+
+## v0.1 — Revisão inicial de segurança
+
+- Funções de instalação e manutenção restritas ao proprietário; o painel deve ser implantado como **Somente eu**.
+- Miniaturas em cache só são retornadas após verificar o arquivo e o plano do cliente.
+- A situação do cliente é lida da planilha a cada validação, evitando cache desatualizado entre os dois projetos. Isso aumenta o consumo de chamadas ao Sheets.
+- Novos códigos e tokens usam UUIDs; códigos existentes continuam válidos.
+- A confirmação de maioridade deve ser verdadeira (booleano); ela não constitui verificação de identidade ou idade.
+- O painel não permite incorporação externa por iframe. O wrapper do cliente continua opcional.
+
+**Migração:** substitua os quatro arquivos Code.gs e Index.html nos dois projetos existentes, preserve as propriedades e a planilha, e publique novas versões. Se a versão anterior esteve pública, rotacione as chaves administrativas nas propriedades de script e revise os acessos e permissões do Drive. A proteção do catálogo não protege links de vídeos compartilhados publicamente; não use essa configuração para mídia confidencial. A implantação real no Google Apps Script ainda precisa ser testada.
+
 ## Estrutura
 
 ```text
@@ -87,7 +99,7 @@ O gerenciador é um **segundo projeto Apps Script**, separado da plataforma do c
 6. Consulte o **Registro de execução** e guarde a senha exibida.
 7. Publique em **Implantar → Nova implantação → App da Web**:
    - **Executar como:** você.
-   - **Quem tem acesso:** prefira **somente você**. Use “qualquer pessoa” apenas se realmente precisar acessar por outro navegador/conta e estiver ciente da exposição adicional.
+   - **Quem tem acesso:** prefira **somente você**. Não publique o painel para qualquer pessoa.
 8. Guarde a URL publicada do painel.
 
 O painel permite gerar códigos, consultar clientes, alterar planos, renovar validade e bloquear/liberar acessos. A opção de vincular planilha permite apontar o gerenciador para outra planilha quando necessário.

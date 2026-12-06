@@ -1,0 +1,1517 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5">
+<meta name="theme-color" content="#0b1222">
+<title>PriveHub</title>
+<style>
+:root{
+  --bg:#0b1222;--bg2:#101b30;--panel:#15223a;--panel2:#192943;
+  --line:rgba(222,231,255,.10);--text:#f7f5fb;--muted:#9eacc2;
+  --pink:#f19abd;--pink2:#d979a7;--blue:#83cafa;--blue2:#5b9ed9;
+  --danger:#f38ba8;--ok:#94e2d5;
+  --shadow:0 24px 70px rgba(0,0,0,.28);--radius:22px;--max:1240px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;min-height:100vh;
+  background:
+    radial-gradient(ellipse at 12% 0%,rgba(214,117,166,.14),transparent 32%),
+    radial-gradient(ellipse at 92% 14%,rgba(93,166,225,.15),transparent 33%),
+    var(--bg);
+  color:var(--text);
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+button,input,select{font:inherit}
+button{cursor:pointer;color:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+a{color:inherit;text-decoration:none}
+.wrap{width:min(var(--max),calc(100% - 52px));margin:auto}
+.hidden{display:none!important}
+
+/* ================= TELA DE ACESSO (LOGIN) ================= */
+.gate{
+  min-height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:28px 18px;
+  position:relative;
+  overflow:hidden;
+}
+.gate:before{
+  content:"";position:absolute;width:480px;height:480px;border-radius:50%;
+  left:-140px;top:-160px;background:rgba(241,154,189,.12);filter:blur(75px);pointer-events:none;
+}
+.gate:after{
+  content:"";position:absolute;width:460px;height:460px;border-radius:50%;
+  right:-140px;bottom:-160px;background:rgba(131,202,250,.13);filter:blur(75px);pointer-events:none;
+}
+.gate-card{
+  position:relative;z-index:2;
+  width:min(450px,100%);
+  border:1px solid rgba(219,202,246,.16);
+  border-radius:28px;
+  padding:36px 32px 30px;
+  background:linear-gradient(155deg,rgba(22,35,60,.94),rgba(13,21,38,.97));
+  box-shadow:var(--shadow);
+  backdrop-filter:blur(18px);
+}
+.gate-brand{
+  display:flex;flex-direction:column;align-items:center;text-align:center;margin-bottom:26px;
+}
+.gate-mark{
+  width:56px;height:56px;border-radius:19px;display:grid;place-items:center;
+  background:linear-gradient(145deg,rgba(241,154,189,.22),rgba(131,202,250,.22));
+  border:1px solid rgba(219,202,246,.28);color:#f7c3d8;margin-bottom:14px;
+  box-shadow:0 10px 30px rgba(217,121,167,.16);
+}
+.gate-mark svg{width:27px;height:27px}
+.gate-kicker{
+  font-size:9px;letter-spacing:.24em;text-transform:uppercase;color:#a8d8fc;font-weight:750;margin-bottom:8px;
+}
+.gate-brand h1{
+  font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:31px;
+  letter-spacing:-.03em;margin:0 0 8px;line-height:1.12;
+}
+.gate-brand h1 em{font-style:normal;color:#f4b5d0}
+.gate-brand p{
+  margin:0;color:var(--muted);font-size:12px;line-height:1.6;max-width:340px;
+}
+.gate-form{display:flex;flex-direction:column;gap:15px}
+.field-label{display:block;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#c9d6ea;font-weight:650;margin-bottom:7px}
+.code-wrap{position:relative}
+.code-input{
+  width:100%;
+  background:rgba(9,15,28,.72);
+  border:1px solid rgba(222,231,255,.16);
+  border-radius:14px;
+  padding:14px 44px 14px 16px;
+  color:#fff;
+  font-size:14px;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  transition:border-color .2s,box-shadow .2s;
+}
+.code-input::placeholder{letter-spacing:normal;text-transform:none;color:#73849e;font-size:12px}
+.code-input:focus{border-color:rgba(241,154,189,.55);box-shadow:0 0 0 3px rgba(241,154,189,.12);outline:none}
+.toggle-vis{
+  position:absolute;right:10px;top:50%;transform:translateY(-50%);
+  border:0;background:transparent;color:#8fa1bd;padding:6px;border-radius:8px;display:grid;place-items:center;
+}
+.toggle-vis:hover{color:#fff;background:rgba(255,255,255,.06)}
+.age-check{
+  display:flex;align-items:flex-start;gap:10px;
+  padding:11px 13px;border-radius:13px;
+  background:rgba(255,255,255,.03);border:1px solid var(--line);
+  font-size:11px;color:#c6d2e4;line-height:1.45;cursor:pointer;user-select:none;
+}
+.age-check input{
+  margin-top:2px;accent-color:var(--pink2);width:15px;height:15px;flex:none;cursor:pointer;
+}
+.gate-error{
+  padding:11px 13px;border-radius:12px;
+  background:rgba(243,139,168,.12);border:1px solid rgba(243,139,168,.32);
+  color:#ffc4d4;font-size:11px;line-height:1.45;
+}
+.gate-submit{
+  width:100%;border:0;border-radius:14px;padding:14px 18px;
+  background:linear-gradient(105deg,var(--pink2),#a77ed2 55%,var(--blue2));
+  font-size:12px;font-weight:750;letter-spacing:.03em;color:#fff;
+  box-shadow:0 10px 28px rgba(153,106,177,.26);
+  transition:transform .2s,filter .2s,opacity .2s;
+}
+.gate-submit:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.07)}
+.gate-submit:disabled{opacity:.55;cursor:not-allowed}
+.gate-links{
+  margin-top:18px;padding-top:16px;border-top:1px solid var(--line);
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+}
+.link-subtle{
+  border:0;background:transparent;padding:6px 2px;font-size:11px;color:#b8c7de;transition:color .2s;
+}
+.link-subtle:hover{color:var(--pink)}
+.contact-btn{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:8px 12px;border-radius:10px;
+  border:1px solid rgba(131,202,250,.24);
+  background:rgba(91,158,217,.10);
+  color:#cbe7ff;font-size:10px;font-weight:650;transition:.2s;
+}
+.contact-btn:hover{background:rgba(91,158,217,.18);border-color:rgba(131,202,250,.4)}
+
+/* ================= ÁREA EXCLUSIVA ================= */
+.topbar{height:78px;position:sticky;top:0;z-index:20;background:rgba(11,18,34,.85);backdrop-filter:blur(18px);border-bottom:1px solid var(--line)}
+.topinner{height:100%;display:flex;align-items:center;justify-content:space-between;gap:24px}
+.brand{display:flex;align-items:center;gap:12px;min-width:190px;cursor:pointer}
+.brandmark{width:39px;height:39px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(145deg,rgba(241,154,189,.2),rgba(131,202,250,.2));border:1px solid rgba(219,202,246,.24);color:#f7c3d8}
+.brandmark svg{width:21px;height:21px}
+.brandname{font-size:12px;letter-spacing:.19em;font-weight:750}
+.brandname small{display:block;font-size:8px;letter-spacing:.28em;color:var(--muted);font-weight:550;margin-top:4px}
+.nav{display:flex;align-items:center;gap:6px}
+.nav button{border:0;background:transparent;color:var(--muted);font-size:12px;padding:10px 14px;border-radius:11px;transition:.2s}
+.nav button:hover,.nav button.active{color:#fff;background:rgba(255,255,255,.065)}
+.nav button.active{box-shadow:inset 0 0 0 1px rgba(131,202,250,.18)}
+.account{display:flex;align-items:center;gap:10px;cursor:pointer;padding:5px 8px;border-radius:14px;transition:background .2s}
+.account:hover{background:rgba(255,255,255,.04)}
+.avatar-badge{
+  width:37px;height:37px;border-radius:50%;display:grid;place-items:center;
+  background:linear-gradient(135deg,rgba(241,154,189,.26),rgba(131,202,250,.26));
+  border:1px solid rgba(241,154,189,.55);color:#f7d4e4;font-weight:700;font-size:13px;
+}
+.account-text{text-align:right}
+.account-text strong{display:block;font-size:11px;font-weight:650}
+.account-text small{display:block;color:var(--muted);font-size:9px;margin-top:3px}
+.plan-pill{font-size:9px;font-weight:750;letter-spacing:.1em;padding:7px 10px;border:1px solid rgba(131,202,250,.26);border-radius:30px;color:#b7e0ff;background:rgba(91,158,217,.11);margin-left:3px}
+
+main{padding:34px 0 72px}
+.hero{min-height:262px;border:1px solid rgba(210,213,255,.13);border-radius:28px;overflow:hidden;position:relative;background:linear-gradient(105deg,rgba(17,29,51,.98) 0%,rgba(24,31,57,.88) 53%,rgba(65,49,78,.68) 100%);box-shadow:var(--shadow);display:grid;grid-template-columns:1.15fr .85fr}
+.hero:before{content:"";position:absolute;width:420px;height:420px;border-radius:50%;right:18%;top:-290px;background:rgba(131,202,250,.18);filter:blur(55px)}
+.hero-copy{position:relative;z-index:2;padding:36px 42px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
+.eyebrow{font-size:9px;letter-spacing:.23em;text-transform:uppercase;color:#a8d8fc;font-weight:750;margin-bottom:13px}
+.hero h1{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:clamp(31px,4vw,48px);letter-spacing:-.035em;line-height:1.08;margin:0 0 12px;max-width:520px}
+.hero h1 em{font-style:normal;color:#f4b5d0}
+.hero p{color:#b4bfd1;font-size:12px;line-height:1.7;margin:0;max-width:430px}
+.hero-actions{display:flex;align-items:center;gap:11px;margin-top:23px;flex-wrap:wrap}
+.primary{border:0;border-radius:12px;padding:12px 17px;background:linear-gradient(105deg,var(--pink2),#a77ed2 55%,var(--blue2));font-size:11px;font-weight:750;color:#fff;box-shadow:0 8px 24px rgba(153,106,177,.22);transition:transform .2s,filter .2s}
+.primary:hover{transform:translateY(-2px);filter:brightness(1.08)}
+.secondary{border:1px solid rgba(224,232,255,.17);border-radius:12px;padding:11px 15px;background:rgba(255,255,255,.045);font-size:11px;color:#d8e2f1;transition:.2s}
+.secondary:hover{border-color:rgba(131,202,250,.35);background:rgba(255,255,255,.08)}
+.hero-art{position:relative;min-height:260px;overflow:hidden}
+.hero-art:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#182039 0%,transparent 38%),linear-gradient(0deg,rgba(10,15,29,.35),transparent 54%)}
+.hero-photo{position:absolute;object-fit:cover;border-radius:17px;border:1px solid rgba(255,255,255,.26);box-shadow:0 18px 45px rgba(0,0,0,.38);background:linear-gradient(135deg,#49334e,#2b4965);opacity:0;transition:opacity .45s ease}
+.hero-photo.loaded{opacity:1;filter:saturate(.85)}
+.hero-photo.one{width:43%;height:72%;top:14%;left:25%;transform:rotate(-7deg)}
+.hero-photo.two{width:39%;height:65%;top:21%;left:52%;transform:rotate(7deg)}
+.hero-placeholder{position:absolute;border-radius:17px;border:1px solid rgba(255,255,255,.16);background:linear-gradient(145deg,rgba(241,154,189,.18),rgba(131,202,250,.18))}
+.hero-placeholder.one{width:43%;height:72%;top:14%;left:25%;transform:rotate(-7deg)}
+.hero-placeholder.two{width:39%;height:65%;top:21%;left:52%;transform:rotate(7deg)}
+.hero-stamp{position:absolute;z-index:2;right:25px;bottom:22px;padding:10px 13px;border:1px solid rgba(255,255,255,.22);border-radius:13px;background:rgba(14,22,39,.72);backdrop-filter:blur(12px);font-size:9px;color:#dbeafa;letter-spacing:.08em}
+.hero-stamp b{color:#f3b4d0}
+
+.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin:17px 0 34px}
+.summary-card{display:flex;align-items:center;gap:12px;padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:rgba(20,33,55,.72)}
+.summary-icon{width:36px;height:36px;display:grid;place-items:center;border-radius:12px;background:rgba(241,154,189,.12);color:var(--pink);flex:none}
+.summary-card:nth-child(2) .summary-icon{background:rgba(131,202,250,.12);color:var(--blue)}
+.summary-card:nth-child(3) .summary-icon{background:rgba(175,155,225,.13);color:#c7b3ef}
+.summary-icon svg{width:17px;height:17px}
+.summary-card strong{display:block;font-size:13px}
+.summary-card small{display:block;color:var(--muted);font-size:9px;margin-top:3px}
+
+.library-head{display:flex;align-items:end;justify-content:space-between;gap:18px;margin:0 0 18px}
+.section-kicker{font-size:9px;text-transform:uppercase;letter-spacing:.2em;color:var(--pink);font-weight:750;margin-bottom:7px}
+.library-head h2{font-family:Georgia,serif;font-weight:400;font-size:29px;letter-spacing:-.02em;margin:0 0 5px}
+.library-head p{font-size:11px;color:var(--muted);margin:0}
+.controls{display:flex;align-items:center;gap:9px}
+.search{position:relative}
+.search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:#8192ab}
+.search input{width:210px;background:rgba(255,255,255,.045);border:1px solid var(--line);border-radius:11px;padding:10px 12px 10px 35px;color:var(--text);font-size:10px}
+.search input::placeholder{color:#8190a7}
+.sort{background:rgba(255,255,255,.045);border:1px solid var(--line);border-radius:11px;color:#dce5f3;padding:10px 12px;font-size:10px}
+.sort option{background:#15223a;color:#f7f5fb}
+.tabs-row{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:17px}
+.tabs{display:flex;gap:5px;padding:4px;border-radius:13px;border:1px solid var(--line);background:rgba(255,255,255,.035)}
+.tab{border:0;background:transparent;color:var(--muted);padding:9px 15px;border-radius:9px;font-size:10px;display:flex;align-items:center;gap:8px;transition:.2s}
+.tab svg{width:14px;height:14px}
+.tab.active{color:#fff;background:linear-gradient(110deg,rgba(217,121,167,.23),rgba(91,158,217,.2));box-shadow:inset 0 0 0 1px rgba(190,189,246,.14)}
+.access-caption{font-size:9px;color:var(--muted)}
+.access-caption b{color:#cfe8ff;font-weight:650}
+.grid-meta{display:flex;align-items:center;justify-content:space-between;margin:0 0 12px}
+.grid-meta h3{font-size:12px;font-weight:650;margin:0}
+.grid-meta span{font-size:9px;color:var(--muted)}
+
+.collection-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px}
+.collection{min-width:0;border:1px solid var(--line);border-radius:18px;background:linear-gradient(155deg,rgba(25,40,66,.92),rgba(17,28,48,.96));overflow:hidden;transition:transform .22s,border-color .22s,box-shadow .22s;cursor:pointer}
+.collection:hover{transform:translateY(-4px);border-color:rgba(131,202,250,.3);box-shadow:0 20px 38px rgba(0,0,0,.24)}
+.cover{height:190px;position:relative;overflow:hidden;background:linear-gradient(135deg,#49334e,#2b4965)}
+.cover img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:transform .45s,opacity .35s ease}
+.cover img.loaded{opacity:1;filter:saturate(.82)}
+.collection:hover .cover img.loaded{transform:scale(1.05)}
+.cover:after{content:"";position:absolute;inset:38% 0 0;background:linear-gradient(transparent,rgba(8,14,27,.94))}
+.cover-label{position:absolute;top:12px;left:13px;z-index:1;border:1px solid rgba(255,255,255,.2);background:rgba(11,18,34,.68);backdrop-filter:blur(8px);border-radius:8px;padding:6px 8px;color:#f2d5e4;font-size:8px;letter-spacing:.1em;font-weight:750}
+.cover-count{position:absolute;right:13px;top:12px;z-index:1;border:1px solid rgba(255,255,255,.2);background:rgba(11,18,34,.68);backdrop-filter:blur(8px);border-radius:8px;padding:6px 8px;color:#e0efff;font-size:8px}
+.cover-bottom{position:absolute;z-index:1;left:15px;right:15px;bottom:14px;display:flex;align-items:end;justify-content:space-between;gap:9px}
+.cover-bottom h4{font-family:Georgia,serif;font-weight:400;font-size:21px;line-height:1.1;margin:0}
+.arrow{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.32);flex:none}
+.arrow svg{width:14px;height:14px}
+.card-foot{padding:12px 14px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.card-foot p{font-size:9px;color:var(--muted);margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card-foot b{font-size:9px;color:#c4dff7;font-weight:650;white-space:nowrap}
+.empty{border:1px dashed rgba(222,231,255,.16);border-radius:17px;padding:42px 20px;text-align:center;color:var(--muted);font-size:11px;grid-column:1/-1}
+.empty strong{display:block;color:#e8eef8;margin-bottom:6px;font-weight:650}
+
+/* ================= DETALHE DO ÁLBUM / COLEÇÃO ================= */
+.detail{display:none}
+.detail.show{display:block;animation:rise .25s ease}
+.library.hide{display:none}
+.detail-top{display:flex;align-items:center;gap:14px;margin:3px 0 20px;flex-wrap:wrap}
+.back{border:1px solid var(--line);background:rgba(255,255,255,.045);border-radius:11px;padding:9px 12px;font-size:10px;color:#dce7f6;transition:.2s}
+.back:hover{border-color:rgba(131,202,250,.35)}
+.detail-heading{min-width:0}
+.detail-heading h2{font-family:Georgia,serif;font-weight:400;font-size:28px;margin:0 0 5px}
+.detail-heading p{color:var(--muted);font-size:10px;margin:0}
+.detail-tools{margin-left:auto;font-size:9px;color:#c9dff6}
+
+.photo-grid{columns:4 190px;column-gap:12px}
+.photo-item{break-inside:avoid;width:100%;border:0;padding:0;margin:0 0 12px;border-radius:13px;overflow:hidden;background:linear-gradient(145deg,#1d2d49,#16233a);display:block;position:relative;min-height:170px}
+.photo-item img{display:block;width:100%;height:auto;min-height:145px;max-height:430px;object-fit:cover;opacity:0;transition:transform .35s,opacity .35s ease}
+.photo-item img.loaded{opacity:1}
+.photo-item:hover img.loaded{transform:scale(1.035)}
+.photo-item:after{content:"Ampliar foto";position:absolute;left:10px;bottom:10px;background:rgba(8,14,27,.72);border:1px solid rgba(255,255,255,.18);border-radius:7px;padding:6px 9px;font-size:8px;opacity:0;transition:opacity .2s}
+.photo-item:hover:after{opacity:1}
+
+.video-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.video-card{padding:0;text-align:left;overflow:hidden;border:1px solid var(--line);border-radius:16px;background:var(--panel);transition:.2s}
+.video-card:hover{transform:translateY(-3px);border-color:rgba(131,202,250,.35)}
+.video-cover{height:170px;position:relative;background:linear-gradient(135deg,#533a59,#2f5873)}
+.video-cover img{width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .35s ease}
+.video-cover img.loaded{opacity:1;filter:brightness(.76) saturate(.8)}
+.play{position:absolute;inset:0;margin:auto;width:47px;height:47px;border-radius:50%;display:grid;place-items:center;background:rgba(14,23,40,.72);border:1px solid rgba(255,255,255,.58);box-shadow:0 8px 28px rgba(0,0,0,.25)}
+.play svg{width:18px;height:18px;margin-left:2px}
+.duration{position:absolute;right:10px;bottom:9px;border-radius:6px;background:rgba(0,0,0,.72);padding:5px 7px;font-size:8px;color:#dceafa}
+.video-info{padding:12px 13px 14px}
+.video-info strong{font-family:Georgia,serif;font-weight:400;font-size:17px;display:block}
+.video-info small{font-size:9px;color:var(--muted);display:block;margin-top:5px}
+
+/* ================= MINHA CONTA ================= */
+.account-section{display:none;animation:rise .25s ease}
+.account-section.show{display:block}
+.account-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:18px;margin-top:18px}
+.account-card{
+  border:1px solid var(--line);border-radius:22px;padding:26px;
+  background:linear-gradient(155deg,rgba(25,40,66,.92),rgba(17,28,48,.96));
+}
+.account-card h3{font-family:Georgia,serif;font-weight:400;font-size:23px;margin:0 0 6px}
+.account-card > p{color:var(--muted);font-size:11px;margin:0 0 20px;line-height:1.6}
+.info-rows{display:flex;flex-direction:column;gap:11px}
+.info-row{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:12px 14px;border-radius:13px;background:rgba(11,18,34,.55);border:1px solid var(--line);
+  font-size:11px;
+}
+.info-row span{color:var(--muted)}
+.info-row strong{color:#f7f5fb;font-weight:650}
+.perk-list{list-style:none;padding:0;margin:0 0 22px;display:flex;flex-direction:column;gap:10px}
+.perk-list li{
+  display:flex;align-items:center;gap:10px;font-size:11px;color:#dce6f5;
+  padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--line);
+}
+.perk-dot{width:8px;height:8px;border-radius:50%;background:linear-gradient(135deg,var(--pink),var(--blue));flex:none}
+.account-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.danger-btn{
+  border:1px solid rgba(243,139,168,.32);border-radius:12px;padding:11px 16px;
+  background:rgba(243,139,168,.10);color:#ffc4d4;font-size:11px;font-weight:650;transition:.2s;
+}
+.danger-btn:hover{background:rgba(243,139,168,.18);border-color:rgba(243,139,168,.5)}
+
+/* ================= MODAIS (FOTO, VÍDEO, RECUPERAÇÃO) ================= */
+.modal{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;padding:22px;background:rgba(5,9,18,.94);backdrop-filter:blur(14px)}
+.modal.show{display:flex;animation:fade .18s ease}
+.modal-box{width:min(1100px,95vw);max-height:94vh;position:relative;display:flex;flex-direction:column;align-items:center}
+.close{position:absolute;right:0;top:-43px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);border-radius:50%;width:34px;height:34px;font-size:19px;display:grid;place-items:center}
+.lightbox{max-width:100%;max-height:78vh;object-fit:contain;border-radius:8px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.lightbox-loader{color:#cfe8ff;font-size:12px;padding:40px 20px}
+.modal-caption{display:flex;align-items:center;justify-content:space-between;gap:18px;width:min(850px,100%);padding-top:13px;color:#c8d4e6;font-size:10px}
+.modal-nav{display:flex;align-items:center;gap:8px}
+.modal-nav button{border:1px solid var(--line);background:rgba(255,255,255,.08);border-radius:9px;padding:8px 12px;font-size:10px}
+
+.video-modal-box{width:min(960px,96vw);background:#111d31;border:1px solid var(--line);border-radius:18px;overflow:hidden;position:relative}
+.video-modal-top{padding:15px 52px 15px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.video-modal-top strong{font-family:Georgia,serif;font-weight:400;font-size:20px;display:block}
+.video-modal-top small{display:block;color:var(--muted);font-size:9px;margin-top:4px}
+.video-modal-box .close{top:13px;right:13px}
+.player-frame-wrap{position:relative;width:100%;aspect-ratio:16/9;background:#05080d}
+.player-frame-wrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.video-modal-note{padding:11px 17px;color:var(--muted);font-size:9px;line-height:1.5;border-top:1px solid var(--line)}
+
+.recovery-box{
+  width:min(440px,94vw);background:#121f36;border:1px solid rgba(219,202,246,.2);
+  border-radius:22px;padding:28px 26px;position:relative;box-shadow:var(--shadow);
+}
+.recovery-box .close{top:14px;right:14px}
+.recovery-box h3{font-family:Georgia,serif;font-weight:400;font-size:24px;margin:0 0 10px}
+.recovery-box p{color:#b7c4d8;font-size:12px;line-height:1.65;margin:0 0 20px}
+
+/* ================= SKELETON & FOOTER ================= */
+.skeleton{
+  background:linear-gradient(90deg,rgba(255,255,255,.04) 25%,rgba(255,255,255,.09) 50%,rgba(255,255,255,.04) 75%);
+  background-size:200% 100%;animation:shimmer 1.4s infinite;border-radius:18px;height:235px;border:1px solid var(--line);
+}
+.footer{border-top:1px solid var(--line);padding:18px 0 26px;color:#77869d;font-size:9px;display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,15px);padding:10px 15px;border-radius:10px;background:#1c2e49;border:1px solid rgba(131,202,250,.3);font-size:10px;opacity:0;pointer-events:none;transition:.2s;z-index:60}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.mobile-nav{display:none}
+
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes rise{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+@media(max-width:900px){
+  .wrap{width:min(100% - 34px,var(--max))}
+  .hero{grid-template-columns:1.1fr .9fr}
+  .hero-copy{padding:30px}
+  .hero-art{min-height:250px}
+  .collection-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .summary{gap:9px}
+  .summary-card{padding:12px}
+  .video-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .account-grid{grid-template-columns:1fr}
+  .nav{gap:0}
+}
+@media(max-width:640px){
+  .wrap{width:calc(100% - 28px)}
+  .gate-card{padding:28px 22px 24px;border-radius:24px}
+  .topbar{height:65px}
+  .brand{min-width:0}
+  .brandmark{width:34px;height:34px;border-radius:12px}
+  .brandname{font-size:10px}
+  .brandname small{font-size:7px}
+  .nav{display:none}
+  .account-text{display:none}
+  .avatar-badge{width:33px;height:33px;font-size:12px}
+  .plan-pill{font-size:8px;padding:6px 8px}
+  main{padding-top:18px;padding-bottom:92px}
+  .hero{display:block;min-height:0}
+  .hero-copy{padding:26px 22px 28px}
+  .hero h1{font-size:34px;max-width:400px}
+  .hero p{font-size:11px}
+  .hero-art{height:145px;min-height:0}
+  .hero-photo.one,.hero-placeholder.one{width:34%;height:112%;top:-4%;left:25%}
+  .hero-photo.two,.hero-placeholder.two{width:32%;height:106%;top:-1%;left:49%}
+  .hero-stamp{right:13px;bottom:12px;font-size:8px;padding:8px 10px}
+  .summary{grid-template-columns:1fr 1fr;margin:12px 0 27px}
+  .summary-card{gap:9px}
+  .summary-card:nth-child(3){grid-column:1/-1}
+  .summary-card strong{font-size:12px}
+  .library-head{display:block}
+  .library-head h2{font-size:26px}
+  .controls{margin-top:13px}
+  .search{flex:1}
+  .search input{width:100%}
+  .sort{max-width:128px}
+  .tabs-row{align-items:flex-start;flex-direction:column;gap:10px}
+  .tabs{width:100%}
+  .tab{flex:1;justify-content:center}
+  .access-caption{align-self:flex-start}
+  .collection-grid{grid-template-columns:1fr 1fr;gap:10px}
+  .cover{height:148px}
+  .cover-bottom h4{font-size:17px}
+  .cover-count,.cover-label{font-size:7px;padding:5px 6px}
+  .card-foot{padding:10px}
+  .card-foot p{font-size:8px}
+  .card-foot b{font-size:8px}
+  .photo-grid{columns:2 130px;column-gap:8px}
+  .photo-item{margin-bottom:8px}
+  .video-grid{grid-template-columns:1fr 1fr;gap:9px}
+  .video-cover{height:125px}
+  .video-info{padding:10px}
+  .video-info strong{font-size:15px}
+  .detail-top{align-items:flex-start}
+  .detail-heading h2{font-size:24px}
+  .detail-tools{display:none}
+  .footer{font-size:8px;padding-bottom:84px}
+  .mobile-nav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:18;padding:9px 10px calc(9px + env(safe-area-inset-bottom));background:rgba(11,18,34,.95);backdrop-filter:blur(16px);border-top:1px solid var(--line);justify-content:space-around}
+  .mobile-nav button{border:0;background:none;color:var(--muted);font-size:8px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:3px 10px}
+  .mobile-nav button.active{color:#f1b3d0}
+  .mobile-nav svg{width:18px;height:18px}
+  .modal{padding:13px}
+  .lightbox{max-height:74vh}
+  .modal-caption{font-size:9px}
+  .video-modal-box{border-radius:14px}
+  .video-modal-top{padding:13px 46px 13px 14px}
+  .video-modal-top strong{font-size:17px}
+  .close{right:0;top:-40px}
+}
+@media(max-width:380px){
+  .collection-grid{grid-template-columns:1fr}
+  .cover{height:190px}
+  .summary-card:nth-child(3){grid-column:auto}
+}
+</style>
+</head>
+<body>
+
+<!-- ==================== 1. TELA DE ACESSO PRIVADO ==================== -->
+<section class="gate" id="loginGate" aria-label="Acesso à plataforma">
+  <div class="gate-card">
+    <div class="gate-brand">
+      <span class="gate-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3c4.8 0 8.5 3.7 8.5 8.5S16.8 20 12 20 3.5 16.3 3.5 11.5 7.2 3 12 3Z"/>
+          <path d="M15.8 5.5a7.2 7.2 0 0 0 0 12.1"/>
+          <path d="M8 12h8M12 8v8"/>
+        </svg>
+      </span>
+      <div class="gate-kicker" id="gateBrandSub">SEU CANTINHO PRIVADO</div>
+      <h1 id="gateBrandName">Espaço <em>Exclusivo</em></h1>
+      <p>Área privada reservada para membros autorizados. Informe seu código individual para entrar.</p>
+    </div>
+
+    <form class="gate-form" id="loginForm" onsubmit="handleLogin(event)">
+      <div>
+        <label class="field-label" for="accessCodeInput">Código de acesso</label>
+        <div class="code-wrap">
+          <input
+            class="code-input"
+            id="accessCodeInput"
+            type="password"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Digite seu código individual"
+            required
+          >
+          <button type="button" class="toggle-vis" id="toggleCodeBtn" onclick="toggleCodeVisibility()" aria-label="Mostrar ou ocultar código">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <label class="age-check" for="adultConfirm">
+        <input type="checkbox" id="adultConfirm" required>
+        <span>Confirmo que sou maior de 18 anos e concordo com o acesso privado ao conteúdo exclusivo.</span>
+      </label>
+
+      <div class="gate-error hidden" id="loginError" role="alert"></div>
+
+      <button type="submit" class="gate-submit" id="loginSubmitBtn">Entrar no espaço exclusivo</button>
+    </form>
+
+    <div class="gate-links">
+      <button type="button" class="link-subtle" onclick="openRecoveryModal()">Perdeu seu código de acesso?</button>
+      <a class="contact-btn" id="gateContactLink" href="#" target="_blank" rel="noopener noreferrer">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+        </svg>
+        <span id="gateContactLabel">Falar com o suporte</span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 2. ÁREA EXCLUSIVA DO MEMBRO ==================== -->
+<div class="hidden" id="memberApp">
+  <header class="topbar">
+    <div class="wrap topinner">
+      <div class="brand" onclick="goHome()" role="button" tabindex="0" aria-label="Página inicial">
+        <span class="brandmark">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3c4.8 0 8.5 3.7 8.5 8.5S16.8 20 12 20 3.5 16.3 3.5 11.5 7.2 3 12 3Z"/>
+            <path d="M15.8 5.5a7.2 7.2 0 0 0 0 12.1"/>
+            <path d="M8 12h8M12 8v8"/>
+          </svg>
+        </span>
+        <span class="brandname"><span id="topBrandName">PRIVEHUB</span><small id="topBrandSub">SEU CANTINHO PRIVADO</small></span>
+      </div>
+
+      <nav class="nav" aria-label="Navegação principal">
+        <button class="active" id="navHome" onclick="goHome()">Início</button>
+        <button id="navPhotos" onclick="switchTab('FOTOS')">Fotos</button>
+        <button id="navVideos" onclick="switchTab('VIDEOS')">Vídeos</button>
+        <button id="navAccount" onclick="openAccountView()">Minha conta</button>
+      </nav>
+
+      <div class="account" onclick="openAccountView()" role="button" tabindex="0" title="Ver detalhes da sua conta">
+        <div class="account-text">
+          <strong id="headerClientName">Olá</strong>
+          <small id="headerValidity">Acesso ativo</small>
+        </div>
+        <span class="plan-pill" id="planPill">PLANO</span>
+        <div class="avatar-badge" id="avatarInitial">M</div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap" id="inicio">
+    <!-- HERO -->
+    <section class="hero" id="hero">
+      <div class="hero-copy">
+        <div class="eyebrow" id="heroEyebrow">UM ESPAÇO FEITO PARA VOCÊ</div>
+        <h1><span id="heroTitle1">Seu momento.</span><br><em id="heroTitleHighlight">Seu espaço.</em></h1>
+        <p id="heroSubtitle">Explore novas fotos, abra suas coleções favoritas e aproveite os vídeos com toda a tranquilidade.</p>
+        <div class="hero-actions">
+          <button class="primary" onclick="switchTab('FOTOS')">Explorar fotos <span aria-hidden="true">↗</span></button>
+          <button class="secondary" onclick="switchTab('VIDEOS')">Ir para os vídeos</button>
+        </div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="hero-placeholder one"></div>
+        <div class="hero-placeholder two"></div>
+        <img class="hero-photo one" id="heroImgOne" alt="">
+        <img class="hero-photo two" id="heroImgTwo" alt="">
+        <div class="hero-stamp">CONTEÚDO PRIVADO <b>•</b> ACESSO LIBERADO</div>
+      </div>
+    </section>
+
+    <!-- RESUMO RÁPIDO -->
+    <section class="summary" id="summarySection" aria-label="Resumo do espaço">
+      <div class="summary-card">
+        <span class="summary-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/>
+          </svg>
+        </span>
+        <div>
+          <strong id="photoSummary">Carregando...</strong>
+          <small>Para explorar em fotos</small>
+        </div>
+      </div>
+      <div class="summary-card">
+        <span class="summary-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/>
+          </svg>
+        </span>
+        <div>
+          <strong id="videoSummary">Carregando...</strong>
+          <small>Na sua sala de vídeos</small>
+        </div>
+      </div>
+      <div class="summary-card">
+        <span class="summary-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+          </svg>
+        </span>
+        <div>
+          <strong id="summaryValidity">—</strong>
+          <small>Validade do seu acesso</small>
+        </div>
+      </div>
+    </section>
+
+    <!-- BIBLIOTECA PRINCIPAL -->
+    <section class="library" id="library">
+      <div class="library-head">
+        <div>
+          <div class="section-kicker">Sua biblioteca</div>
+          <h2 id="pageTitle">Encontre algo especial</h2>
+          <p id="pageSubtitle">Escolha uma coleção para começar a explorar.</p>
+        </div>
+        <div class="controls">
+          <label class="search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/>
+            </svg>
+            <input id="searchInput" type="search" placeholder="Buscar coleção..." oninput="renderCollections()" aria-label="Buscar coleção">
+          </label>
+          <select class="sort" id="sortSelect" onchange="renderCollections()" aria-label="Ordenar coleções">
+            <option value="recent">Mais recentes</option>
+            <option value="name">Nome</option>
+            <option value="count">Mais conteúdo</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="tabs-row">
+        <div class="tabs" role="tablist">
+          <button class="tab active" id="tabPhotos" role="tab" aria-selected="true" onclick="switchTab('FOTOS')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/>
+            </svg>
+            Fotos
+          </button>
+          <button class="tab" id="tabVideos" role="tab" aria-selected="false" onclick="switchTab('VIDEOS')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/>
+            </svg>
+            Vídeos
+          </button>
+        </div>
+        <div class="access-caption">Seu acesso atual: <b id="accessLevel">—</b></div>
+      </div>
+
+      <div class="grid-meta">
+        <h3 id="gridHeading">Coleções de fotos</h3>
+        <span id="collectionCount">0 coleções</span>
+      </div>
+      <div class="collection-grid" id="collectionGrid"></div>
+    </section>
+
+    <!-- DETALHE DE ÁLBUM OU COLEÇÃO DE VÍDEOS -->
+    <section class="detail" id="detail">
+      <div class="detail-top">
+        <button class="back" onclick="backToCollections()">← Voltar às coleções</button>
+        <div class="detail-heading">
+          <h2 id="detailTitle"></h2>
+          <p id="detailMeta"></p>
+        </div>
+        <span class="detail-tools" id="detailTools"></span>
+      </div>
+      <div id="detailContent"></div>
+    </section>
+
+    <!-- MINHA CONTA -->
+    <section class="account-section" id="accountSection" aria-label="Minha conta">
+      <div class="library-head">
+        <div>
+          <div class="section-kicker">Sua assinatura</div>
+          <h2>Minha conta</h2>
+          <p>Acompanhe os detalhes do seu acesso privado e gerencie sua sessão.</p>
+        </div>
+      </div>
+
+      <div class="account-grid">
+        <div class="account-card">
+          <h3>Dados do acesso</h3>
+          <p>Informações vinculadas ao seu código individual.</p>
+          <div class="info-rows">
+            <div class="info-row"><span>Membro</span><strong id="accName">—</strong></div>
+            <div class="info-row"><span>Código</span><strong id="accCode">—</strong></div>
+            <div class="info-row"><span>Nível de acesso</span><strong id="accPlan">—</strong></div>
+            <div class="info-row"><span>Ativado em</span><strong id="accCreated">—</strong></div>
+            <div class="info-row"><span>Válido até</span><strong id="accExpires">—</strong></div>
+          </div>
+          <div class="account-actions">
+            <button type="button" class="secondary" onclick="refreshCatalog()">Atualizar biblioteca</button>
+            <button type="button" class="danger-btn" onclick="handleLogout()">Sair da conta</button>
+          </div>
+        </div>
+
+        <div class="account-card">
+          <h3>Conteúdo incluído no seu nível</h3>
+          <p>Seu acesso libera automaticamente todas as coleções abaixo:</p>
+          <ul class="perk-list" id="accPerks"></ul>
+          <a class="contact-btn" id="accContactLink" href="#" target="_blank" rel="noopener noreferrer">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+            </svg>
+            <span id="accContactLabel">Falar com o suporte</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap footer">
+    <span id="footerBrand">PRIVEHUB · Conteúdo privado para membros.</span>
+    <span><a id="footerContactLink" href="#" target="_blank" rel="noopener noreferrer">Suporte ao cliente · Ajuda com seu acesso</a></span>
+  </footer>
+
+  <!-- NAVEGAÇÃO MÓVEL -->
+  <nav class="mobile-nav" aria-label="Navegação móvel">
+    <button class="active" id="mobileHome" onclick="goHome()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/></svg>
+      Início
+    </button>
+    <button id="mobilePhotos" onclick="switchTab('FOTOS')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></svg>
+      Fotos
+    </button>
+    <button id="mobileVideos" onclick="switchTab('VIDEOS')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></svg>
+      Vídeos
+    </button>
+    <button id="mobileAccount" onclick="openAccountView()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.8-3.8 5-5.5 8-5.5s6.2 1.7 8 5.5"/></svg>
+      Conta
+    </button>
+  </nav>
+</div>
+
+<!-- ==================== 3. LIGHTBOX DE FOTOGRAFIAS ==================== -->
+<div class="modal" id="photoModal" role="dialog" aria-modal="true" aria-label="Visualizador de fotos" onclick="if(event.target===this)closePhoto()">
+  <div class="modal-box" id="photoModalBox">
+    <button class="close" onclick="closePhoto()" aria-label="Fechar">×</button>
+    <div class="lightbox-loader" id="lightboxLoader">Carregando imagem em alta qualidade...</div>
+    <img class="lightbox hidden" id="lightboxImage" src="" alt="Foto ampliada">
+    <div class="modal-caption">
+      <span id="lightboxCaption"></span>
+      <div class="modal-nav">
+        <button type="button" onclick="movePhoto(-1)" aria-label="Foto anterior">← Anterior</button>
+        <button type="button" onclick="movePhoto(1)" aria-label="Próxima foto">Próxima →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 4. PLAYER DE VÍDEO (GOOGLE DRIVE) ==================== -->
+<div class="modal" id="videoModal" role="dialog" aria-modal="true" aria-label="Reprodutor de vídeo" onclick="if(event.target===this)closeVideo()">
+  <div class="video-modal-box">
+    <div class="video-modal-top">
+      <div>
+        <strong id="videoTitle">Reproduzindo</strong>
+        <small id="videoSubMeta">Player privado do Google Drive</small>
+      </div>
+      <button class="close" onclick="closeVideo()" aria-label="Fechar">×</button>
+    </div>
+    <div class="player-frame-wrap">
+      <iframe
+        id="drivePlayerFrame"
+        src="about:blank"
+        allow="autoplay; fullscreen"
+        allowfullscreen
+        referrerpolicy="no-referrer"
+        title="Reprodutor de vídeo"
+      ></iframe>
+    </div>
+    <div class="video-modal-note">
+      Caso o vídeo solicite permissão, verifique se você está conectado à conta Google autorizada ou se o arquivo está configurado com permissão de visualização pelo link no Google Drive.
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 5. MODAL RECUPERAÇÃO DE CÓDIGO ==================== -->
+<div class="modal" id="recoveryModal" role="dialog" aria-modal="true" aria-label="Recuperar código de acesso" onclick="if(event.target===this)closeRecoveryModal()">
+  <div class="recovery-box">
+    <button class="close" onclick="closeRecoveryModal()" aria-label="Fechar">×</button>
+    <h3>Perdeu seu código?</h3>
+    <p id="recoveryBodyText">Os códigos de acesso são individuais e intransferíveis. Caso tenha perdido o seu código ou precise renovar seu plano, entre em contato diretamente pelo botão abaixo informando o nome cadastrado.</p>
+    <a class="primary" id="recoveryContactBtn" href="#" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:8px">
+      Solicitar ajuda com meu código ↗
+    </a>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================================
+ * ESTADO GLOBAL DA APLICAÇÃO
+ * ============================================================================ */
+const SESSION_STORAGE_KEY = 'plataforma_privada_session_v1';
+const PLAN_RANK = { BASICO: 1, PREMIUM: 2, VIP: 3 };
+const PLAN_LABEL = { BASICO: 'Básico', PREMIUM: 'Premium', VIP: 'VIP' };
+
+let APP_META = {
+  brandName: 'PRIVEHUB',
+  brandSubtitle: 'SEU CANTINHO PRIVADO',
+  contactUrl: '#',
+  contactLabel: 'Falar com o suporte'
+};
+
+let SESSION = null;
+let PHOTO_COLLECTIONS = [];
+let VIDEO_COLLECTIONS = [];
+let currentTab = 'FOTOS';
+let currentCollection = null;
+let currentPhotos = [];
+let photoIndex = 0;
+
+/* ============================================================================
+ * CACHE E FILA DE CARREGAMENTO SOB DEMANDA DE IMAGENS (CONCORRÊNCIA CONTROLADA)
+ * ============================================================================ */
+const IMAGE_CACHE = new Map();
+const IMAGE_INFLIGHT = new Map();
+const IMAGE_QUEUE = [];
+let activeImageRequests = 0;
+const MAX_CONCURRENT_IMAGES = 5;
+
+function pumpImageQueue() {
+  while (activeImageRequests < MAX_CONCURRENT_IMAGES && IMAGE_QUEUE.length > 0) {
+    const task = IMAGE_QUEUE.shift();
+    activeImageRequests++;
+
+    google.script.run
+      .withSuccessHandler(res => {
+        activeImageRequests--;
+        IMAGE_INFLIGHT.delete(task.cacheKey);
+        if (res && res.success && res.dataUrl) {
+          IMAGE_CACHE.set(task.cacheKey, res.dataUrl);
+          task.resolve(res.dataUrl);
+        } else {
+          task.reject(new Error((res && res.error) || 'Falha ao carregar imagem'));
+        }
+        pumpImageQueue();
+      })
+      .withFailureHandler(err => {
+        activeImageRequests--;
+        IMAGE_INFLIGHT.delete(task.cacheKey);
+        task.reject(err);
+        pumpImageQueue();
+      })
+      .getImageData(SESSION.token, task.fileId, task.mode);
+  }
+}
+
+function fetchDriveImage(fileId, mode) {
+  if (!fileId || !SESSION || !SESSION.token) {
+    return Promise.reject(new Error('Sem sessão ou arquivo inválido'));
+  }
+  const cacheKey = mode + ':' + fileId;
+  if (IMAGE_CACHE.has(cacheKey)) {
+    return Promise.resolve(IMAGE_CACHE.get(cacheKey));
+  }
+  if (IMAGE_INFLIGHT.has(cacheKey)) {
+    return IMAGE_INFLIGHT.get(cacheKey);
+  }
+
+  const promise = new Promise((resolve, reject) => {
+    IMAGE_QUEUE.push({ cacheKey, fileId, mode, resolve, reject });
+    pumpImageQueue();
+  });
+
+  IMAGE_INFLIGHT.set(cacheKey, promise);
+  return promise;
+}
+
+const lazyObserver = new IntersectionObserver((entries, observer) => {
+  entries.forEach(entry => {
+    if (!entry.isIntersecting) return;
+    const img = entry.target;
+    const fileId = img.dataset.fileId;
+    const mode = img.dataset.mode || 'thumb';
+    observer.unobserve(img);
+
+    if (!fileId) return;
+    fetchDriveImage(fileId, mode)
+      .then(dataUrl => {
+        img.src = dataUrl;
+        img.classList.add('loaded');
+      })
+      .catch(() => {});
+  });
+}, { rootMargin: '220px 0px' });
+
+function observeDriveImage(imgEl, fileId, mode) {
+  if (!fileId) return;
+  const cacheKey = (mode || 'thumb') + ':' + fileId;
+  if (IMAGE_CACHE.has(cacheKey)) {
+    imgEl.src = IMAGE_CACHE.get(cacheKey);
+    imgEl.classList.add('loaded');
+    return;
+  }
+  imgEl.dataset.fileId = fileId;
+  imgEl.dataset.mode = mode || 'thumb';
+  lazyObserver.observe(imgEl);
+}
+
+/* ============================================================================
+ * INICIALIZAÇÃO E AUTENTICAÇÃO
+ * ============================================================================ */
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._timer);
+  el._timer = setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+function applyBranding(cfg) {
+  if (!cfg) return;
+  APP_META = cfg;
+
+  document.title = cfg.brandName || 'PriveHub';
+  document.getElementById('gateBrandSub').textContent = cfg.brandSubtitle || 'SEU CANTINHO PRIVADO';
+  document.getElementById('topBrandName').textContent = cfg.brandName || 'PRIVEHUB';
+  document.getElementById('topBrandSub').textContent = cfg.brandSubtitle || 'SEU CANTINHO PRIVADO';
+  document.getElementById('footerBrand').textContent = (cfg.brandName || 'PRIVEHUB') + ' · Conteúdo privado para membros.';
+
+  document.getElementById('heroEyebrow').textContent = cfg.heroEyebrow || 'UM ESPAÇO FEITO PARA VOCÊ';
+  document.getElementById('heroTitle1').textContent = cfg.heroTitle1 || 'Seu momento.';
+  document.getElementById('heroTitleHighlight').textContent = cfg.heroTitleHighlight || 'Seu espaço.';
+  document.getElementById('heroSubtitle').textContent = cfg.heroSubtitle || '';
+
+  const contactUrl = cfg.contactUrl || '#';
+  const contactLabel = cfg.contactLabel || 'Falar com o suporte';
+  document.getElementById('gateContactLink').href = contactUrl;
+  document.getElementById('gateContactLabel').textContent = contactLabel;
+  document.getElementById('accContactLink').href = contactUrl;
+  document.getElementById('accContactLabel').textContent = contactLabel;
+  document.getElementById('footerContactLink').href = contactUrl;
+  document.getElementById('recoveryContactBtn').href = contactUrl;
+  if (cfg.recoveryText) {
+    document.getElementById('recoveryBodyText').textContent = cfg.recoveryText;
+  }
+}
+
+function initApp() {
+  google.script.run
+    .withSuccessHandler(res => {
+      if (res && res.success) applyBranding(res.config);
+    })
+    .getPublicConfig();
+
+  const savedToken = sessionStorage.getItem(SESSION_STORAGE_KEY);
+  if (savedToken) {
+    const btn = document.getElementById('loginSubmitBtn');
+    btn.disabled = true;
+    btn.textContent = 'Verificando sessão...';
+
+    google.script.run
+      .withSuccessHandler(res => {
+        btn.disabled = false;
+        btn.textContent = 'Entrar no espaço exclusivo';
+        if (res && res.success && res.session) {
+          enterMemberArea(res.session);
+        } else {
+          sessionStorage.removeItem(SESSION_STORAGE_KEY);
+        }
+      })
+      .withFailureHandler(() => {
+        btn.disabled = false;
+        btn.textContent = 'Entrar no espaço exclusivo';
+        sessionStorage.removeItem(SESSION_STORAGE_KEY);
+      })
+      .validateExistingSession(savedToken);
+  }
+}
+
+function toggleCodeVisibility() {
+  const input = document.getElementById('accessCodeInput');
+  input.type = input.type === 'password' ? 'text' : 'password';
+}
+
+function handleLogin(event) {
+  event.preventDefault();
+  const code = document.getElementById('accessCodeInput').value.trim();
+  const isAdult = document.getElementById('adultConfirm').checked;
+  const errBox = document.getElementById('loginError');
+  const btn = document.getElementById('loginSubmitBtn');
+
+  errBox.classList.add('hidden');
+  errBox.textContent = '';
+
+  if (!isAdult) {
+    errBox.textContent = 'Confirme que você tem 18 anos ou mais para entrar.';
+    errBox.classList.remove('hidden');
+    return;
+  }
+  if (!code) {
+    errBox.textContent = 'Informe seu código de acesso.';
+    errBox.classList.remove('hidden');
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'Validando acesso...';
+
+  google.script.run
+    .withSuccessHandler(res => {
+      btn.disabled = false;
+      btn.textContent = 'Entrar no espaço exclusivo';
+      if (res && res.success && res.session) {
+        sessionStorage.setItem(SESSION_STORAGE_KEY, res.session.token);
+        document.getElementById('accessCodeInput').value = '';
+        enterMemberArea(res.session);
+      } else {
+        errBox.textContent = (res && res.error) || 'Não foi possível validar o código.';
+        errBox.classList.remove('hidden');
+      }
+    })
+    .withFailureHandler(err => {
+      btn.disabled = false;
+      btn.textContent = 'Entrar no espaço exclusivo';
+      errBox.textContent = err.message || 'Erro de comunicação com o servidor.';
+      errBox.classList.remove('hidden');
+    })
+    .loginWithCode(code, isAdult);
+}
+
+function enterMemberArea(session) {
+  SESSION = session;
+  updateSessionUI(session);
+
+  document.getElementById('loginGate').classList.add('hidden');
+  document.getElementById('memberApp').classList.remove('hidden');
+
+  loadLibraryFromServer();
+}
+
+function updateSessionUI(session) {
+  const firstName = (session.clientName || 'Membro').split(' ')[0];
+  document.getElementById('headerClientName').textContent = 'Olá, ' + firstName;
+  document.getElementById('headerValidity').textContent = 'Válido até ' + session.expiresAt;
+  document.getElementById('planPill').textContent = (session.planLabel || session.plan).toUpperCase();
+  document.getElementById('avatarInitial').textContent = firstName.charAt(0).toUpperCase();
+  document.getElementById('accessLevel').textContent = session.planLabel || PLAN_LABEL[session.plan];
+  document.getElementById('summaryValidity').textContent = 'Até ' + session.expiresAt;
+
+  document.getElementById('accName').textContent = session.clientName;
+  document.getElementById('accCode').textContent = session.maskedCode;
+  document.getElementById('accPlan').textContent = session.planLabel || PLAN_LABEL[session.plan];
+  document.getElementById('accCreated').textContent = session.createdAt;
+  const daysInfo = typeof session.daysRemaining === 'number'
+    ? ' (' + session.daysRemaining + (session.daysRemaining === 1 ? ' dia restante)' : ' dias restantes)')
+    : '';
+  document.getElementById('accExpires').textContent = session.expiresAt + daysInfo;
+
+  const perksEl = document.getElementById('accPerks');
+  perksEl.innerHTML = '';
+  const rank = PLAN_RANK[session.plan] || 1;
+  const perks = [
+    'Acesso completo às galerias de fotos e vídeos do nível Básico'
+  ];
+  if (rank >= 2) {
+    perks.push('Ensaios fotográficos e coleções de vídeos exclusivos do nível Premium');
+  }
+  if (rank >= 3) {
+    perks.push('Acervo reservado e lançamentos especiais do nível VIP');
+  }
+  perks.forEach(txt => {
+    const li = document.createElement('li');
+    li.innerHTML = '<span class="perk-dot"></span><span>' + txt + '</span>';
+    perksEl.appendChild(li);
+  });
+}
+
+function handleLogout() {
+  const token = SESSION ? SESSION.token : sessionStorage.getItem(SESSION_STORAGE_KEY);
+  sessionStorage.removeItem(SESSION_STORAGE_KEY);
+  SESSION = null;
+  PHOTO_COLLECTIONS = [];
+  VIDEO_COLLECTIONS = [];
+  IMAGE_CACHE.clear();
+  IMAGE_INFLIGHT.clear();
+  IMAGE_QUEUE.length = 0;
+
+  closePhoto();
+  closeVideo();
+
+  document.getElementById('memberApp').classList.add('hidden');
+  document.getElementById('loginGate').classList.remove('hidden');
+  showToast('Você saiu da sua conta.');
+
+  if (token) {
+    google.script.run.logoutSession(token);
+  }
+}
+
+/* ============================================================================
+ * CARREGAMENTO DO CATÁLOGO REAL DO GOOGLE DRIVE
+ * ============================================================================ */
+function showGridSkeletons() {
+  const grid = document.getElementById('collectionGrid');
+  grid.innerHTML = '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>';
+}
+
+function loadLibraryFromServer() {
+  if (!SESSION) return;
+  showGridSkeletons();
+
+  google.script.run
+    .withSuccessHandler(res => {
+      if (!res || !res.success) {
+        showToast((res && res.error) || 'Sessão expirada.');
+        handleLogout();
+        return;
+      }
+
+      if (res.session) {
+        SESSION = res.session;
+        updateSessionUI(res.session);
+      }
+
+      PHOTO_COLLECTIONS = res.photos || [];
+      VIDEO_COLLECTIONS = res.videos || [];
+
+      document.getElementById('photoSummary').textContent =
+        PHOTO_COLLECTIONS.length + (PHOTO_COLLECTIONS.length === 1 ? ' coleção' : ' coleções');
+      document.getElementById('videoSummary').textContent =
+        VIDEO_COLLECTIONS.length + (VIDEO_COLLECTIONS.length === 1 ? ' coleção' : ' coleções');
+
+      const covers = PHOTO_COLLECTIONS.concat(VIDEO_COLLECTIONS)
+        .map(item => item.coverId)
+        .filter(Boolean);
+      if (covers[0]) observeDriveImage(document.getElementById('heroImgOne'), covers[0], 'thumb');
+      if (covers[1]) observeDriveImage(document.getElementById('heroImgTwo'), covers[1], 'thumb');
+
+      renderCollections();
+    })
+    .withFailureHandler(err => {
+      showToast('Erro ao carregar catálogo: ' + (err.message || 'Tente novamente.'));
+    })
+    .getLibraryCatalog(SESSION.token);
+}
+
+function refreshCatalog() {
+  IMAGE_CACHE.clear();
+  loadLibraryFromServer();
+  showToast('Atualizando coleções...');
+}
+
+/* ============================================================================
+ * NAVEGAÇÃO ENTRE INÍCIO, FOTOS, VÍDEOS E MINHA CONTA
+ * ============================================================================ */
+function setActiveNav(key) {
+  ['navHome', 'navPhotos', 'navVideos', 'navAccount'].forEach(id => {
+    document.getElementById(id).classList.toggle('active', id === key);
+  });
+  const mobileMap = {
+    navHome: 'mobileHome',
+    navPhotos: 'mobilePhotos',
+    navVideos: 'mobileVideos',
+    navAccount: 'mobileAccount'
+  };
+  ['mobileHome', 'mobilePhotos', 'mobileVideos', 'mobileAccount'].forEach(id => {
+    document.getElementById(id).classList.toggle('active', id === mobileMap[key]);
+  });
+}
+
+function showMainLibraryViews() {
+  document.getElementById('accountSection').classList.remove('show');
+  document.getElementById('hero').classList.remove('hidden');
+  document.getElementById('summarySection').classList.remove('hidden');
+}
+
+function openAccountView() {
+  setActiveNav('navAccount');
+  backToCollections();
+  document.getElementById('hero').classList.add('hidden');
+  document.getElementById('summarySection').classList.add('hidden');
+  document.getElementById('library').classList.add('hide');
+  document.getElementById('accountSection').classList.add('show');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function switchTab(tab) {
+  currentTab = tab;
+  showMainLibraryViews();
+  document.getElementById('tabPhotos').classList.toggle('active', tab === 'FOTOS');
+  document.getElementById('tabVideos').classList.toggle('active', tab === 'VIDEOS');
+  document.getElementById('tabPhotos').setAttribute('aria-selected', String(tab === 'FOTOS'));
+  document.getElementById('tabVideos').setAttribute('aria-selected', String(tab === 'VIDEOS'));
+
+  document.getElementById('pageTitle').textContent =
+    tab === 'FOTOS' ? 'Encontre suas fotos favoritas' : 'Sua sala de vídeos';
+  document.getElementById('pageSubtitle').textContent =
+    tab === 'FOTOS'
+      ? 'Abra um álbum ou veja todas as imagens de uma galeria.'
+      : 'Escolha uma coleção e reproduza diretamente no player.';
+  document.getElementById('gridHeading').textContent =
+    tab === 'FOTOS' ? 'Coleções de fotos' : 'Coleções de vídeos';
+
+  setActiveNav(tab === 'FOTOS' ? 'navPhotos' : 'navVideos');
+  backToCollections();
+  renderCollections();
+  document.getElementById('library').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function goHome() {
+  currentTab = 'FOTOS';
+  showMainLibraryViews();
+  document.getElementById('tabPhotos').classList.add('active');
+  document.getElementById('tabVideos').classList.remove('active');
+  document.getElementById('tabPhotos').setAttribute('aria-selected', 'true');
+  document.getElementById('tabVideos').setAttribute('aria-selected', 'false');
+
+  document.getElementById('pageTitle').textContent = 'Encontre algo especial';
+  document.getElementById('pageSubtitle').textContent = 'Escolha uma coleção para começar a explorar.';
+  document.getElementById('gridHeading').textContent = 'Coleções de fotos';
+
+  setActiveNav('navHome');
+  backToCollections();
+  renderCollections();
+  document.getElementById('hero').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/* ============================================================================
+ * RENDERIZAÇÃO DAS COLEÇÕES E ABERTURA SOB DEMANDA
+ * ============================================================================ */
+function renderCollections() {
+  const source = currentTab === 'FOTOS' ? PHOTO_COLLECTIONS : VIDEO_COLLECTIONS;
+  const query = document.getElementById('searchInput').value.trim().toLocaleLowerCase('pt-BR');
+  const sort = document.getElementById('sortSelect').value;
+
+  const filtered = source.filter(x =>
+    (x.title + ' ' + x.description + ' ' + x.levelLabel).toLocaleLowerCase('pt-BR').includes(query)
+  );
+
+  if (sort === 'name') {
+    filtered.sort((a, b) => a.title.localeCompare(b.title, 'pt-BR', { numeric: true }));
+  } else if (sort === 'count') {
+    filtered.sort((a, b) => b.count - a.count);
+  } else {
+    filtered.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  }
+
+  const grid = document.getElementById('collectionGrid');
+  grid.innerHTML = '';
+  document.getElementById('collectionCount').textContent =
+    filtered.length + (filtered.length === 1 ? ' coleção' : ' coleções');
+
+  if (!filtered.length) {
+    grid.innerHTML =
+      '<div class="empty"><strong>Nenhuma coleção encontrada</strong>Tente outro termo de busca ou aguarde novas atualizações.</div>';
+    return;
+  }
+
+  filtered.forEach(item => {
+    const card = document.createElement('article');
+    card.className = 'collection';
+    card.tabIndex = 0;
+    card.setAttribute('role', 'button');
+    card.setAttribute('aria-label', 'Abrir ' + item.title);
+
+    const label = currentTab === 'FOTOS'
+      ? (item.kind === 'loose' ? 'GALERIA DE FOTOS' : 'ÁLBUM DE FOTOS')
+      : (item.kind === 'loose' ? 'VÍDEOS DIRETOS' : 'COLEÇÃO DE VÍDEOS');
+
+    const unit = currentTab === 'FOTOS'
+      ? (item.count === 1 ? ' foto' : ' fotos')
+      : (item.count === 1 ? ' vídeo' : ' vídeos');
+
+    card.innerHTML =
+      '<div class="cover">' +
+        '<img alt="Capa ' + escapeHtml(item.title) + '">' +
+        '<span class="cover-label">' + label + '</span>' +
+        '<span class="cover-count">' + item.count + unit + '</span>' +
+        '<div class="cover-bottom">' +
+          '<h4>' + escapeHtml(item.title) + '</h4>' +
+          '<span class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 5l7 7-7 7"/></svg></span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="card-foot">' +
+        '<p>' + escapeHtml(item.description) + '</p>' +
+        '<b>' + escapeHtml(item.levelLabel) + '</b>' +
+      '</div>';
+
+    const imgEl = card.querySelector('img');
+    if (item.coverId) {
+      observeDriveImage(imgEl, item.coverId, 'thumb');
+    }
+
+    card.addEventListener('click', () => openCollection(item));
+    card.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openCollection(item);
+      }
+    });
+
+    grid.appendChild(card);
+  });
+}
+
+function openCollection(item) {
+  if (!SESSION) return;
+  currentCollection = item;
+
+  document.getElementById('library').classList.add('hide');
+  document.getElementById('detail').classList.add('show');
+  document.getElementById('detailTitle').textContent = item.title;
+
+  const unit = currentTab === 'FOTOS'
+    ? (item.count === 1 ? ' foto' : ' fotos')
+    : (item.count === 1 ? ' vídeo' : ' vídeos');
+  document.getElementById('detailMeta').textContent = item.count + unit + ' · ' + item.levelLabel;
+  document.getElementById('detailTools').textContent =
+    currentTab === 'FOTOS' ? 'Toque em uma foto para ampliar' : 'Selecione um vídeo para reproduzir';
+
+  const content = document.getElementById('detailContent');
+  content.innerHTML = '<div class="collection-grid"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>';
+  document.getElementById('detail').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  google.script.run
+    .withSuccessHandler(res => {
+      if (!res || !res.success) {
+        content.innerHTML = '<div class="empty"><strong>Não foi possível abrir esta coleção</strong>' + escapeHtml((res && res.error) || 'Tente novamente.') + '</div>';
+        return;
+      }
+
+      content.innerHTML = '';
+      const items = res.items || [];
+      if (!items.length) {
+        content.innerHTML = '<div class="empty"><strong>Nenhum arquivo nesta coleção</strong>Volte e escolha outra coleção.</div>';
+        return;
+      }
+
+      if (currentTab === 'FOTOS') {
+        currentPhotos = items;
+        const grid = document.createElement('div');
+        grid.className = 'photo-grid';
+
+        items.forEach((photo, i) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'photo-item';
+          btn.setAttribute('aria-label', 'Ampliar foto ' + (i + 1));
+          btn.innerHTML = '<img alt="' + escapeHtml(photo.title || ('Foto ' + (i + 1))) + '">';
+
+          const imgEl = btn.querySelector('img');
+          observeDriveImage(imgEl, photo.id, 'thumb');
+
+          btn.addEventListener('click', () => openPhoto(i));
+          grid.appendChild(btn);
+        });
+
+        content.appendChild(grid);
+      } else {
+        const grid = document.createElement('div');
+        grid.className = 'video-grid';
+
+        items.forEach((vid, i) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'video-card';
+          const badge = vid.size || ('Vídeo ' + (i + 1));
+
+          btn.innerHTML =
+            '<div class="video-cover">' +
+              '<img alt="">' +
+              '<span class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>' +
+              '<span class="duration">' + escapeHtml(badge) + '</span>' +
+            '</div>' +
+            '<div class="video-info">' +
+              '<strong>' + escapeHtml(vid.title) + '</strong>' +
+              '<small>' + escapeHtml(item.levelLabel) + ' · Reprodução direta</small>' +
+            '</div>';
+
+          const coverToUse = vid.coverId || item.coverId;
+          if (coverToUse) {
+            observeDriveImage(btn.querySelector('img'), coverToUse, 'thumb');
+          }
+
+          btn.addEventListener('click', () => openVideo(vid, item.levelLabel));
+          grid.appendChild(btn);
+        });
+
+        content.appendChild(grid);
+      }
+    })
+    .withFailureHandler(err => {
+      content.innerHTML = '<div class="empty"><strong>Erro de carregamento</strong>' + escapeHtml(err.message || 'Tente novamente.') + '</div>';
+    })
+    .getCollectionDetails(SESSION.token, currentTab, item.id);
+}
+
+function backToCollections() {
+  document.getElementById('library').classList.remove('hide');
+  document.getElementById('detail').classList.remove('show');
+  currentCollection = null;
+}
+
+/* ============================================================================
+ * LIGHTBOX DE FOTOGRAFIAS (COM ALTA RESOLUÇÃO SOB DEMANDA E SWIPE MOBILE)
+ * ============================================================================ */
+function openPhoto(index) {
+  photoIndex = index;
+  document.getElementById('photoModal').classList.add('show');
+  document.body.style.overflow = 'hidden';
+  showPhoto();
+}
+
+function showPhoto() {
+  const photo = currentPhotos[photoIndex];
+  if (!photo) return;
+
+  const imgEl = document.getElementById('lightboxImage');
+  const loaderEl = document.getElementById('lightboxLoader');
+
+  document.getElementById('lightboxCaption').textContent =
+    (currentCollection ? currentCollection.title : 'Galeria') +
+    ' · ' + (photoIndex + 1) + ' de ' + currentPhotos.length;
+
+  const cachedThumb = IMAGE_CACHE.get('thumb:' + photo.id);
+  const cachedFull = IMAGE_CACHE.get('full:' + photo.id);
+
+  if (cachedFull) {
+    loaderEl.classList.add('hidden');
+    imgEl.src = cachedFull;
+    imgEl.classList.remove('hidden');
+  } else {
+    if (cachedThumb) {
+      imgEl.src = cachedThumb;
+      imgEl.classList.remove('hidden');
+      loaderEl.classList.add('hidden');
+    } else {
+      imgEl.classList.add('hidden');
+      loaderEl.classList.remove('hidden');
+    }
+
+    const targetIndex = photoIndex;
+    fetchDriveImage(photo.id, 'full')
+      .then(fullDataUrl => {
+        if (photoIndex === targetIndex && document.getElementById('photoModal').classList.contains('show')) {
+          imgEl.src = fullDataUrl;
+          imgEl.classList.remove('hidden');
+          loaderEl.classList.add('hidden');
+        }
+      })
+      .catch(() => {
+        if (!cachedThumb) {
+          loaderEl.textContent = 'Não foi possível carregar esta imagem.';
+        }
+      });
+  }
+
+  if (currentPhotos.length > 1) {
+    const nextPhoto = currentPhotos[(photoIndex + 1) % currentPhotos.length];
+    if (nextPhoto) fetchDriveImage(nextPhoto.id, 'full').catch(() => {});
+  }
+}
+
+function movePhoto(dir) {
+  if (!currentPhotos.length) return;
+  photoIndex = (photoIndex + dir + currentPhotos.length) % currentPhotos.length;
+  showPhoto();
+}
+
+function closePhoto() {
+  document.getElementById('photoModal').classList.remove('show');
+  document.body.style.overflow = '';
+}
+
+/* ============================================================================
+ * PLAYER DE VÍDEO NATIVO DO GOOGLE DRIVE
+ * ============================================================================ */
+function openVideo(videoObj, levelLabel) {
+  document.getElementById('videoTitle').textContent = videoObj.title;
+  document.getElementById('videoSubMeta').textContent =
+    levelLabel + (videoObj.size ? ' · ' + videoObj.size : '') + ' · Google Drive Player';
+
+  const frame = document.getElementById('drivePlayerFrame');
+  frame.src = videoObj.previewUrl;
+
+  document.getElementById('videoModal').classList.add('show');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeVideo() {
+  const frame = document.getElementById('drivePlayerFrame');
+  frame.src = 'about:blank';
+  document.getElementById('videoModal').classList.remove('show');
+  document.body.style.overflow = '';
+}
+
+function openRecoveryModal() {
+  document.getElementById('recoveryModal').classList.add('show');
+}
+
+function closeRecoveryModal() {
+  document.getElementById('recoveryModal').classList.remove('show');
+}
+
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+/* ============================================================================
+ * ATALHOS DE TECLADO E GESTOS TOUCH (SWIPE)
+ * ============================================================================ */
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    closePhoto();
+    closeVideo();
+    closeRecoveryModal();
+  }
+  if (document.getElementById('photoModal').classList.contains('show')) {
+    if (e.key === 'ArrowRight') movePhoto(1);
+    if (e.key === 'ArrowLeft') movePhoto(-1);
+  }
+});
+
+let touchStartX = 0;
+const photoBox = document.getElementById('photoModalBox');
+photoBox.addEventListener('touchstart', e => {
+  touchStartX = e.changedTouches[0].screenX;
+}, { passive: true });
+photoBox.addEventListener('touchend', e => {
+  const diff = e.changedTouches[0].screenX - touchStartX;
+  if (Math.abs(diff) > 45) {
+    movePhoto(diff < 0 ? 1 : -1);
+  }
+}, { passive: true });
+
+initApp();
+</script>
+</body>
+</html>

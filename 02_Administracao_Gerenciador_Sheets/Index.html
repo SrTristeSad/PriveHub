@@ -1,0 +1,779 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5">
+<meta name="theme-color" content="#0b1222">
+<title>PriveHub | Gerenciador de Acessos</title>
+<style>
+:root{
+  --bg:#0b1222;--panel:#15223a;--line:rgba(222,231,255,.11);
+  --text:#f7f5fb;--muted:#9eacc2;
+  --pink:#f19abd;--pink2:#d979a7;--blue:#83cafa;--blue2:#5b9ed9;
+  --ok:#7ee2b8;--warn:#f9c770;--danger:#f38ba8;
+  --shadow:0 24px 70px rgba(0,0,0,.35);--max:1200px;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;min-height:100vh;color:var(--text);
+  background:
+    radial-gradient(ellipse at 12% 0%,rgba(214,117,166,.14),transparent 34%),
+    radial-gradient(ellipse at 92% 14%,rgba(93,166,225,.15),transparent 34%),
+    var(--bg);
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+button,input,select{font:inherit}
+button{cursor:pointer;color:inherit}
+a{color:inherit;text-decoration:none}
+.wrap{width:min(var(--max),calc(100% - 36px));margin:auto}
+.hidden{display:none!important}
+
+/* LOGIN */
+.gate{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.gate-card{
+  width:min(410px,100%);padding:32px 26px;border-radius:26px;text-align:center;
+  border:1px solid rgba(219,202,246,.18);
+  background:linear-gradient(155deg,rgba(22,35,60,.96),rgba(13,21,38,.98));
+  box-shadow:var(--shadow);
+}
+.tag-top{
+  display:inline-block;padding:6px 12px;border-radius:99px;font-size:9px;font-weight:750;
+  letter-spacing:.15em;background:rgba(241,154,189,.14);border:1px solid rgba(241,154,189,.3);
+  color:#f7c3d8;margin-bottom:12px;
+}
+.gate-card h1{font-family:Georgia,serif;font-weight:400;font-size:27px;margin:0 0 8px}
+.gate-card p{font-size:12px;color:var(--muted);line-height:1.55;margin:0 0 20px}
+.input{
+  width:100%;background:rgba(9,15,28,.75);border:1px solid rgba(222,231,255,.16);
+  border-radius:12px;padding:12px 14px;color:#fff;font-size:13px;
+}
+.input:focus{border-color:rgba(131,202,250,.55);outline:none}
+.input option{background:#15223a;color:#fff}
+.btn-grad{
+  border:0;border-radius:12px;padding:12px 16px;font-size:12px;font-weight:750;color:#fff;
+  background:linear-gradient(105deg,var(--pink2),#a77ed2 55%,var(--blue2));
+  box-shadow:0 8px 24px rgba(153,106,177,.25);transition:.2s;
+}
+.btn-grad:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-1px)}
+.btn-grad:disabled{opacity:.55;cursor:not-allowed}
+.err{
+  margin-bottom:12px;padding:10px 12px;border-radius:10px;font-size:11px;text-align:left;
+  background:rgba(243,139,168,.12);border:1px solid rgba(243,139,168,.35);color:#ffc4d4;
+}
+
+/* TOPBAR */
+.topbar{
+  position:sticky;top:0;z-index:20;background:rgba(11,18,34,.9);backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--line);padding:13px 0;
+}
+.top-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px}
+.brand-icon{
+  width:36px;height:36px;border-radius:11px;display:grid;place-items:center;
+  background:linear-gradient(145deg,rgba(241,154,189,.22),rgba(131,202,250,.22));
+  border:1px solid rgba(219,202,246,.26);color:#f7c3d8;font-weight:700;
+}
+.brand strong{display:block;font-size:13px;letter-spacing:.08em}
+.brand small{display:block;font-size:10px;color:var(--blue)}
+.top-btns{display:flex;gap:8px;flex-wrap:wrap}
+.btn-sec{
+  border:1px solid var(--line);background:rgba(255,255,255,.04);border-radius:10px;
+  padding:8px 12px;font-size:11px;color:#dce6f5;transition:.15s;
+}
+.btn-sec:hover{border-color:rgba(131,202,250,.4);background:rgba(255,255,255,.08)}
+.btn-out{border-color:rgba(243,139,168,.3);color:#ffc4d4}
+
+/* KPIS */
+main{padding:24px 0 60px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:22px}
+.kpi{
+  border:1px solid var(--line);border-radius:16px;padding:15px 16px;
+  background:linear-gradient(155deg,rgba(24,38,63,.9),rgba(16,26,45,.95));
+}
+.kpi span{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+.kpi strong{display:block;font-family:Georgia,serif;font-weight:400;font-size:28px;margin:5px 0 2px}
+.kpi small{font-size:10px;color:#b2c2d9}
+
+/* GRID PRINCIPAL */
+.grid-main{display:grid;grid-template-columns:345px 1fr;gap:18px;align-items:start}
+.card{
+  border:1px solid var(--line);border-radius:20px;padding:20px;
+  background:linear-gradient(155deg,rgba(23,37,62,.92),rgba(15,25,44,.96));
+}
+.card h2{font-family:Georgia,serif;font-weight:400;font-size:21px;margin:0 0 4px}
+.card > p{font-size:11px;color:var(--muted);margin:0 0 16px;line-height:1.45}
+.fg{margin-bottom:12px}
+.fg label{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:#c7d4e8;font-weight:650;margin-bottom:5px}
+.chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.chip{
+  border:1px solid var(--line);background:rgba(255,255,255,.04);border-radius:8px;
+  padding:5px 9px;font-size:10px;color:#cfe2fa;
+}
+.chip.active,.chip:hover{border-color:rgba(241,154,189,.55);background:rgba(241,154,189,.16);color:#fff}
+
+.switch-row{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:10px 12px;border-radius:11px;background:rgba(9,15,28,.6);border:1px solid var(--line);
+  font-size:11px;margin-bottom:14px;
+}
+.switch-row input{width:16px;height:16px;accent-color:var(--ok);cursor:pointer}
+
+/* LISTA */
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.toolbar input{flex:1;min-width:180px}
+.toolbar select{width:auto;min-width:130px}
+.list{display:flex;flex-direction:column;gap:10px}
+.item{
+  border:1px solid var(--line);border-radius:15px;padding:14px 15px;
+  background:rgba(11,18,34,.58);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+}
+.item-info{flex:1;min-width:210px}
+.item-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:5px}
+.item-name{font-size:14px;font-weight:650}
+.pill{font-size:9px;font-weight:750;letter-spacing:.07em;padding:3px 8px;border-radius:99px;text-transform:uppercase}
+.p-BASICO{background:rgba(158,172,194,.14);color:#d0daea;border:1px solid rgba(158,172,194,.25)}
+.p-PREMIUM{background:rgba(131,202,250,.14);color:#b7e0ff;border:1px solid rgba(131,202,250,.3)}
+.p-VIP{background:rgba(241,154,189,.16);color:#f8c4db;border:1px solid rgba(241,154,189,.36)}
+
+.st-ATIVO{background:rgba(126,226,184,.14);color:#9bf0cb;border:1px solid rgba(126,226,184,.32)}
+.st-EXPIRADO{background:rgba(249,199,112,.14);color:#fbd796;border:1px solid rgba(249,199,112,.32)}
+.st-BLOQUEADO{background:rgba(243,139,168,.14);color:#ffb8cb;border:1px solid rgba(243,139,168,.32)}
+
+.item-sub{font-size:11px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.code-tag{
+  font-family:ui-monospace,Menlo,monospace;font-size:11px;padding:3px 7px;border-radius:6px;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);color:#e9f2ff;
+}
+.item-obs{font-size:10px;color:#8fa1bd;margin-top:5px}
+.item-btns{display:flex;gap:6px;flex-wrap:wrap}
+.b-act{
+  border:1px solid var(--line);background:rgba(255,255,255,.05);border-radius:8px;
+  padding:6px 9px;font-size:10px;font-weight:600;color:#dce7f7;
+}
+.b-act:hover{border-color:rgba(131,202,250,.45);background:rgba(255,255,255,.1)}
+.b-ok{border-color:rgba(126,226,184,.35);background:rgba(126,226,184,.12);color:#a7f3d0}
+.b-no{border-color:rgba(243,139,168,.35);background:rgba(243,139,168,.10);color:#ffc2d2}
+
+/* MODAL */
+.modal{
+  position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;
+  padding:16px;background:rgba(5,9,18,.88);backdrop-filter:blur(10px);
+}
+.modal.show{display:flex}
+.modal-box{
+  width:min(440px,100%);background:#132038;border:1px solid rgba(219,202,246,.22);
+  border-radius:20px;padding:22px;position:relative;box-shadow:var(--shadow);
+}
+.modal-box h3{font-family:Georgia,serif;font-weight:400;font-size:21px;margin:0 0 6px}
+.modal-box p{font-size:11px;color:var(--muted);margin:0 0 14px;line-height:1.5}
+.m-close{
+  position:absolute;top:12px;right:12px;width:28px;height:28px;border-radius:50%;
+  border:1px solid var(--line);background:rgba(255,255,255,.06);font-size:16px;
+}
+.msg-preview{
+  background:rgba(8,14,26,.85);border:1px solid rgba(131,202,250,.24);border-radius:12px;
+  padding:12px;font-size:12px;line-height:1.55;white-space:pre-line;margin-bottom:14px;
+}
+.m-foot{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
+
+.empty{border:1px dashed var(--line);border-radius:14px;padding:30px;text-align:center;color:var(--muted);font-size:12px}
+.toast{
+  position:fixed;left:50%;bottom:20px;transform:translate(-50%,15px);padding:10px 15px;
+  border-radius:10px;background:#1c2e49;border:1px solid rgba(131,202,250,.35);
+  font-size:11px;opacity:0;pointer-events:none;transition:.2s;z-index:60;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media(max-width:900px){
+  .grid-main{grid-template-columns:1fr}
+  .kpis{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:500px){
+  .wrap{width:calc(100% - 22px)}
+  .kpis{grid-template-columns:1fr 1fr;gap:8px}
+  .kpi strong{font-size:23px}
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<section class="gate" id="loginView">
+  <div class="gate-card">
+    <span class="tag-top">PAINEL PRIVADO</span>
+    <h1>PriveHub | Gerenciador de Acessos</h1>
+    <p>Controle quem pode ou não acessar a plataforma e edite sua planilha sem abrir o Google Sheets.</p>
+    <div class="err hidden" id="loginErr"></div>
+    <form onsubmit="doLogin(event)">
+      <div class="fg">
+        <input class="input" id="passInput" type="password" placeholder="Digite sua senha administrativa" required>
+      </div>
+      <button type="submit" class="btn-grad" id="loginBtn" style="width:100%">Entrar</button>
+    </form>
+  </div>
+</section>
+
+<!-- PAINEL PRINCIPAL -->
+<div class="hidden" id="appView">
+  <header class="topbar">
+    <div class="wrap top-row">
+      <div class="brand">
+        <div class="brand-icon">✦</div>
+        <div>
+          <strong>GERENCIADOR DE ACESSOS</strong>
+          <small id="sheetNameLabel">Conectado à planilha</small>
+        </div>
+      </div>
+      <div class="top-btns">
+        <button type="button" class="btn-sec" onclick="loadAll()">↻ Atualizar</button>
+        <button type="button" class="btn-sec" onclick="openModal('linkModal')">Vincular Planilha</button>
+        <a class="btn-sec" id="openSheetBtn" href="#" target="_blank" rel="noopener noreferrer">Abrir Sheets ↗</a>
+        <button type="button" class="btn-sec btn-out" onclick="doLogout()">Sair</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="kpis">
+      <div class="kpi">
+        <span>Total na planilha</span>
+        <strong id="kTotal">0</strong>
+        <small>Registros cadastrados</small>
+      </div>
+      <div class="kpi">
+        <span>Podem acessar</span>
+        <strong id="kLiberados" style="color:var(--ok)">0</strong>
+        <small>Status ATIVO e no prazo</small>
+      </div>
+      <div class="kpi">
+        <span>Expirados</span>
+        <strong id="kExpirados" style="color:var(--warn)">0</strong>
+        <small>Prazo encerrado</small>
+      </div>
+      <div class="kpi">
+        <span>Não podem acessar</span>
+        <strong id="kBloqueados" style="color:var(--danger)">0</strong>
+        <small>Bloqueados manualmente</small>
+      </div>
+    </section>
+
+    <div class="grid-main">
+      <!-- CRIAR NOVO ACESSO -->
+      <section class="card">
+        <h2>Novo acesso</h2>
+        <p>Cadastre um cliente na planilha e defina se o acesso já sai liberado.</p>
+
+        <form id="createForm" onsubmit="createClient(event)">
+          <div class="fg">
+            <label for="cName">Nome do cliente</label>
+            <input class="input" id="cName" type="text" placeholder="Ex.: Rafael Silva" required>
+          </div>
+
+          <div class="fg">
+            <label for="cPlan">Plano</label>
+            <select class="input" id="cPlan">
+              <option value="BASICO">Básico</option>
+              <option value="PREMIUM" selected>Premium</option>
+              <option value="VIP">VIP</option>
+            </select>
+          </div>
+
+          <div class="fg">
+            <label for="cDays">Dias de validade</label>
+            <input class="input" id="cDays" type="number" min="1" max="3650" value="30" required>
+            <div class="chips">
+              <button type="button" class="chip" onclick="pickDays(7)">7d</button>
+              <button type="button" class="chip" onclick="pickDays(15)">15d</button>
+              <button type="button" class="chip active" onclick="pickDays(30)">30d</button>
+              <button type="button" class="chip" onclick="pickDays(90)">90d</button>
+              <button type="button" class="chip" onclick="pickDays(365)">1 ano</button>
+            </div>
+          </div>
+
+          <div class="fg">
+            <label for="cCode">Código personalizado (opcional)</label>
+            <input class="input" id="cCode" type="text" placeholder="Vazio = gerar automático" style="text-transform:uppercase">
+          </div>
+
+          <div class="fg">
+            <label for="cObs">Observações (opcional)</label>
+            <input class="input" id="cObs" type="text" placeholder="Ex.: Pagamento Pix, @insta...">
+          </div>
+
+          <label class="switch-row" for="cAllowed">
+            <span>Pode acessar imediatamente (ATIVO)</span>
+            <input id="cAllowed" type="checkbox" checked>
+          </label>
+
+          <button type="submit" class="btn-grad" id="createBtn" style="width:100%">+ Salvar na planilha</button>
+        </form>
+      </section>
+
+      <!-- LISTA E CONTROLE DE ACESSO -->
+      <section class="card">
+        <h2>Quem pode ou não acessar</h2>
+        <p>Bloqueie, libere, renove dias ou edite qualquer linha diretamente por aqui.</p>
+
+        <div class="toolbar">
+          <input class="input" id="qSearch" type="search" placeholder="Buscar nome, código ou obs..." oninput="renderList()">
+          <select class="input" id="qStatus" onchange="renderList()">
+            <option value="TODOS">Todos</option>
+            <option value="ATIVO">Podem acessar (Ativos)</option>
+            <option value="BLOQUEADO">Não podem (Bloqueados)</option>
+            <option value="EXPIRADO">Expirados</option>
+          </select>
+          <select class="input" id="qPlan" onchange="renderList()">
+            <option value="TODOS">Todos planos</option>
+            <option value="BASICO">Básico</option>
+            <option value="PREMIUM">Premium</option>
+            <option value="VIP">VIP</option>
+          </select>
+        </div>
+
+        <div class="list" id="clientList">
+          <div class="empty">Carregando registros...</div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<!-- MODAL CÓDIGO CRIADO -->
+<div class="modal" id="codeModal" onclick="if(event.target===this)closeModal('codeModal')">
+  <div class="modal-box">
+    <button type="button" class="m-close" onclick="closeModal('codeModal')">×</button>
+    <h3>Cadastro salvo na planilha</h3>
+    <p>Copie os dados abaixo para enviar ao cliente:</p>
+    <div class="msg-preview" id="copyBox"></div>
+    <div class="m-foot">
+      <button type="button" class="btn-sec" onclick="closeModal('codeModal')">Fechar</button>
+      <button type="button" class="btn-grad" onclick="copyText()">Copiar mensagem</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EDITAR LINHA -->
+<div class="modal" id="editModal" onclick="if(event.target===this)closeModal('editModal')">
+  <div class="modal-box">
+    <button type="button" class="m-close" onclick="closeModal('editModal')">×</button>
+    <h3>Editar registro</h3>
+    <p>Altere qualquer dado desta linha na planilha:</p>
+    <form onsubmit="saveEdit(event)">
+      <input type="hidden" id="eRow">
+      <input type="hidden" id="eOrigCode">
+
+      <div class="fg">
+        <label for="eCode">Código de acesso</label>
+        <input class="input" id="eCode" type="text" style="text-transform:uppercase" required>
+      </div>
+      <div class="fg">
+        <label for="eName">Nome do cliente</label>
+        <input class="input" id="eName" type="text" required>
+      </div>
+      <div class="fg">
+        <label for="ePlan">Plano</label>
+        <select class="input" id="ePlan">
+          <option value="BASICO">Básico</option>
+          <option value="PREMIUM">Premium</option>
+          <option value="VIP">VIP</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label for="eDate">Data de validade</label>
+        <input class="input" id="eDate" type="date" required>
+      </div>
+      <div class="fg">
+        <label for="eStatus">Permissão de acesso</label>
+        <select class="input" id="eStatus">
+          <option value="ATIVO">Pode acessar (ATIVO)</option>
+          <option value="BLOQUEADO">Não pode acessar (BLOQUEADO)</option>
+          <option value="EXPIRADO">Expirado (EXPIRADO)</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label for="eObs">Observações</label>
+        <input class="input" id="eObs" type="text">
+      </div>
+
+      <div class="m-foot" style="justify-content:space-between">
+        <button type="button" class="b-act b-no" onclick="deleteRow()">Excluir linha</button>
+        <div style="display:flex;gap:8px">
+          <button type="button" class="btn-sec" onclick="closeModal('editModal')">Cancelar</button>
+          <button type="submit" class="btn-grad" id="eSaveBtn">Salvar</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL VINCULAR OUTRA PLANILHA -->
+<div class="modal" id="linkModal" onclick="if(event.target===this)closeModal('linkModal')">
+  <div class="modal-box">
+    <button type="button" class="m-close" onclick="closeModal('linkModal')">×</button>
+    <h3>Vincular Planilha</h3>
+    <p>Cole o link completo ou o ID da planilha Google Sheets que deseja gerenciar:</p>
+    <form onsubmit="linkSheet(event)">
+      <div class="fg">
+        <input class="input" id="sheetUrlInput" type="text" placeholder="https://docs.google.com/spreadsheets/d/..." required>
+      </div>
+      <div class="m-foot">
+        <button type="button" class="btn-sec" onclick="closeModal('linkModal')">Cancelar</button>
+        <button type="submit" class="btn-grad" id="linkBtn">Conectar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY = 'mgr_standalone_token_v1';
+let TOKEN = null;
+let CLIENTS = [];
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+function esc(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function openModal(id) { document.getElementById(id).classList.add('show'); }
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+function pickDays(d) {
+  document.getElementById('cDays').value = d;
+  document.querySelectorAll('.chip').forEach(c => {
+    c.classList.toggle('active', c.textContent === d + 'd' || (d === 365 && c.textContent === '1 ano'));
+  });
+}
+
+function init() {
+  const saved = sessionStorage.getItem(STORAGE_KEY);
+  if (!saved) return;
+  google.script.run
+    .withSuccessHandler(res => {
+      if (res && res.success) {
+        TOKEN = saved;
+        showApp();
+      } else {
+        sessionStorage.removeItem(STORAGE_KEY);
+      }
+    })
+    .adminCheckSession(saved);
+}
+
+function doLogin(e) {
+  e.preventDefault();
+  const pass = document.getElementById('passInput').value.trim();
+  const err = document.getElementById('loginErr');
+  const btn = document.getElementById('loginBtn');
+  err.classList.add('hidden');
+  btn.disabled = true;
+  btn.textContent = 'Entrando...';
+
+  google.script.run
+    .withSuccessHandler(res => {
+      btn.disabled = false;
+      btn.textContent = 'Entrar';
+      if (res && res.success) {
+        TOKEN = res.token;
+        sessionStorage.setItem(STORAGE_KEY, TOKEN);
+        document.getElementById('passInput').value = '';
+        showApp();
+      } else {
+        err.textContent = (res && res.error) || 'Falha ao entrar.';
+        err.classList.remove('hidden');
+      }
+    })
+    .withFailureHandler(ex => {
+      btn.disabled = false;
+      btn.textContent = 'Entrar';
+      err.textContent = ex.message || 'Erro de conexão.';
+      err.classList.remove('hidden');
+    })
+    .adminLogin(pass);
+}
+
+function doLogout() {
+  const t = TOKEN;
+  sessionStorage.removeItem(STORAGE_KEY);
+  TOKEN = null;
+  CLIENTS = [];
+  document.getElementById('appView').classList.add('hidden');
+  document.getElementById('loginView').classList.remove('hidden');
+  if (t) google.script.run.adminLogout(t);
+}
+
+function showApp() {
+  document.getElementById('loginView').classList.add('hidden');
+  document.getElementById('appView').classList.remove('hidden');
+  loadAll();
+}
+
+function loadAll() {
+  if (!TOKEN) return;
+  google.script.run
+    .withSuccessHandler(res => {
+      if (!res || !res.success) {
+        toast((res && res.error) || 'Sessão expirada.');
+        doLogout();
+        return;
+      }
+      document.getElementById('sheetNameLabel').textContent = 'Planilha: ' + res.sheetName;
+      document.getElementById('openSheetBtn').href = res.sheetUrl || '#';
+      document.getElementById('kTotal').textContent = res.stats.total;
+      document.getElementById('kLiberados').textContent = res.stats.liberados;
+      document.getElementById('kExpirados').textContent = res.stats.expirados;
+      document.getElementById('kBloqueados').textContent = res.stats.bloqueados;
+      CLIENTS = res.clientes || [];
+      renderList();
+    })
+    .withFailureHandler(ex => toast('Erro: ' + ex.message))
+    .adminGetData(TOKEN);
+}
+
+function createClient(e) {
+  e.preventDefault();
+  const btn = document.getElementById('createBtn');
+  const payload = {
+    nome: document.getElementById('cName').value.trim(),
+    plano: document.getElementById('cPlan').value,
+    dias: parseInt(document.getElementById('cDays').value, 10) || 30,
+    codigoPersonalizado: document.getElementById('cCode').value.trim(),
+    observacoes: document.getElementById('cObs').value.trim(),
+    liberado: document.getElementById('cAllowed').checked
+  };
+
+  btn.disabled = true;
+  btn.textContent = 'Salvando...';
+
+  google.script.run
+    .withSuccessHandler(res => {
+      btn.disabled = false;
+      btn.textContent = '+ Salvar na planilha';
+      if (!res || !res.success) {
+        toast((res && res.error) || 'Erro ao cadastrar.');
+        return;
+      }
+      document.getElementById('createForm').reset();
+      document.getElementById('cAllowed').checked = true;
+      pickDays(30);
+      loadAll();
+
+      const c = res.cliente;
+      document.getElementById('copyBox').textContent =
+        'Olá, ' + c.nome + '! ✨\n' +
+        'Seu acesso (' + c.planoLabel + ') foi cadastrado:\n' +
+        '🔑 Código: ' + c.codigo + '\n' +
+        '📅 Válido até: ' + c.dataValidadeBR + '\n' +
+        '📌 Status: ' + (c.status === 'ATIVO' ? 'Liberado' : 'Bloqueado');
+      openModal('codeModal');
+    })
+    .withFailureHandler(ex => {
+      btn.disabled = false;
+      btn.textContent = '+ Salvar na planilha';
+      toast('Erro: ' + ex.message);
+    })
+    .adminCreateClient(TOKEN, payload);
+}
+
+function copyText() {
+  const txt = document.getElementById('copyBox').textContent;
+  navigator.clipboard.writeText(txt)
+    .then(() => toast('Copiado!'))
+    .catch(() => toast('Selecione e copie manualmente.'));
+}
+
+function toggleAccess(rowNumber, code, allow) {
+  toast(allow ? 'Liberando acesso...' : 'Bloqueando acesso...');
+  google.script.run
+    .withSuccessHandler(res => {
+      if (!res || !res.success) {
+        toast((res && res.error) || 'Erro ao alterar acesso.');
+        loadAll();
+        return;
+      }
+      toast(allow ? 'Acesso liberado!' : 'Acesso bloqueado!');
+      loadAll();
+    })
+    .withFailureHandler(ex => toast('Erro: ' + ex.message))
+    .adminSetAccess(TOKEN, rowNumber, code, allow);
+}
+
+function renewDays(rowNumber, code, dias) {
+  toast('Renovando +' + dias + ' dias...');
+  google.script.run
+    .withSuccessHandler(res => {
+      if (!res || !res.success) {
+        toast((res && res.error) || 'Erro ao renovar.');
+        loadAll();
+        return;
+      }
+      toast('Renovado até ' + res.novaValidadeBR + '!');
+      loadAll();
+    })
+    .withFailureHandler(ex => toast('Erro: ' + ex.message))
+    .adminRenewClient(TOKEN, rowNumber, code, dias);
+}
+
+function openEdit(rowNumber) {
+  const c = CLIENTS.find(x => x.rowNumber === rowNumber);
+  if (!c) return;
+  document.getElementById('eRow').value = c.rowNumber;
+  document.getElementById('eOrigCode').value = c.codigo;
+  document.getElementById('eCode').value = c.codigo;
+  document.getElementById('eName').value = c.nome;
+  document.getElementById('ePlan').value = c.plano;
+  document.getElementById('eDate').value = c.dataValidade;
+  document.getElementById('eStatus').value = c.status;
+  document.getElementById('eObs').value = c.observacoes;
+  openModal('editModal');
+}
+
+function saveEdit(e) {
+  e.preventDefault();
+  const row = parseInt(document.getElementById('eRow').value, 10);
+  const origCode = document.getElementById('eOrigCode').value;
+  const btn = document.getElementById('eSaveBtn');
+  const payload = {
+    codigo: document.getElementById('eCode').value.trim(),
+    nome: document.getElementById('eName').value.trim(),
+    plano: document.getElementById('ePlan').value,
+    dataValidade: document.getElementById('eDate').value,
+    status: document.getElementById('eStatus').value,
+    observacoes: document.getElementById('eObs').value.trim()
+  };
+
+  btn.disabled = true;
+  btn.textContent = 'Salvando...';
+
+  google.script.run
+    .withSuccessHandler(res => {
+      btn.disabled = false;
+      btn.textContent = 'Salvar';
+      if (!res || !res.success) {
+        toast((res && res.error) || 'Erro ao salvar.');
+        return;
+      }
+      closeModal('editModal');
+      toast('Linha atualizada na planilha!');
+      loadAll();
+    })
+    .withFailureHandler(ex => {
+      btn.disabled = false;
+      btn.textContent = 'Salvar';
+      toast('Erro: ' + ex.message);
+    })
+    .adminUpdateClient(TOKEN, row, origCode, payload);
+}
+
+function deleteRow() {
+  const row = parseInt(document.getElementById('eRow').value, 10);
+  const origCode = document.getElementById('eOrigCode').value;
+  if (!confirm('Tem certeza que deseja excluir permanentemente o código ' + origCode + ' da planilha?')) return;
+
+  google.script.run
+    .withSuccessHandler(res => {
+      if (!res || !res.success) {
+        toast((res && res.error) || 'Erro ao excluir.');
+        return;
+      }
+      closeModal('editModal');
+      toast('Registro excluído da planilha.');
+      loadAll();
+    })
+    .withFailureHandler(ex => toast('Erro: ' + ex.message))
+    .adminDeleteClient(TOKEN, row, origCode);
+}
+
+function linkSheet(e) {
+  e.preventDefault();
+  const val = document.getElementById('sheetUrlInput').value.trim();
+  const btn = document.getElementById('linkBtn');
+  btn.disabled = true;
+  btn.textContent = 'Conectando...';
+
+  google.script.run
+    .withSuccessHandler(res => {
+      btn.disabled = false;
+      btn.textContent = 'Conectar';
+      if (!res || !res.success) {
+        toast((res && res.error) || 'Falha ao vincular.');
+        return;
+      }
+      closeModal('linkModal');
+      toast('Conectado à planilha: ' + res.sheetName);
+      loadAll();
+    })
+    .withFailureHandler(ex => {
+      btn.disabled = false;
+      btn.textContent = 'Conectar';
+      toast('Erro: ' + ex.message);
+    })
+    .adminLinkSheet(TOKEN, val);
+}
+
+function renderList() {
+  const q = document.getElementById('qSearch').value.trim().toLowerCase();
+  const st = document.getElementById('qStatus').value;
+  const pl = document.getElementById('qPlan').value;
+
+  const list = CLIENTS.filter(c => {
+    if (st !== 'TODOS' && c.status !== st) return false;
+    if (pl !== 'TODOS' && c.plano !== pl) return false;
+    if (!q) return true;
+    return (c.nome + ' ' + c.codigo + ' ' + c.observacoes).toLowerCase().includes(q);
+  });
+
+  const box = document.getElementById('clientList');
+  if (!list.length) {
+    box.innerHTML = '<div class="empty">Nenhum registro encontrado.</div>';
+    return;
+  }
+
+  box.innerHTML = '';
+  list.forEach(c => {
+    const statusText = c.status === 'ATIVO'
+      ? 'PODE ACESSAR'
+      : (c.status === 'EXPIRADO' ? 'EXPIRADO' : 'BLOQUEADO');
+
+    const daysLabel = c.diasRestantes !== null
+      ? (c.diasRestantes >= 0 ? ' (' + c.diasRestantes + 'd)' : ' (vencido)')
+      : '';
+
+    const div = document.createElement('div');
+    div.className = 'item';
+    div.innerHTML =
+      '<div class="item-info">' +
+        '<div class="item-head">' +
+          '<span class="item-name">' + esc(c.nome) + '</span>' +
+          '<span class="pill p-' + esc(c.plano) + '">' + esc(c.planoLabel) + '</span>' +
+          '<span class="pill st-' + esc(c.status) + '">' + statusText + '</span>' +
+        '</div>' +
+        '<div class="item-sub">' +
+          '<span class="code-tag">' + esc(c.codigo) + '</span>' +
+          '<span>Validade: <strong style="color:#e6f0ff">' + esc(c.dataValidadeBR) + '</strong>' + esc(daysLabel) + '</span>' +
+        '</div>' +
+        (c.observacoes ? '<div class="item-obs">' + esc(c.observacoes) + '</div>' : '') +
+      '</div>' +
+      '<div class="item-btns">' +
+        '<button type="button" class="b-act b-ok" onclick="renewDays(' + c.rowNumber + ',\'' + esc(c.codigo) + '\',30)">+30d</button>' +
+        (c.podeAcessar
+          ? '<button type="button" class="b-act b-no" onclick="toggleAccess(' + c.rowNumber + ',\'' + esc(c.codigo) + '\',false)">Bloquear</button>'
+          : '<button type="button" class="b-act b-ok" onclick="toggleAccess(' + c.rowNumber + ',\'' + esc(c.codigo) + '\',true)">Liberar</button>') +
+        '<button type="button" class="b-act" onclick="openEdit(' + c.rowNumber + ')">Editar</button>' +
+      '</div>';
+    box.appendChild(div);
+  });
+}
+
+init();
+</script>
+</body>
+</html>
