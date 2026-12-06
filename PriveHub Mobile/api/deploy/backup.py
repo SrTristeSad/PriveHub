@@ -205,7 +205,10 @@ def empty_target():
 
 def restore(schema, source):
     # The new installer/CLI recognize the persistent failure marker.
-    if not (APP / "deploy/backup.py").is_file() or ".restore-incomplete" not in Path("/usr/local/bin/privehub").read_text():
+    if (not (APP / "deploy/backup.py").is_file()
+            or ".restore-incomplete" not in Path("/usr/local/bin/privehub").read_text()
+            or any("ConditionPathExists=!/opt/privehub/.restore-incomplete" not in
+                   (Path("/etc/systemd/system") / unit).read_text() for unit in UNITS)):
         raise RuntimeError("Restaure somente numa instalação nova com suporte ao backup v0.3.")
     with tempfile.TemporaryDirectory(prefix="privehub-restore-", dir=BASE) as tmp:
         root = Path(tmp)

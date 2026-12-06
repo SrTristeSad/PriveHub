@@ -107,6 +107,7 @@ for s in "${services[@]}"; do
  cat > "$unit" <<EOF
 [Unit]
 Description=PriveHub $s
+ConditionPathExists=!/opt/privehub/.restore-incomplete
 After=network.target mariadb.service
 Requires=mariadb.service
 PartOf=privehub.target

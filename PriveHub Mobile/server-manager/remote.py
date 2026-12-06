@@ -1,6 +1,7 @@
 """SSH transport. No arbitrary commands are exposed to the graphical interface."""
 import base64
 import hashlib
+import os
 import re
 import shlex
 import time
@@ -65,6 +66,7 @@ def admin_command(email):
         "/usr/sbin/runuser -u privehub -- /usr/bin/env -i "
         "HOME=/var/lib/privehub PATH=/opt/privehub/node/bin:/usr/bin:/bin "
         "/bin/bash -c " + shlex.quote(
+            'test ! -e /opt/privehub/.restore-incomplete && '
             'cd /opt/privehub/api/services/identity && '
             'exec /opt/privehub/node/bin/node --env-file=.env create-admin.mjs "$1" Administrador'
         ) + " bash " + shlex.quote(email)
@@ -198,7 +200,7 @@ class Remote:
             created = False
             try:
                 # stderr is progress; stdout is the binary archive, never shown as text.
-                with destination.open("xb") as out:
+                with open(destination, "xb", opener=lambda path, flags: os.open(path, flags, 0o600)) as out:
                     created = True
                     command = "/usr/bin/python3 " + shlex.quote(stage + "/backup.py") + " backup"
                     channel.exec_command(root_command(self.user, command))
