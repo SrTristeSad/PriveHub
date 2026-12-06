@@ -1,4 +1,4 @@
-# PriveHub Studio — v0.3 (Network v0.14)
+# PriveHub Studio — v0.4 (Network v0.16)
 
 Aplicativo único para criadores de vários canais. React Native 0.81, React 19.1, TypeScript e Expo SDK 54 (base selecionada explicitamente; não é a versão mais recente do Expo). Android e iOS como alvos, sem binários gerados. Não há banco local, serviço pago de build obrigatório nem Docker. A API existente é a fonte de verdade.
 
@@ -72,3 +72,7 @@ Execute `npm run test:messages` com Node 22.6+ para testar regras puras do chat;
 ## Chat ao vivo (Network v0.15)
 
 Comentários de texto nas lives conectadas, com consulta HTTP a cada cinco segundos. O criador pode pausar/reabrir comentários, remover e silenciar/reativar participantes. O Admin pode resolver denúncias com ou sem remoção. Requer migração da Realtime API e atualização dos aplicativos. Consulte o manual principal para contratos, segurança, retenção e testes. Não há chat público em chamadas privadas. Ainda não homologado em dispositivos ou MySQL.
+
+## Live em tela cheia (Network v0.16)
+
+Vídeo ocupa a área segura da tela; comentários flutuam sobre o vídeo, no máximo quatro, por oito segundos e desaparecem gradualmente nos últimos dois segundos. Deslize a área inferior dos comentários para cima para abrir o histórico, inclusive quando não há comentário visível. Não existe botão dedicado de histórico na tela normal. Deslize o cabeçalho do histórico para baixo ou toque em Fechar para retornar. Páginas de até 50 comentários; toque num comentário no histórico (ou pressione por mais tempo um comentário flutuante) para denunciar ou moderar. Comentários removidos não aparecem em nenhuma página pública. Criador pode pausar comentários e consultar/reativar silenciados no histórico. Botão Seguir só aparece ao espectador que ainda não segue, em live aberta (minimumLevel=0); não altera o comportamento de seguir pelo perfil de canal. Contador indica participantes conectados observados pelo SDK, incluindo criador, não audiência única. Chamadas privadas mantêm interface própria. Presentes, reações, compartilhamento e WebSocket não fazem parte desta entrega. Consulta HTTP continua a cada 5 s, sem garantia de entrega instantânea. Execute npm run test:live para regras puras em Node 22.6+. Requer Channels e Realtime v0.16; sem nova migração se já estiver na v0.15. Testar em Android/iOS: camadas de vídeo nativo, gestos, teclado, acessibilidade, fades, exclusividade, remoção de comentários e perda de conexão. Não homologado nativamente.

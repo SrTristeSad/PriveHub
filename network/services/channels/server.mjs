@@ -117,7 +117,8 @@ server(async(req,res,url)=>{
     const c=await one(db,'SELECT * FROM channels WHERE id=?',[id]);
     if(!c||!admin(a)&&!owns(a,view(c))&&!await visible(a,c))fail(404,'not_found','Canal não encontrado.');
     const plans=admin(a)||owns(a,view(c))?(await rows(db,'SELECT * FROM plans WHERE channel_id=? ORDER BY level_rank',[id])).map(planView):await publicPlans(id);
-    return json(res,200,{channel:view(c),plans});
+    const following=adult(a)&&Boolean(await one(db,'SELECT account_id FROM follows WHERE account_id=? AND channel_id=?',[a.id,id]));
+    return json(res,200,{channel:view(c),plans,following});
   }
   if(method==='PATCH'&&!action){
     requireCreator(a);const fields=channelFields(await body(req));

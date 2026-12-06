@@ -1,4 +1,4 @@
-# PriveHub Network — API v0.15
+# PriveHub Network — API v0.16
 
 Primeira etapa da edição multicanal. Independente de php/ e gscript/. Backend Node.js 22+ (JavaScript ESM), MySQL 8 / MariaDB 10.6, sem Docker obrigatório. PriveHub Studio e PriveHub iniciam a camada móvel React Native para criadores e usuários.
 
@@ -101,7 +101,7 @@ O chat está na Realtime API, sem novo serviço, banco ou dependência. Execute 
 
 | Método | Rota | Função |
 |---|---|---|
-| GET | /v1/realtime/rooms/:id/chat | últimos 50 comentários e permissões próprias |
+| GET | /v1/realtime/rooms/:id/chat?before=CURSOR | até 50 comentários não removidos, permissões próprias, serverTime UTC e hasMore; sem cursor retorna os recentes |
 | POST | /v1/realtime/rooms/:id/chat | body (até 500 caracteres), requestId UUID |
 | PATCH | /v1/realtime/rooms/:id/chat/settings | criador da live, enabled boolean |
 | POST | /v1/realtime/rooms/:id/chat/moderation | criador, messageId e action REMOVE/MUTE/UNMUTE |
@@ -109,13 +109,21 @@ O chat está na Realtime API, sem novo serviço, banco ou dependência. Execute 
 | GET | /v1/realtime/admin/chat-reports | admin, paginação offset |
 | POST | /v1/realtime/admin/chat-reports/:id/resolve | admin, reason, remove boolean |
 
-Acesso: exige adulto verificado, sala LIVE ativa, canal ativo/verificado, nível de assinatura exigido e emissão prévia de token da sala (room_access). Emissão de token não comprova conexão WebRTC ativa; a interface normal só mostra chat quando conectada. Autorizações externas são consultadas antes da transação e não são atômicas entre serviços. Chamadas AUDIO/VIDEO não têm chat público. LiveKit continua com canPublishData=false; o chat usa API HTTP. O criador pode comentar mesmo quando pausa comentários de espectadores. Mute dura somente naquela sala, não impede assistir e não afeta mensagens privadas ou chamadas. Limite de 100 silenciamentos simultâneos, lista de silenciados disponível ao criador. Remoção substitui texto por aviso; não apaga a evidência do banco. A moderação, envio e encerramento usam a trava SQL da sala. Limites iniciais por conta: 15 comentários por minuto e 5 denúncias por minuto. Limites de operações confirmadas, não defesa integral de rede.
+Acesso: exige adulto verificado, sala LIVE ativa, canal ativo/verificado, nível de assinatura exigido e emissão prévia de token da sala (room_access). Emissão de token não comprova conexão WebRTC ativa; a interface normal só mostra chat quando conectada. Autorizações externas são consultadas antes da transação e não são atômicas entre serviços. Chamadas AUDIO/VIDEO não têm chat público. LiveKit continua com canPublishData=false; o chat usa API HTTP. O criador pode comentar mesmo quando pausa comentários de espectadores. Mute dura somente naquela sala, não impede assistir e não afeta mensagens privadas ou chamadas. Limite de 100 silenciamentos simultâneos, lista de silenciados disponível ao criador. Desde v0.16, remoção oculta o comentário das páginas públicas; não apaga a evidência do banco. A moderação, envio e encerramento usam a trava SQL da sala. Limites iniciais por conta: 15 comentários por minuto e 5 denúncias por minuto. Limites de operações confirmadas, não defesa integral de rede.
 
 As respostas públicas não incluem UUID da conta nem e-mail: mostram Criador ou pseudônimo derivado do UUID da sala e conta; não é garantia de anonimato. O servidor guarda identificador do autor. Apenas mensagens de outros participantes podem ser denunciadas. Uma denúncia por categoria/autor/mensagem. Denúncia por ID conhecido continua possível após encerramento, para participante previamente admitido e adulto verificado. Admin pode consultar comentários denunciados e resolver com ou sem remoção; não possui rota para ler todo o histórico de lives. Resolução não suspende conta nem encerra live automaticamente. O chat não tem E2EE, anexos, links clicáveis, notificação por comentário ou histórico para espectadores após o fim da live. Dados são persistentes no SQL, inclusive mensagens removidas; falta política de retenção, limpeza, auditoria de acesso e proteção operacional para produção.
 
-Nos apps, consulta a cada 5 s enquanto conectado à live e em primeiro plano; até 50 registros recentes (incluindo removidos). Mensagens antigas podem sair da janela sem serem exibidas em lives movimentadas. Sem WebSocket, digitação, entrega garantida, contador de espectadores ou reação animada. Tentativa de envio com o mesmo texto na mesma tela reutiliza requestId após falha. Mudança de tela perde intenção e rascunho. Falha de consulta oculta comentários; desconexão desmonta chat. A API é autoritativa e não envia mensagens diretamente pelo transporte LiveKit.
+Nos apps, consulta a cada 5 s enquanto conectado à live e em primeiro plano; até 50 registros recentes não removidos. Mensagens antigas podem sair da janela flutuante sem serem exibidas em lives movimentadas; o histórico é paginado. Sem WebSocket, digitação, entrega garantida ou reação animada. Tentativa de envio com o mesmo texto na mesma tela reutiliza requestId após falha. Mudança de tela perde intenção e rascunho. Falha de consulta oculta comentários; desconexão desmonta chat. A API é autoritativa e não envia mensagens diretamente pelo transporte LiveKit.
 
 Homologação: crie live fictícia, abra com duas contas adultas verificadas, teste assinatura, token, tentativa de acesso a chamada privada, pausa, mute/unmute, remoção, retry, limite de envio, denúncias após fim, resolução no Admin, revogação, encerramento e perda de conexão. Teste migração em MySQL/MariaDB e concorrência de envio/encerramento. Nenhum teste nativo ou SQL integrado foi realizado nesta entrega.
+
+## Experiência de live em tela cheia (v0.16)
+
+A experiência aprovada utiliza vídeo em toda a área segura, cabeçalho flutuante, contagem local de participantes conectados (inclui criador), comentários sobrepostos (quatro por vez, oito segundos, fade nos últimos dois) e campo de comentário inferior. O histórico abre por gesto de deslizar para cima na área de comentários, sem botão dedicado, com ação de acessibilidade quando a área estiver vazia. O histórico é paginado; deslizar o cabeçalho para baixo ou tocar Fechar retorna à sobreposição. Long press no comentário flutuante abre opções, toque no histórico seleciona comentário. Os controles de moderação permanecem disponíveis ao criador. Ao perder conexão, chat desmonta; falha de consulta limpa os dados exibidos. Não há cache persistente.
+
+A API GET chat aceita before como string decimal positiva de até 20 dígitos (BIGINT UNSIGNED); comparação SQL por CAST, sem perda de precisão. Retorna serverTime UTC, hasMore e no máximo 50 comentários não removidos, ordenados por seq crescente. Cada página reconsulta autorização e remoções; o app reconsulta a página aberta a cada 5 segundos. Moderadores mantêm evidência denunciada no Admin. O endpoint GET /v1/channels/:id acrescenta following, boolean da relação própria. A interface permite Seguir somente ao espectador de live aberta que ainda não segue; o perfil de canal não muda. Não há alteração de chamada privada. Presentes, reações, compartilhamento e WebSocket ainda não implementados; não exibimos botões sem função.
+
+Atualização v0.15 -> v0.16: reinicie Channels e Realtime e recompile os aplicativos (0.4.0). Sem novas tabelas ou variáveis. Se vier de v0.14 ou anterior, execute antes a migração de v0.15. O overlay usa VideoTrack com objectFit cover e zOrder 0; valide sobreposição nativa, recorte, teclado e gestos nos dispositivos. Não houve compilação ou teste integrado com SQL/LiveKit. Testes puros de interface: npm run test:live dentro de cada app.
 
 ## Instalação local, sem Docker
 

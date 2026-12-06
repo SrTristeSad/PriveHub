@@ -2,7 +2,7 @@ import {randomUUID} from 'node:crypto';
 import {json,body,fail,uuid,text} from '../../shared/http.mjs';
 import {rows,one,transaction} from '../../shared/db.mjs';
 import {adult,admin} from '../../shared/policy.mjs';
-import {chatAccess,chatHost,canWrite,chatText,label,messageView} from './chat-policy.mjs';
+import {chatAccess,chatHost,canWrite,chatText,label,messageView,historyCursor} from './chat-policy.mjs';
 const fields='*,CAST(seq AS CHAR) AS seq_text';
 const missing=()=>fail(404,'not_found','Chat indisponível.');
 const categories=['AGE','CONSENT','ABUSE','PRIVACY','SPAM','OTHER'];
@@ -55,15 +55,17 @@ export function chatHandler({db,clock,lockRoom,getChannel,right}){
    });json(res,202,{accepted:true});return true;
   }
   const d=['POST','PATCH'].includes(method)?await body(req):null;
+  const before=method==='GET'&&!action&&url.searchParams.has('before')?historyCursor(url.searchParams.get('before')):null;
   const c=await getChannel(initial.channel_id),access=a.id===initial.host_id?null:await right(a,c,Number(initial.minimum_level));
   const result=await transaction(db,async tx=>{
    const r=await lockRoom(tx,id);
-   if(!chatAccess(a,c,r,await clock(tx),access,await admitted(tx,id,a)))missing();
+   const now=await clock(tx);
+   if(!chatAccess(a,c,r,now,access,await admitted(tx,id,a)))missing();
    const host=chatHost(a,c,r),enabled=await settings(tx,id),silenced=await muted(tx,id,a);
    if(method==='GET'&&!action){
-    const list=await rows(tx,'SELECT '+fields+' FROM live_chat_messages WHERE room_id=? ORDER BY seq DESC LIMIT 50',[id]);
+    const list=await rows(tx,'SELECT '+fields+' FROM live_chat_messages WHERE room_id=? AND removed_at IS NULL'+(before?' AND seq<CAST(? AS UNSIGNED)':'')+' ORDER BY seq DESC LIMIT 51',before?[id,before]:[id]);
     const mutes=host?await rows(tx,'SELECT account_id,message_id FROM live_chat_mutes WHERE room_id=? ORDER BY account_id LIMIT 100',[id]):[];
-    return {enabled,muted:silenced,canSend:canWrite(true,host,enabled,silenced),host,items:list.reverse().map(m=>messageView(m,r,a)),mutes:mutes.map(m=>({messageId:m.message_id,sender:label(r,m.account_id)}))};
+    return {enabled,muted:silenced,canSend:canWrite(true,host,enabled,silenced),host,serverTime:now,hasMore:list.length>50,items:list.slice(0,50).reverse().map(m=>messageView(m,r,a)),mutes:mutes.map(m=>({messageId:m.message_id,sender:label(r,m.account_id)}))};
    }
    if(method==='POST'&&!action){
     const rid=uuid(d.requestId),value=chatText(d.body);

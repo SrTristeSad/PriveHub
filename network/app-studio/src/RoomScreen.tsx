@@ -1,4 +1,4 @@
-import {LiveChat} from './LiveChat';
+import {LiveStage} from './LiveStage';
 import React,{useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {AppState,View,Text,BackHandler} from 'react-native';
 import {AudioSession,LiveKitRoom,VideoTrack,useTracks,isTrackReference} from '@livekit/react-native';
@@ -7,7 +7,7 @@ import type {Api} from './api';
 import {uuid,gatewayUrl} from './api';
 import {Button,Card,Choice,Feedback,Field,H,Screen,T,useAction,styles} from './ui';
 
-export type MediaRoom={id:string;kind:'LIVE'|'AUDIO'|'VIDEO';status:string;title:string;hostId?:string;guestId?:string|null;channelId:string};
+export type MediaRoom={id:string;kind:'LIVE'|'AUDIO'|'VIDEO';status:string;title:string;hostId?:string;guestId?:string|null;channelId:string;minimumLevel?:number};
 export type RoomMode='WATCH'|'HOST'|'CALL';
 type Ticket={url:string;token:string;roomId:string;expiresIn:number};
 export function roomPath(id:string){return '/v1/realtime/rooms/'+uuid(id);}
@@ -34,7 +34,7 @@ function Controls({room,kind,mode,api,roomId}:{room:Room;kind:MediaRoom['kind'];
   room.on(RoomEvent.ConnectionStateChanged,sync);room.on(RoomEvent.LocalTrackPublished,sync);room.on(RoomEvent.LocalTrackUnpublished,sync);room.on(RoomEvent.TrackMuted,sync);room.on(RoomEvent.TrackUnmuted,sync);sync();
   return()=>{room.off(RoomEvent.ConnectionStateChanged,sync);room.off(RoomEvent.LocalTrackPublished,sync);room.off(RoomEvent.LocalTrackUnpublished,sync);room.off(RoomEvent.TrackMuted,sync);room.off(RoomEvent.TrackUnmuted,sync);};
  },[room]);
- return <Card><T>{connected?'Conectado':'Conectando / reconectando'}</T><Tracks kind={kind}/>{mode!=='WATCH'&&<><Button secondary label={mic?'Desligar microfone':'Ligar microfone'} disabled={!connected||a.busy} onPress={()=>void a.run(async()=>{await room.localParticipant.setMicrophoneEnabled(!mic);M(room.localParticipant.isMicrophoneEnabled);})}/>{kind!=='AUDIO'&&<Button secondary label={cam?'Desligar câmera':'Ligar câmera'} disabled={!connected||a.busy} onPress={()=>void a.run(async()=>{await room.localParticipant.setCameraEnabled(!cam);V(room.localParticipant.isCameraEnabled);})}/>}<Feedback {...a}/></>}{kind==='LIVE'&&connected&&<LiveChat api={api} roomId={roomId}/>}</Card>;
+ return <Card><T>{connected?'Conectado':'Conectando / reconectando'}</T><Tracks kind={kind}/>{mode!=='WATCH'&&<><Button secondary label={mic?'Desligar microfone':'Ligar microfone'} disabled={!connected||a.busy} onPress={()=>void a.run(async()=>{await room.localParticipant.setMicrophoneEnabled(!mic);M(room.localParticipant.isMicrophoneEnabled);})}/>{kind!=='AUDIO'&&<Button secondary label={cam?'Desligar câmera':'Ligar câmera'} disabled={!connected||a.busy} onPress={()=>void a.run(async()=>{await room.localParticipant.setCameraEnabled(!cam);V(room.localParticipant.isCameraEnabled);})}/>}<Feedback {...a}/></>}</Card>;
 }
 export function RoomScreen({api,info,mode,onClose}:{api:Api;info:MediaRoom;mode:RoomMode;onClose:()=>void}){
  const [ticket,Tk]=useState<Ticket|null>(null),[error,E]=useState(''),[report,R]=useState(false),[category,C]=useState('CONSENT'),[detail,D]=useState(''),[sent,S]=useState(false);
@@ -68,5 +68,6 @@ export function RoomScreen({api,info,mode,onClose}:{api:Api;info:MediaRoom;mode:
  const disconnected=useCallback(()=>{if(alive.current&&!closing.current)E('Conexão encerrada. Saia da sala para retornar.');},[]);
  const failed=useCallback(()=>{if(alive.current){void room.disconnect().catch(()=>{});E('Falha de conexão ou dispositivo de mídia.');}},[room]);
  function leave(){close();}
+ if(info.kind==='LIVE')return <View style={{flex:1,backgroundColor:'#08090d'}}>{ticket&&!error?<LiveKitRoom room={room} serverUrl={ticket.url} token={ticket.token} connect audio={false} video={false} screen={false} onDisconnected={disconnected} onError={failed} onMediaDeviceFailure={failed}><LiveStage room={room} api={api} info={info} mode={mode} onClose={leave}/></LiveKitRoom>:<Screen><H>{info.title}</H><Button secondary label={participant?'Encerrar sessão':'Sair da live'} onPress={leave}/><Feedback busy={!error} error={error}/></Screen>}</View>;
  return <Screen><H>{info.title}</H><T muted>{mode==='WATCH'?'Espectador':mode==='HOST'?'Transmissão de teste':'Chamada privada de teste'} · sem gravação pela plataforma</T><Button label={participant?'Encerrar sessão':'Sair da live'} onPress={leave}/>{!ticket&&!error&&<Feedback busy error=""/>}{!!error&&<Text accessibilityRole="alert" style={styles.error}>{error}</Text>}{ticket&&!error&&<LiveKitRoom room={room} serverUrl={ticket.url} token={ticket.token} connect audio={false} video={false} screen={false} onDisconnected={disconnected} onError={failed} onMediaDeviceFailure={failed}><Controls room={room} kind={info.kind} mode={mode} api={api} roomId={rid}/></LiveKitRoom>}<Card><Button secondary label="Denunciar sala" onPress={()=>R(!report)}/>{report&&<><Choice label="Categoria" value={category} options={[{value:'AGE',label:'Idade'},{value:'CONSENT',label:'Consentimento'},{value:'ABUSE',label:'Abuso'},{value:'PRIVACY',label:'Privacidade'},{value:'OTHER',label:'Outro'}]} onChange={C}/><Field label="Descrição opcional" value={detail} onChangeText={D} maxLength={1000}/><Button secondary label="Enviar denúncia" disabled={a.busy||sent} onPress={()=>void a.run(async()=>{await api(path+'/report','POST',{category,detail});S(true);D('');})}/>{sent&&<T>Denúncia registrada.</T>}<Feedback {...a}/></>}</Card></Screen>;
 }

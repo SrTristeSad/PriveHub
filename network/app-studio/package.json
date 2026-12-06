@@ -1,6 +1,6 @@
 {
   "name": "privehub-studio",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "main": "expo/AppEntry.js",
   "scripts": {
@@ -8,7 +8,8 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "typecheck": "tsc --noEmit",
-    "test:messages": "node --experimental-strip-types --test tests/message-model.test.mjs"
+    "test:messages": "node --experimental-strip-types --test tests/message-model.test.mjs",
+    "test:live": "node --experimental-strip-types --test tests/live-model.test.mjs"
   },
   "dependencies": {
     "expo": "~54.0.0",
