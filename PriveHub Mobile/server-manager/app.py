@@ -112,8 +112,13 @@ class Manager(tk.Tk):
             btn = ttk.Button(controls, text=label, command=fn, style="Action.TButton")
             btn.grid(row=4, column=i, sticky="ew", padx=3, pady=3)
             self.buttons.append(btn)
+        for i, (label, fn) in enumerate([("Atualizar API", self.update_api),
+                ("Voltar versão", self.rollback_api)]):
+            btn = ttk.Button(controls, text=label, command=fn, style="Action.TButton")
+            btn.grid(row=5, column=i, sticky="ew", padx=3, pady=3)
+            self.buttons.append(btn)
         ttk.Label(controls, text="HTTPS e sinalização LiveKit restritos a IP · ambiente TEST.").grid(
-            row=5, column=0, columnspan=4, sticky="w", pady=(5, 0))
+            row=6, column=0, columnspan=4, sticky="w", pady=(5, 0))
 
         metrics = ttk.LabelFrame(self, text="3. Recursos da VPS", padding=10)
         metrics.grid(row=3, column=0, padx=20, pady=(0, 10), sticky="ew")
@@ -306,6 +311,14 @@ class Manager(tk.Tk):
         if action == "disable" and not messagebox.askyesno("Desativar LiveKit", "Lives e chamadas ficarão indisponíveis. Continuar?"):
             return
         self.submit("LiveKit: " + action, lambda emit: self.remote.livekit(PAYLOAD, action, emit))
+
+    def update_api(self):
+        if messagebox.askyesno("Atualizar API", "Use primeiro Criar backup. A versão incluída neste aplicativo será testada antes de substituir o código. Encerre lives e chamadas. A atualização exige esquemas SQL e configurações compatíveis, e causa uma breve parada. Continuar?"):
+            self.submit("Atualizando API", lambda emit: self.remote.update(PAYLOAD, emit))
+
+    def rollback_api(self):
+        if messagebox.askyesno("Voltar versão", "Restaurar código e dependências anteriores, ou recuperar atualização interrompida? Os bancos e mídias NÃO voltarão no tempo. Encerre lives e chamadas. Continuar?"):
+            self.submit("Recuperando versão anterior", lambda emit: self.remote.rollback(PAYLOAD, emit))
 
     def backup(self):
         if not messagebox.askyesno("Criar backup", "As APIs serão pausadas durante a cópia. Encerre lives e chamadas. O arquivo NÃO é criptografado e contém dados privados. Deseja continuar?"):

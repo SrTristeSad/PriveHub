@@ -507,3 +507,7 @@ A v0.4 configura Nginx e Let's Encrypt para o Gateway com acesso restrito a um I
 ### LiveKit de teste pelo Server Manager
 
 A v0.5 instala LiveKit em VPS dedicada, com WSS separado e acesso de teste restrito. Veja [manual do Server Manager](../server-manager/README.md). DNS e firewall precisam ser preparados pelo operador. TURN e homologação em dispositivos permanecem pendentes.
+
+### Atualização de código pelo Server Manager
+
+A v0.6 testa a API empacotada antes de atualizar e mantém uma versão de código anterior para rollback. Recusa alterações em schema, migrações ou templates de configuração. Não reverte bancos ou mídias. Consulte [manual do Server Manager](../server-manager/README.md).

@@ -171,7 +171,7 @@ class Remote:
     @contextmanager
     def maintenance_stage(self, payload, emit, helper_name="backup.py"):
         # Ship the reviewed helper even to a v0.22 origin; no API code update required.
-        if helper_name not in ("backup.py", "https.py", "livekit_setup.py"):
+        if helper_name not in ("backup.py", "https.py", "livekit_setup.py", "update.py"):
             raise ValueError("Helper inválido.")
         with tarfile.open(payload, "r:gz") as archive:
             member = archive.getmember("deploy/" + helper_name)
@@ -222,6 +222,19 @@ class Remote:
             if action == "enable":
                 cmd += " " + shlex.quote(domain) + " " + shlex.quote(server_ip)
             self.run(cmd, emit, elevated=True, timeout=1800 if action == "enable" else 120)
+
+    def update(self, payload, emit):
+        with self.maintenance_stage(payload, emit, "update.py") as stage:
+            emit("Enviando a versão incluída neste aplicativo...\n")
+            with self.client.open_sftp() as sftp:
+                sftp.put(str(payload), stage + "/api.tar.gz", confirm=True)
+            cmd = "/usr/bin/python3 " + shlex.quote(stage + "/update.py") + " update " + shlex.quote(stage + "/api.tar.gz")
+            self.run(cmd, emit, elevated=True, timeout=3600)
+
+    def rollback(self, payload, emit):
+        with self.maintenance_stage(payload, emit, "update.py") as stage:
+            self.run("/usr/bin/python3 " + shlex.quote(stage + "/update.py") + " rollback",
+                     emit, elevated=True, timeout=1200)
 
     def backup(self, payload, destination, emit):
         destination = Path(destination)
