@@ -11,5 +11,4 @@ return [
     'require_https' => true,
     // Dacast User Signed Security secret, optional. Never enter it in the panel.
     'dacast_signing_key' => '',
-    'max_upload_bytes' => 100 * 1024 * 1024,
 ];

@@ -4,8 +4,12 @@
 
 Duas implementações independentes da plataforma. Escolha a que se adapta à sua hospedagem.
 
-- **[PHP](php/)**: PHP 8.2+, MySQL/MariaDB, armazenamento privado no servidor, player HTTP Range e chat SQL. Não depende de Google Drive, JSON como banco ou Ably. Veja o [guia PHP](php/Instalacao.html).
+- **[PHP](php/)**: PHP 8.2+, MySQL/MariaDB, armazenamento privado no servidor, player HTTP Range, álbuns por plano, envio em lote sem limite fixo da aplicação e chat SQL. Não depende de Google Drive, JSON como banco ou Ably. Veja o [guia PHP](php/Instalacao.html).
 - **[Google Apps Script](gscript/)**: dois Web Apps independentes, Google Drive e banco JSON privado. Sem VPS, Docker ou Google Sheets.
+
+## PHP — álbuns e upload
+
+O painel Álbuns e mídias permite criar álbuns de fotos ou vídeos, filtrar por plano, tipo e situação, arrastar e enviar vários arquivos com progresso, visualizar miniaturas e mover arquivos entre rascunhos do mesmo tipo. Não há teto de tamanho ou quantidade no aplicativo; os limites de PHP, proxy, armazenamento e hospedagem continuam valendo. Um arquivo por requisição; não há upload fragmentado. O schema SQL existente é preservado. Consulte o [manual](php/Instalacao.html).
 
 ## Google Apps Script
 

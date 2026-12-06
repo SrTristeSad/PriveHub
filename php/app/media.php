@@ -1,19 +1,18 @@
 <?php
 declare(strict_types=1);
 function upload_media(array $file,string $purpose,?array $post=null): array {
-    global $cfg;
-    if(($file['error']??UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_OK||!is_uploaded_file($file['tmp_name']??''))throw new DomainException('Envio incompleto. Confira os limites de upload do PHP.');
+    $error=$file['error']??UPLOAD_ERR_NO_FILE;
+    if($error===UPLOAD_ERR_INI_SIZE||$error===UPLOAD_ERR_FORM_SIZE)throw new DomainException('A hospedagem recusou o tamanho do arquivo. Confira upload_max_filesize e post_max_size.');
+    if($error===UPLOAD_ERR_NO_TMP_DIR||$error===UPLOAD_ERR_CANT_WRITE)throw new DomainException('Armazenamento temporário indisponível. Confira espaço e permissões.');
+    if($error!==UPLOAD_ERR_OK||!is_uploaded_file($file['tmp_name']??''))throw new DomainException('Envio incompleto ou nenhum arquivo selecionado.');
     $temp=$file['tmp_name'];$size=filesize($temp);
-    $max=(int)($cfg['max_upload_bytes']??104857600);
-    if($purpose==='AVATAR')$max=min($max,524288);
-    if($purpose==='BANNER')$max=min($max,1572864);
-    if(!$size||$size>$max)throw new DomainException('Arquivo acima do limite.');
+    if($size===false||$size<=0)throw new DomainException('Arquivo vazio ou ilegível.');
     $mime=(new finfo(FILEINFO_MIME_TYPE))->file($temp);
     $images=['image/jpeg','image/png','image/webp'];
     $videos=['video/mp4','video/webm','video/ogg'];
     $isPhoto=$purpose!=='POST'||$post['kind']==='PHOTO';
     if(!in_array($mime,$isPhoto?$images:$videos,true))throw new DomainException('Formato de mídia não aceito.');
-    if($isPhoto){$info=@getimagesize($temp);if(!$info||($info['mime']??'')!==$mime||$info[0]>12000||$info[1]>12000||$info[0]*$info[1]>40000000)throw new DomainException('Imagem inválida ou dimensões excessivas.');}
+    if($isPhoto){$info=@getimagesize($temp);if(!$info||($info['mime']??'')!==$mime)throw new DomainException('Imagem inválida.');}
     $name=text_value(basename(str_replace('\\','/',(string)($file['name']??'midia'))),255,true);
     $key=bin2hex(random_bytes(32));$target=file_path($key);
     if(!move_uploaded_file($temp,$target))throw new DomainException('Não foi possível armazenar o arquivo.');

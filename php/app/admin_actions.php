@@ -56,7 +56,7 @@ function admin_action(array $admin): string {
             });return 'members';
         case 'post_create':
             query("INSERT INTO posts(title,caption,kind,plan) VALUES (?,?,?,?)",[text_value($_POST['title']??'',120,true),text_value($_POST['caption']??'',2000),choice($_POST['kind']??'',['PHOTO','VIDEO']),integer($_POST['plan']??0,1,3)]);
-            return 'posts&id='.db()->lastInsertId();
+            return 'posts&id='.db()->lastInsertId().'#album-editor';
         case 'post_update':
             $id=post_form_id();$rev=post_revision();
             atomic(function()use($id,$rev){
@@ -64,22 +64,32 @@ function admin_action(array $admin): string {
                 if($status==='PUBLISHED'&&!one("SELECT id FROM media WHERE post_id=? AND purpose='POST' LIMIT 1",[$id]))throw new DomainException('Envie pelo menos uma mídia.');
                 $published=$status==='PUBLISHED'&&$p['status']!=='PUBLISHED'?utc_now():$p['published_at'];
                 query('UPDATE posts SET title=?,caption=?,plan=?,status=?,published_at=?,revision=revision+1 WHERE id=?',[text_value($_POST['title']??'',120,true),text_value($_POST['caption']??'',2000),integer($_POST['plan']??0,1,3),$status,$published,$id]);
-            });return 'posts&id='.$id;
+            });return 'posts&id='.$id.'#album-editor';
         case 'post_upload':
-            $id=post_form_id();$rev=post_revision();$saved=null;
-            try{atomic(function()use($id,$rev,&$saved){
-                $p=lock_post($id,$rev);if($p['status']!=='DRAFT')throw new DomainException('Volte ao rascunho antes de enviar.');
-                if((int)one('SELECT COUNT(*) n FROM media WHERE post_id=?',[$id])['n']>=50)throw new DomainException('Limite de 50 arquivos.');
-                $saved=upload_media($_FILES['file']??[],'POST',$p);query('UPDATE posts SET revision=revision+1 WHERE id=?',[$id]);
-            });}catch(Throwable $e){if($saved)@unlink($saved['path']);throw $e;}
-            return 'posts&id='.$id;
+            $id=post_form_id();upload_album_file($id,post_revision(),$_FILES['file']??[]);
+            return 'posts&id='.$id.'#album-editor';
+        case 'post_move_media':
+            $id=post_form_id();$rev=post_revision();$mid=integer($_POST['media_id']??0);
+            $target=integer($_POST['target_id']??0);
+            if($id===$target)throw new DomainException('Escolha outro álbum.');
+            atomic(function()use($id,$rev,$mid,$target){
+                $ids=[$id,$target];sort($ids,SORT_NUMERIC);$albums=[];
+                foreach($ids as $key){$album=one('SELECT * FROM posts WHERE id=? FOR UPDATE',[$key]);if(!$album)throw new DomainException('Álbum indisponível.');$albums[$key]=$album;}
+                $source=$albums[$id];$dest=$albums[$target];
+                if((int)$source['revision']!==$rev)throw new DomainException('Álbum alterado. Recarregue.');
+                if($source['status']!=='DRAFT'||$dest['status']!=='DRAFT'||$source['kind']!==$dest['kind'])throw new DomainException('Use dois álbuns em rascunho do mesmo tipo.');
+                $media=one("SELECT id FROM media WHERE id=? AND post_id=? AND purpose='POST'",[$mid,$id]);
+                if(!$media)throw new DomainException('Arquivo não pertence ao álbum.');
+                query('UPDATE media SET post_id=? WHERE id=?',[$target,$mid]);
+                query('UPDATE posts SET revision=revision+1 WHERE id IN (?,?)',[$id,$target]);
+            });return 'posts&id='.$id.'#album-editor';
         case 'post_remove_media':
             $id=post_form_id();$rev=post_revision();$mid=integer($_POST['media_id']??0);
             $key=atomic(function()use($id,$rev,$mid){
                 $p=lock_post($id,$rev);if($p['status']!=='DRAFT')throw new DomainException('Volte ao rascunho.');
                 $m=one("SELECT * FROM media WHERE id=? AND post_id=? AND purpose='POST'",[$mid,$id]);if(!$m)throw new DomainException('Mídia não encontrada.');
                 query('DELETE FROM media WHERE id=?',[$mid]);query('UPDATE posts SET revision=revision+1 WHERE id=?',[$id]);return $m['storage_key'];
-            });@unlink(file_path($key));return 'posts&id='.$id;
+            });@unlink(file_path($key));return 'posts&id='.$id.'#album-editor';
         case 'site_save':
             $keys=['brand'=>80,'subtitle'=>100,'profile'=>100,'handle'=>80,'bio'=>1000,'login_message'=>500,'footer'=>200,'support_hours'=>160,'recovery'=>500];
             $values=[];foreach($keys as $key=>$max)$values[$key]=text_value($_POST[$key]??'',$max,in_array($key,['brand','profile'],true));
@@ -141,4 +151,19 @@ function save_live(): string {
         if($prev)query('UPDATE live_events SET title=?,description=?,plan=?,provider=?,embed_url=?,content_id=?,protected_playback=?,slow_mode=?,status=?,starts_at=?,ends_at=?,revision=revision+1 WHERE id=?',array_merge($values,[$id]));
         else query('INSERT INTO live_events(title,description,plan,provider,embed_url,content_id,protected_playback,slow_mode,status,starts_at,ends_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)',$values);
     });return 'live';
+}
+
+
+/** One request per file, no application-level size or item-count quota. */
+function upload_album_file(int $id,int $revision,array $file): array {
+    $saved=null;
+    try{
+        return atomic(function()use($id,$revision,$file,&$saved){
+            $album=lock_post($id,$revision);
+            if($album['status']!=='DRAFT')throw new DomainException('Volte ao rascunho antes de enviar.');
+            $saved=upload_media($file,'POST',$album);
+            query('UPDATE posts SET revision=revision+1 WHERE id=?',[$id]);
+            return ['id'=>$saved['id'],'revision'=>$revision+1];
+        });
+    }catch(Throwable $e){if($saved)@unlink($saved['path']);throw $e;}
 }
