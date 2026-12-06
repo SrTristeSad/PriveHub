@@ -1,3 +1,4 @@
+import {giftHandler} from './gifts.mjs';
 import {randomUUID} from 'node:crypto';
 import {server,json,body,fail,text,uuid,portEnv,secretEnv,equalSecret} from '../../shared/http.mjs';
 import {poolFromEnv,one,rows} from '../../shared/db.mjs';
@@ -78,11 +79,13 @@ async function close(service,id,data,action){
     return holdView(await one(tx,'SELECT * FROM wallet_holds WHERE id=?',[id]));
   });
 }
+const handleGift=giftHandler({db,bps,identify,accounts});
 server(async(req,res,url)=>{
   const method=req.method,path=url.pathname;
   if(method==='GET'&&path==='/health'){await one(db,'SELECT 1 AS ok');return json(res,200,{service:'wallet',status:'ok',mode:'TEST'});}
   if(path.startsWith('/internal/wallet/')){
     const service=internalScope(req);
+    if(await handleGift(req,res,path,service))return;
     if(method==='POST'&&path==='/internal/wallet/holds')return json(res,200,{hold:await reserve(req,service,await body(req))});
     const match=/^\/internal\/wallet\/holds\/([^/]+)(?:\/(settle|release))?$/.exec(path);
     if(!match)missing();

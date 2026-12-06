@@ -1,4 +1,4 @@
-# PriveHub — app dos usuários v0.6 (Network v0.18)
+# PriveHub — app dos usuários v0.7 (Network v0.19)
 
 Aplicativo único para seguir e acessar vários canais. React Native 0.81.5, React 19.1, Expo SDK 54 e TypeScript, mantendo a base do Studio. A combinação expo-image, expo-video e expo-crypto segue as versões registradas no arquivo bundledNativeModules.json do SDK 54. Não há build APK/IPA nesta entrega.
 
@@ -80,3 +80,7 @@ A sinalização autenticada do chat passa pelo Gateway; o socket recebe apenas r
 ## Reações e presentes (Network v0.18)
 
 Corações gratuitos na live, com contador confirmado pela API e partículas animadas respeitando movimento reduzido. O espectador envia reações; criador observa. Pausar comentários e silenciar também restringe reações. O catálogo de presentes exibe quatro itens experimentais e o saldo fictício da Wallet API. Não permite comprar, enviar presentes ou debitar créditos. Requer Realtime v0.18 com migração e Gateway v0.17+. A interface mantém vídeo em tela cheia, histórico por gesto e botão Seguir apenas em live aberta. Execute npm run test:engagement para regras puras. Ainda não homologado em dispositivos.
+
+## Envio de presentes de teste (Network v0.19)
+
+O catálogo das lives permite confirmar o envio de um presente usando créditos fictícios. O servidor decide o preço, verifica acesso, saldo e destinatário e grava o resultado. Uma compra pendente por conta bloqueia novo envio; em resposta perdida, repita apenas a mesma tentativa ou consulte recibos. Não é feita recarga real e não há dinheiro, saque, estorno ou pagamento externo. A caixa Minha conta do app PriveHub inclui recibos, inclusive após sair da live. A tela do criador exibe eventos recentes de presentes liquidados. Não use com valores reais; requer Wallet e Realtime v0.19 com as duas migrações e chave compartilhada. Compilação e testes em dispositivos pendentes.

@@ -18,7 +18,7 @@ export const GROUPS={
  MESSAGING_CHANNEL_KEY:[['channels','MESSAGING_CHANNEL_KEY'],['messaging','MESSAGING_CHANNEL_KEY']],
  NOTIFICATION_MESSAGING_KEY:[['notifications','NOTIFICATION_MESSAGING_KEY'],['messaging','NOTIFICATION_KEY']],
  WALLET_SUBSCRIPTION_KEY:[['wallet','WALLET_SUBSCRIPTION_KEY']],
- WALLET_REALTIME_KEY:[['wallet','WALLET_REALTIME_KEY']]
+ WALLET_REALTIME_KEY:[['wallet','WALLET_REALTIME_KEY'],['realtime','WALLET_REALTIME_KEY']]
 };
 const secret=v=>typeof v==='string'&&/^[a-f0-9]{64}$/i.test(v);
 const placeholder=v=>!v||v==='CHANGE_ME'||/^(GENERATE_|USE_SAME_|USE_MATCHING_|USE_)/.test(v);

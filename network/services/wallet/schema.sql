@@ -42,3 +42,21 @@ CREATE TABLE IF NOT EXISTS wallet_holds (
  UNIQUE(service,reference_id), INDEX(payer_id), INDEX(creator_id), INDEX(status,created_at),
  CHECK (amount>0), CHECK (fee_bps<=10000), CHECK (fee_amount<=amount)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS wallet_live_gifts (
+ reference_id CHAR(36) CHARACTER SET ascii PRIMARY KEY,
+ payer_id CHAR(36) CHARACTER SET ascii NOT NULL,
+ creator_id CHAR(36) CHARACTER SET ascii NOT NULL,
+ amount INT UNSIGNED NOT NULL,
+ expires_at DATETIME NOT NULL,
+ status ENUM('PENDING','SETTLED','DECLINED','EXPIRED') NOT NULL,
+ hold_id CHAR(36) CHARACTER SET ascii NULL UNIQUE,
+ fee INT UNSIGNED NULL,
+ creator_net INT UNSIGNED NULL,
+ reason VARCHAR(40) NULL,
+ created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ closed_at DATETIME NULL,
+ FOREIGN KEY(hold_id) REFERENCES wallet_holds(id) ON DELETE RESTRICT,
+ CHECK (amount>0),
+ CHECK (fee IS NULL OR fee<=amount)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

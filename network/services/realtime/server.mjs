@@ -1,3 +1,4 @@
+import {giftsService} from './gifts.mjs';
 import {attachChatSocket} from './chat-socket.mjs';
 import {chatAccess} from './chat-policy.mjs';
 import {chatHandler} from './chat.mjs';
@@ -139,12 +140,14 @@ async function liveFeed(a,url,res){
  return json(res,200,{items:visible.filter(Boolean),nextOffset:r.length>10?offset+10:null});
 }
 let chatSocket;
+const liveGifts=giftsService({db,clock,lockRoom,getChannel,right,changed:id=>chatSocket?.changed(id)});
 const handleChat=chatHandler({db,clock,lockRoom,getChannel,right,changed:id=>chatSocket?.changed(id)});
 const listener=server(async(req,res,url)=>{
  const method=req.method,path=url.pathname;
  if(method==='GET'&&path==='/health'){await one(db,'SELECT 1 AS ok');return json(res,200,{service:'realtime',status:'ok'});}
  if(!path.startsWith('/v1/realtime/'))missing();
  const a=await identify(req);
+ if(await liveGifts.handle(req,res,url,a))return;
  if(await handleChat(req,res,url,a))return;
  if(method==='GET'&&path==='/v1/realtime/lives')return liveFeed(a,url,res);
  if(method==='GET'&&path==='/v1/realtime/rooms/mine'){adultOnly(a);return list(res,url,'(host_id=? OR guest_id=?)',[a.id,a.id]);}
@@ -231,6 +234,7 @@ chatSocket=attachChatSocket(listener,{authorize:async(id,token)=>{
  const admitted=Boolean(await one(db,'SELECT account_id FROM room_access WHERE room_id=? AND account_id=?',[id,a.id]));
  return chatAccess(a,c,r,await clock(db),access,admitted)?a.id:null;
 }});
+liveGifts.start();
 let running=false;
 async function checkRoom(r){
  try{

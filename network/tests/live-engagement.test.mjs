@@ -11,8 +11,8 @@ test('reactions require access and enabled, unmuted viewer',()=>{
  assert.equal(reactionKind('HEART'),'HEART');
  for(const x of [null,'heart','GIFT','HEARTS',1])assert.throws(()=>reactionKind(x));
 });
-test('gift catalog is server-defined, read-only and test credits only',()=>{
- const d=catalog();assert.equal(d.mode,'TEST');assert.equal(d.purchaseEnabled,false);
+test('gift catalog is server-defined and test credits only',()=>{
+ const d=catalog();assert.equal(d.mode,'TEST');assert.equal(d.purchaseEnabled,true);
  assert.deepEqual(d.items.map(x=>x.id),['rose','star','heart','crown']);
  assert.deepEqual(d.items.map(x=>x.credits),[5,15,30,100]);
  assert.equal(new Set(d.items.map(x=>x.id)).size,d.items.length);

@@ -1,3 +1,4 @@
+import {giftEvents} from './gifts.mjs';
 import {catalog,canReact,reactionKind} from './engagement-policy.mjs';
 import {randomUUID} from 'node:crypto';
 import {json,body,fail,uuid,text} from '../../shared/http.mjs';
@@ -81,7 +82,8 @@ export function chatHandler({db,clock,lockRoom,getChannel,right,changed=()=>{}})
     const list=await rows(tx,'SELECT '+fields+' FROM live_chat_messages WHERE room_id=? AND removed_at IS NULL'+(before?' AND seq<CAST(? AS UNSIGNED)':'')+' ORDER BY seq DESC LIMIT 51',before?[id,before]:[id]);
     const mutes=host?await rows(tx,'SELECT account_id,message_id FROM live_chat_mutes WHERE room_id=? ORDER BY account_id LIMIT 100',[id]):[];
     const total=await one(tx,'SELECT hearts FROM live_reaction_totals WHERE room_id=?',[id]);
-    return {hearts:Number(total?.hearts??0),canReact:reactionAllowed,enabled,muted:silenced,canSend:canWrite(true,host,enabled,silenced),host,serverTime:now,hasMore:list.length>50,items:list.slice(0,50).reverse().map(m=>messageView(m,r,a)),mutes:mutes.map(m=>({messageId:m.message_id,sender:label(r,m.account_id)}))};
+    const gifts=before?[]:await giftEvents(tx,r);
+    return {gifts,hearts:Number(total?.hearts??0),canReact:reactionAllowed,enabled,muted:silenced,canSend:canWrite(true,host,enabled,silenced),host,serverTime:now,hasMore:list.length>50,items:list.slice(0,50).reverse().map(m=>messageView(m,r,a)),mutes:mutes.map(m=>({messageId:m.message_id,sender:label(r,m.account_id)}))};
    }
    if(method==='POST'&&!action){
     const rid=uuid(d.requestId),value=chatText(d.body);

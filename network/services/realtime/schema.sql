@@ -150,3 +150,26 @@ CREATE TABLE IF NOT EXISTS live_reaction_requests (
  PRIMARY KEY(room_id,account_id,request_id),
  FOREIGN KEY(room_id) REFERENCES rooms(id) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS live_gifts (
+ id CHAR(36) CHARACTER SET ascii PRIMARY KEY,
+ room_id CHAR(36) CHARACTER SET ascii NOT NULL,
+ payer_id CHAR(36) CHARACTER SET ascii NOT NULL,
+ creator_id CHAR(36) CHARACTER SET ascii NOT NULL,
+ request_id CHAR(36) CHARACTER SET ascii NOT NULL,
+ pending_payer CHAR(36) CHARACTER SET ascii NULL UNIQUE,
+ gift_id VARCHAR(32) CHARACTER SET ascii NOT NULL,
+ gift_name VARCHAR(80) NOT NULL,
+ symbol VARCHAR(16) NOT NULL,
+ credits INT UNSIGNED NOT NULL,
+ status ENUM('PENDING','SETTLED','DECLINED','EXPIRED') NOT NULL,
+ fee INT UNSIGNED NULL,
+ creator_net INT UNSIGNED NULL,
+ reason VARCHAR(40) NULL,
+ created_at DATETIME NOT NULL,
+ expires_at DATETIME NOT NULL,
+ closed_at DATETIME NULL,
+ checked_at DATETIME NULL,
+ UNIQUE(payer_id,request_id), INDEX(payer_id,created_at,id), INDEX(room_id,status,closed_at,id), INDEX(status,checked_at,id),
+ FOREIGN KEY(room_id) REFERENCES rooms(id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
