@@ -1,0 +1,5 @@
+privehub-clientes.json
+*.local.json
+backups/
+.clasp.json
+.env

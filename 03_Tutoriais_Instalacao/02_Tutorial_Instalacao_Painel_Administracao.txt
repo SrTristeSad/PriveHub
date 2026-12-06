@@ -1,28 +1,3 @@
-TUTORIAL 2 — INSTALAÇÃO DO GERENCIADOR DE ACESSOS (PROJETO INDEPENDENTE)
+PRIVEHUB ADMIN — v0.2
 
-Este segundo projeto é separado da plataforma dos clientes. Ele gerencia visualmente a planilha PLATAFORMA_CONTROLE_CLIENTES.
-
-1. CRIAR O SEGUNDO PROJETO
-1) Acesse https://script.google.com na mesma conta Google onde está a planilha e clique em Novo projeto.
-2) Renomeie para Gerenciador de Acessos.
-3) Substitua o conteúdo de Code.gs pelo arquivo 02_Administracao_Gerenciador_Sheets/Code.gs.
-4) Crie um arquivo HTML chamado exatamente Index e cole 02_Administracao_Gerenciador_Sheets/Index.html.
-5) Salve os arquivos.
-
-2. CONFIGURAR E OBTER A SENHA
-1) No seletor de funções, escolha configurarGerenciador e clique em Executar.
-2) Autorize o acesso ao Google Drive e Google Sheets.
-3) No Registro de execução, copie e guarde a Senha de Acesso ao Painel (ADM-...).
-
-3. PUBLICAR O PAINEL
-1) Clique em Implantar → Nova implantação → App da Web.
-2) Configure Executar como: Eu.
-3) Em Quem tem acesso, prefira Somente eu. Use Qualquer pessoa somente se precisar abrir o painel por outro navegador/conta e aceitar a exposição adicional.
-4) Clique em Implantar e guarde o link do painel.
-
-4. RECURSOS
-- Novo acesso: cadastra cliente, escolhe plano Básico, Premium ou VIP, define validade e gera código.
-- Bloquear / Liberar: alterna o status de acesso.
-- Renovação: soma dias à validade atual ou parte da data de hoje se estiver vencido.
-- Editar / Excluir: altera dados do cliente ou remove o registro.
-- Vincular Planilha: conecta o painel a outra planilha pelo link ou ID.
+Copie Code.gs e Index.html da pasta 02_Administracao_JSON em um projeto Apps Script separado. Execute configurarGerenciador no editor. Guarde a senha e copie o ID do arquivo JSON para a propriedade PRIVEHUB_CLIENTS_JSON_ID_V1 do projeto cliente. Publique como app da Web executando como você, acesso somente você. O painel é o único escritor do JSON. Não instale outro painel para gravar o mesmo arquivo. Para migração, consulte 04_Migracao_JSON.md. Faça backups privados e valide o funcionamento antes de uso real.

@@ -202,7 +202,7 @@ main{padding:24px 0 60px}
   <div class="gate-card">
     <span class="tag-top">PAINEL PRIVADO</span>
     <h1>PriveHub | Gerenciador de Acessos</h1>
-    <p>Controle quem pode ou não acessar a plataforma e edite sua planilha sem abrir o Google Sheets.</p>
+    <p>Controle os acessos e gerencie os clientes no banco JSON privado.</p>
     <div class="err hidden" id="loginErr"></div>
     <form onsubmit="doLogin(event)">
       <div class="fg">
@@ -221,13 +221,11 @@ main{padding:24px 0 60px}
         <div class="brand-icon">✦</div>
         <div>
           <strong>GERENCIADOR DE ACESSOS</strong>
-          <small id="sheetNameLabel">Conectado à planilha</small>
+          <small id="databaseNameLabel">Banco JSON privado</small>
         </div>
       </div>
       <div class="top-btns">
         <button type="button" class="btn-sec" onclick="loadAll()">↻ Atualizar</button>
-        <button type="button" class="btn-sec" onclick="openModal('linkModal')">Vincular Planilha</button>
-        <a class="btn-sec" id="openSheetBtn" href="#" target="_blank" rel="noopener noreferrer">Abrir Sheets ↗</a>
         <button type="button" class="btn-sec btn-out" onclick="doLogout()">Sair</button>
       </div>
     </div>
@@ -236,7 +234,7 @@ main{padding:24px 0 60px}
   <main class="wrap">
     <section class="kpis">
       <div class="kpi">
-        <span>Total na planilha</span>
+        <span>Total de clientes</span>
         <strong id="kTotal">0</strong>
         <small>Registros cadastrados</small>
       </div>
@@ -261,7 +259,7 @@ main{padding:24px 0 60px}
       <!-- CRIAR NOVO ACESSO -->
       <section class="card">
         <h2>Novo acesso</h2>
-        <p>Cadastre um cliente na planilha e defina se o acesso já sai liberado.</p>
+        <p>Cadastre um cliente e defina se o acesso já sai liberado.</p>
 
         <form id="createForm" onsubmit="createClient(event)">
           <div class="fg">
@@ -305,7 +303,7 @@ main{padding:24px 0 60px}
             <input id="cAllowed" type="checkbox" checked>
           </label>
 
-          <button type="submit" class="btn-grad" id="createBtn" style="width:100%">+ Salvar na planilha</button>
+          <button type="submit" class="btn-grad" id="createBtn" style="width:100%">+ Salvar cliente</button>
         </form>
       </section>
 
@@ -342,7 +340,7 @@ main{padding:24px 0 60px}
 <div class="modal" id="codeModal" onclick="if(event.target===this)closeModal('codeModal')">
   <div class="modal-box">
     <button type="button" class="m-close" onclick="closeModal('codeModal')">×</button>
-    <h3>Cadastro salvo na planilha</h3>
+    <h3>Cadastro salvo</h3>
     <p>Copie os dados abaixo para enviar ao cliente:</p>
     <div class="msg-preview" id="copyBox"></div>
     <div class="m-foot">
@@ -357,9 +355,9 @@ main{padding:24px 0 60px}
   <div class="modal-box">
     <button type="button" class="m-close" onclick="closeModal('editModal')">×</button>
     <h3>Editar registro</h3>
-    <p>Altere qualquer dado desta linha na planilha:</p>
+    <p>Altere os dados deste cliente:</p>
     <form onsubmit="saveEdit(event)">
-      <input type="hidden" id="eRow">
+      <input type="hidden" id="eClientId">
       <input type="hidden" id="eOrigCode">
 
       <div class="fg">
@@ -396,29 +394,11 @@ main{padding:24px 0 60px}
       </div>
 
       <div class="m-foot" style="justify-content:space-between">
-        <button type="button" class="b-act b-no" onclick="deleteRow()">Excluir linha</button>
+        <button type="button" class="b-act b-no" onclick="deleteClientId()">Excluir linha</button>
         <div style="display:flex;gap:8px">
           <button type="button" class="btn-sec" onclick="closeModal('editModal')">Cancelar</button>
           <button type="submit" class="btn-grad" id="eSaveBtn">Salvar</button>
         </div>
-      </div>
-    </form>
-  </div>
-</div>
-
-<!-- MODAL VINCULAR OUTRA PLANILHA -->
-<div class="modal" id="linkModal" onclick="if(event.target===this)closeModal('linkModal')">
-  <div class="modal-box">
-    <button type="button" class="m-close" onclick="closeModal('linkModal')">×</button>
-    <h3>Vincular Planilha</h3>
-    <p>Cole o link completo ou o ID da planilha Google Sheets que deseja gerenciar:</p>
-    <form onsubmit="linkSheet(event)">
-      <div class="fg">
-        <input class="input" id="sheetUrlInput" type="text" placeholder="https://docs.google.com/spreadsheets/d/..." required>
-      </div>
-      <div class="m-foot">
-        <button type="button" class="btn-sec" onclick="closeModal('linkModal')">Cancelar</button>
-        <button type="submit" class="btn-grad" id="linkBtn">Conectar</button>
       </div>
     </form>
   </div>
@@ -525,8 +505,7 @@ function loadAll() {
         doLogout();
         return;
       }
-      document.getElementById('sheetNameLabel').textContent = 'Planilha: ' + res.sheetName;
-      document.getElementById('openSheetBtn').href = res.sheetUrl || '#';
+      document.getElementById('databaseNameLabel').textContent = 'Banco JSON: ' + res.databaseName;
       document.getElementById('kTotal').textContent = res.stats.total;
       document.getElementById('kLiberados').textContent = res.stats.liberados;
       document.getElementById('kExpirados').textContent = res.stats.expirados;
@@ -556,7 +535,7 @@ function createClient(e) {
   google.script.run
     .withSuccessHandler(res => {
       btn.disabled = false;
-      btn.textContent = '+ Salvar na planilha';
+      btn.textContent = '+ Salvar cliente';
       if (!res || !res.success) {
         toast((res && res.error) || 'Erro ao cadastrar.');
         return;
@@ -577,7 +556,7 @@ function createClient(e) {
     })
     .withFailureHandler(ex => {
       btn.disabled = false;
-      btn.textContent = '+ Salvar na planilha';
+      btn.textContent = '+ Salvar cliente';
       toast('Erro: ' + ex.message);
     })
     .adminCreateClient(TOKEN, payload);
@@ -590,7 +569,7 @@ function copyText() {
     .catch(() => toast('Selecione e copie manualmente.'));
 }
 
-function toggleAccess(rowNumber, code, allow) {
+function toggleAccess(id, code, allow) {
   toast(allow ? 'Liberando acesso...' : 'Bloqueando acesso...');
   google.script.run
     .withSuccessHandler(res => {
@@ -603,10 +582,10 @@ function toggleAccess(rowNumber, code, allow) {
       loadAll();
     })
     .withFailureHandler(ex => toast('Erro: ' + ex.message))
-    .adminSetAccess(TOKEN, rowNumber, code, allow);
+    .adminSetAccess(TOKEN, id, code, allow);
 }
 
-function renewDays(rowNumber, code, dias) {
+function renewDays(id, code, dias) {
   toast('Renovando +' + dias + ' dias...');
   google.script.run
     .withSuccessHandler(res => {
@@ -619,13 +598,13 @@ function renewDays(rowNumber, code, dias) {
       loadAll();
     })
     .withFailureHandler(ex => toast('Erro: ' + ex.message))
-    .adminRenewClient(TOKEN, rowNumber, code, dias);
+    .adminRenewClient(TOKEN, id, code, dias);
 }
 
-function openEdit(rowNumber) {
-  const c = CLIENTS.find(x => x.rowNumber === rowNumber);
+function openEdit(id) {
+  const c = CLIENTS.find(x => x.id === id);
   if (!c) return;
-  document.getElementById('eRow').value = c.rowNumber;
+  document.getElementById('eClientId').value = c.id;
   document.getElementById('eOrigCode').value = c.codigo;
   document.getElementById('eCode').value = c.codigo;
   document.getElementById('eName').value = c.nome;
@@ -638,7 +617,7 @@ function openEdit(rowNumber) {
 
 function saveEdit(e) {
   e.preventDefault();
-  const row = parseInt(document.getElementById('eRow').value, 10);
+  const row = parseInt(document.getElementById('eClientId').value, 10);
   const origCode = document.getElementById('eOrigCode').value;
   const btn = document.getElementById('eSaveBtn');
   const payload = {
@@ -662,7 +641,7 @@ function saveEdit(e) {
         return;
       }
       closeModal('editModal');
-      toast('Linha atualizada na planilha!');
+      toast('Cliente atualizado!');
       loadAll();
     })
     .withFailureHandler(ex => {
@@ -673,10 +652,10 @@ function saveEdit(e) {
     .adminUpdateClient(TOKEN, row, origCode, payload);
 }
 
-function deleteRow() {
-  const row = parseInt(document.getElementById('eRow').value, 10);
+function deleteClientId() {
+  const row = parseInt(document.getElementById('eClientId').value, 10);
   const origCode = document.getElementById('eOrigCode').value;
-  if (!confirm('Tem certeza que deseja excluir permanentemente o código ' + origCode + ' da planilha?')) return;
+  if (!confirm('Tem certeza que deseja excluir permanentemente o código ' + origCode + ' do banco?')) return;
 
   google.script.run
     .withSuccessHandler(res => {
@@ -685,38 +664,11 @@ function deleteRow() {
         return;
       }
       closeModal('editModal');
-      toast('Registro excluído da planilha.');
+      toast('Registro excluído.');
       loadAll();
     })
     .withFailureHandler(ex => toast('Erro: ' + ex.message))
     .adminDeleteClient(TOKEN, row, origCode);
-}
-
-function linkSheet(e) {
-  e.preventDefault();
-  const val = document.getElementById('sheetUrlInput').value.trim();
-  const btn = document.getElementById('linkBtn');
-  btn.disabled = true;
-  btn.textContent = 'Conectando...';
-
-  google.script.run
-    .withSuccessHandler(res => {
-      btn.disabled = false;
-      btn.textContent = 'Conectar';
-      if (!res || !res.success) {
-        toast((res && res.error) || 'Falha ao vincular.');
-        return;
-      }
-      closeModal('linkModal');
-      toast('Conectado à planilha: ' + res.sheetName);
-      loadAll();
-    })
-    .withFailureHandler(ex => {
-      btn.disabled = false;
-      btn.textContent = 'Conectar';
-      toast('Erro: ' + ex.message);
-    })
-    .adminLinkSheet(TOKEN, val);
 }
 
 function renderList() {
@@ -763,12 +715,16 @@ function renderList() {
         (c.observacoes ? '<div class="item-obs">' + esc(c.observacoes) + '</div>' : '') +
       '</div>' +
       '<div class="item-btns">' +
-        '<button type="button" class="b-act b-ok" onclick="renewDays(' + c.rowNumber + ',\'' + esc(c.codigo) + '\',30)">+30d</button>' +
+        '<button type="button" class="b-act b-ok">+30d</button>' +
         (c.podeAcessar
-          ? '<button type="button" class="b-act b-no" onclick="toggleAccess(' + c.rowNumber + ',\'' + esc(c.codigo) + '\',false)">Bloquear</button>'
-          : '<button type="button" class="b-act b-ok" onclick="toggleAccess(' + c.rowNumber + ',\'' + esc(c.codigo) + '\',true)">Liberar</button>') +
-        '<button type="button" class="b-act" onclick="openEdit(' + c.rowNumber + ')">Editar</button>' +
+          ? '<button type="button" class="b-act b-no">Bloquear</button>'
+          : '<button type="button" class="b-act b-ok">Liberar</button>') +
+        '<button type="button" class="b-act">Editar</button>' +
       '</div>';
+    const buttons = div.querySelectorAll('.item-btns button');
+    buttons[0].addEventListener('click', () => renewDays(c.id, c.codigo, 30));
+    buttons[1].addEventListener('click', () => toggleAccess(c.id, c.codigo, !c.podeAcessar));
+    buttons[2].addEventListener('click', () => openEdit(c.id));
     box.appendChild(div);
   });
 }

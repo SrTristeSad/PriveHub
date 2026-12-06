@@ -1,15 +1,3 @@
-TUTORIAL 3 — BARRA SUPERIOR DO GOOGLE, SEGURANÇA E TELA CHEIA OPCIONAL
+SEGURANÇA — v0.2
 
-1. BARRA DO GOOGLE APPS SCRIPT
-Web Apps hospedados diretamente em script.google.com exibem uma barra informativa do Google. Por causa do isolamento de iframe entre domínios, CSS e JavaScript da aplicação não conseguem ocultá-la diretamente.
-
-2. WRAPPER OPCIONAL EM TELA CHEIA
-Se tiver domínio próprio ou hospedagem estática (Cloudflare Pages, Vercel, GitHub Pages ou Netlify), use 01_Cliente_Plataforma/Wrapper_Tela_Cheia_Opcional.html.
-Substitua COLE_AQUI_SUA_URL_DO_APPS_SCRIPT pela URL /exec do Web App e hospede o arquivo. O wrapper incorpora a plataforma em um iframe e apresenta o seu domínio.
-Mantenha allow="autoplay; fullscreen; clipboard-write" e allowfullscreen para permitir a tela cheia do player de vídeo do Drive.
-
-3. SEGURANÇA E CONTINUIDADE
-- Prefira uma conta Google dedicada ao projeto.
-- Faça backup periódico das fotos, vídeos e da planilha PLATAFORMA_CONTROLE_CLIENTES.
-- Mantenha o Gerenciador de Acessos em projeto separado e com acesso restrito.
-- Revise cuidadosamente o compartilhamento dos arquivos do Drive, especialmente vídeos privados.
+Mantenha o arquivo JSON privado, com proprietário igual à conta dos projetos e sem outros leitores/editores. Não publique dados ou credenciais no GitHub. Não edite manualmente durante o uso do painel. Faça backups privados. O wrapper opcional incorpora a URL /exec do cliente; substitua a URL de exemplo. O admin não deve ser incorporado. Vídeos públicos no Drive não têm proteção de acesso por plano fora do PriveHub. A confirmação 18+ não verifica idade. Teste a implantação real antes de uso.

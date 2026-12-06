@@ -4,7 +4,7 @@
  * ============================================================================
  * Arquitetura:
  * - Armazenamento de mídia: Google Drive (estrutura hierárquica por plano)
- * - Controle de clientes e códigos: Google Sheets
+ * - Controle de clientes e códigos: JSON privado no Drive
  * - Sessões e cache de catálogo: CacheService & PropertiesService
  */
 
@@ -20,11 +20,8 @@ const APP_CONFIG = {
   CONTACT_LABEL: 'Falar com o suporte',
   RECOVERY_TEXT: 'Os códigos de acesso são individuais e intransferíveis. Caso tenha perdido o seu código ou precise renovar seu plano, entre em contato diretamente pelo botão abaixo informando o nome cadastrado.',
   ROOT_FOLDER_NAME: 'PLATAFORMA',
-  SPREADSHEET_NAME: 'PLATAFORMA_CONTROLE_CLIENTES',
-  SHEET_TAB_NAME: 'Clientes',
   SESSION_TTL_SECONDS: 21600, // 6 horas
-  CATALOG_CACHE_TTL_SECONDS: 600, // 10 minutos
-  CLIENTS_CACHE_TTL_SECONDS: 60 // 1 minuto (invalidado imediatamente em ações admin)
+  CATALOG_CACHE_TTL_SECONDS: 600 // 10 minutos
 };
 
 const PLAN_LEVELS = ['BASICO', 'PREMIUM', 'VIP'];
@@ -46,8 +43,7 @@ const VIDEO_MIMES = ['video/mp4', 'video/webm', 'video/ogg', 'video/quicktime', 
 
 const PROP_KEYS = {
   STRUCTURE_IDS: 'PLATFORM_STRUCTURE_IDS_V1',
-  SPREADSHEET_ID: 'PLATFORM_SPREADSHEET_ID_V1',
-  ADMIN_KEY: 'PLATFORM_ADMIN_SECRET_KEY_V1'
+  DATABASE_ID: 'PRIVEHUB_CLIENTS_JSON_ID_V1'
 };
 
 /**
@@ -61,24 +57,20 @@ function doGet(e) {
 }
 
 /* ============================================================================
- * 1. INSTALAÇÃO IDEMPOTENTE (DRIVE + SHEETS + CHAVE ADMINISTRATIVA)
+ * 1. INSTALAÇÃO IDEMPOTENTE (DRIVE + JSON)
  * ============================================================================ */
 
 /**
  * Execute esta função manualmente no editor do Apps Script para criar/verificar
- * todas as pastas no Google Drive, a planilha no Google Sheets e a chave admin.
+ * as pastas de mídia e validar o banco JSON criado pelo painel administrativo.
  * É 100% idempotente: rodar novamente não duplica pastas nem perde IDs.
  */
 function instalarPlataforma() {
   requireOwner_();
   const props = PropertiesService.getScriptProperties();
 
-  // 1. Garantir chave administrativa secreta no servidor
-  let adminKey = props.getProperty(PROP_KEYS.ADMIN_KEY);
-  if (!adminKey) {
-    adminKey = 'ADM-' + Utilities.getUuid().replace(/-/g, '').substring(0, 16).toUpperCase();
-    props.setProperty(PROP_KEYS.ADMIN_KEY, adminKey);
-  }
+  // Validar a configuração sem criar um segundo banco.
+  readDatabase_(databaseFile_(PROP_KEYS.DATABASE_ID));
 
   // 2. Recuperar IDs salvos (se houver)
   let saved = {};
@@ -112,26 +104,13 @@ function instalarPlataforma() {
 
   props.setProperty(PROP_KEYS.STRUCTURE_IDS, JSON.stringify(structure));
 
-  // 5. Planilha de controle de clientes
-  const ss = resolveOrCreateSpreadsheet_(props.getProperty(PROP_KEYS.SPREADSHEET_ID));
-  props.setProperty(PROP_KEYS.SPREADSHEET_ID, ss.getId());
-
   const resumo = {
-    status: 'Instalação concluída com sucesso (idempotente)',
+    status: 'Instalação concluída',
     pastaRaizUrl: rootFolder.getUrl(),
     pastaRaizId: rootFolder.getId(),
-    planilhaUrl: ss.getUrl(),
-    planilhaId: ss.getId(),
-    chaveAdministrativa: adminKey,
     estrutura: structure
   };
-
-  Logger.log('=== INSTALAÇÃO DA PLATAFORMA ===');
   Logger.log('Pasta PLATAFORMA: ' + resumo.pastaRaizUrl);
-  Logger.log('Planilha de Clientes: ' + resumo.planilhaUrl);
-  Logger.log('Chave Administrativa (guarde em local seguro): ' + adminKey);
-  Logger.log(JSON.stringify(resumo, null, 2));
-
   return resumo;
 }
 
@@ -159,66 +138,59 @@ function resolveOrCreateFolder_(parentFolder, name, existingId) {
   return parentFolder.createFolder(name);
 }
 
-function resolveOrCreateSpreadsheet_(existingId) {
-  let ss = null;
-  if (existingId) {
-    try {
-      const file = DriveApp.getFileById(existingId);
-      if (file && !file.isTrashed()) {
-        ss = SpreadsheetApp.openById(existingId);
-      }
-    } catch (e) {
-      ss = null;
+
+/** JSON versionado, privado, identificado exclusivamente pelo ID do arquivo. */
+function validYmd_(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const d = new Date(value + 'T00:00:00Z');
+  return !isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
+}
+
+function validCode_(value) {
+  return typeof value === 'string' && value.length > 0 && value.length <= 128 &&
+    value === value.trim().toUpperCase() && !/[\x00-\x1f\x7f]/.test(value);
+}
+
+function validateDatabase_(db) {
+  if (!db || db.schemaVersion !== 1 || !Number.isSafeInteger(db.revision) || db.revision < 0 ||
+      !Number.isSafeInteger(db.nextId) || db.nextId < 1 || !Array.isArray(db.clients)) {
+    throw new Error('Banco JSON inválido ou versão incompatível.');
+  }
+  const ids = new Set(), codes = new Set();
+  db.clients.forEach(c => {
+    if (!c || !Number.isSafeInteger(c.id) || c.id < 1 || c.id >= db.nextId ||
+        ids.has(c.id) || !validCode_(c.codigo) || codes.has(c.codigo) ||
+        typeof c.nome !== 'string' || !c.nome.trim() ||
+        !['BASICO', 'PREMIUM', 'VIP'].includes(c.plano) ||
+        !validYmd_(c.dataCriacao) || !validYmd_(c.dataValidade) ||
+        !['ATIVO', 'BLOQUEADO', 'EXPIRADO'].includes(c.status) ||
+        typeof c.observacoes !== 'string') {
+      throw new Error('Registro inválido ou duplicado no banco JSON.');
     }
+    ids.add(c.id); codes.add(c.codigo);
+  });
+  return db;
+}
+
+function assertPrivateFile_(file) {
+  const owner = file.getOwner();
+  const email = Session.getEffectiveUser().getEmail().toLowerCase();
+  if (file.isTrashed() || file.getSharingAccess() !== DriveApp.Access.PRIVATE ||
+      !owner || !email || owner.getEmail().toLowerCase() !== email ||
+      file.getEditors().concat(file.getViewers()).some(u => u.getEmail().toLowerCase() !== email)) {
+    throw new Error('O banco JSON deve permanecer privado e pertencer à conta proprietária.');
   }
+  return file;
+}
 
-  if (!ss) {
-    const files = DriveApp.getFilesByName(APP_CONFIG.SPREADSHEET_NAME);
-    while (files.hasNext()) {
-      const f = files.next();
-      if (!f.isTrashed() && f.getMimeType() === MimeType.GOOGLE_SHEETS) {
-        ss = SpreadsheetApp.openById(f.getId());
-        break;
-      }
-    }
-  }
+function readDatabase_(file) {
+  return validateDatabase_(JSON.parse(file.getBlob().getDataAsString('UTF-8')));
+}
 
-  if (!ss) {
-    ss = SpreadsheetApp.create(APP_CONFIG.SPREADSHEET_NAME);
-  }
-
-  let sheet = ss.getSheetByName(APP_CONFIG.SHEET_TAB_NAME);
-  if (!sheet) {
-    const first = ss.getSheets()[0];
-    if (first && first.getLastRow() === 0) {
-      first.setName(APP_CONFIG.SHEET_TAB_NAME);
-      sheet = first;
-    } else {
-      sheet = ss.insertSheet(APP_CONFIG.SHEET_TAB_NAME);
-    }
-  }
-
-  const headers = [
-    'Codigo',
-    'Nome',
-    'Plano',
-    'DataCriacao',
-    'DataValidade',
-    'Status',
-    'Observacoes'
-  ];
-
-  if (sheet.getLastRow() === 0) {
-    sheet.appendRow(headers);
-    const headerRange = sheet.getRange(1, 1, 1, headers.length);
-    headerRange.setFontWeight('bold');
-    headerRange.setBackground('#15223a');
-    headerRange.setFontColor('#ffffff');
-    sheet.setFrozenRows(1);
-    sheet.setColumnWidths(1, 7, 170);
-  }
-
-  return ss;
+function databaseFile_(propertyName) {
+  const id = PropertiesService.getScriptProperties().getProperty(propertyName);
+  if (!id) throw new Error('Banco JSON não configurado.');
+  return assertPrivateFile_(DriveApp.getFileById(id));
 }
 
 function getStructureIds_() {
@@ -227,19 +199,6 @@ function getStructureIds_() {
     throw new Error('Plataforma ainda não instalada. Execute a função instalarPlataforma() no editor do Apps Script.');
   }
   return JSON.parse(raw);
-}
-
-function getClientsSheet_() {
-  const ssId = PropertiesService.getScriptProperties().getProperty(PROP_KEYS.SPREADSHEET_ID);
-  if (!ssId) {
-    throw new Error('Planilha de clientes não configurada. Execute instalarPlataforma() primeiro.');
-  }
-  const ss = SpreadsheetApp.openById(ssId);
-  const sheet = ss.getSheetByName(APP_CONFIG.SHEET_TAB_NAME);
-  if (!sheet) {
-    throw new Error('Aba "' + APP_CONFIG.SHEET_TAB_NAME + '" não encontrada na planilha.');
-  }
-  return sheet;
 }
 
 /* ============================================================================
@@ -285,7 +244,7 @@ function formatDateBR_(date) {
   return d + ' ' + meses[m] + ' ' + y;
 }
 
-function parseSheetDate_(val) {
+function parseClientDate_(val) {
   if (!val) return null;
   if (Object.prototype.toString.call(val) === '[object Date]' && !isNaN(val.getTime())) {
     return new Date(val.getFullYear(), val.getMonth(), val.getDate());
@@ -315,7 +274,7 @@ function maskCode_(code) {
 }
 
 /* ============================================================================
- * 3. GESTÃO DE CLIENTES E FUNÇÕES ADMINISTRATIVAS PROTEGIDAS
+ * 3. LEITURA DE CLIENTES E MANUTENÇÃO DO CATÁLOGO
  * ============================================================================ */
 
 function requireOwner_() {
@@ -326,262 +285,28 @@ function requireOwner_() {
   }
 }
 
-function verifyAdminKey_(adminKey) {
-  requireOwner_();
-  const stored = PropertiesService.getScriptProperties().getProperty(PROP_KEYS.ADMIN_KEY);
-  if (!stored) {
-    throw new Error('Chave administrativa não configurada. Execute instalarPlataforma().');
-  }
-  if (!adminKey || String(adminKey).trim() !== stored) {
-    throw new Error('Acesso administrativo negado: chave inválida.');
-  }
-}
-
-function invalidateClientsCache_() {
-  try {
-    CacheService.getScriptCache().remove('CLIENTS_INDEX_V1');
-  } catch (e) {}
-}
-
-/**
- * Lê todos os clientes da planilha (com cache curto invalidado em qualquer alteração)
- */
+/** Cada autorização lê o banco atualizado; o cliente nunca grava nele. */
 function loadClientsMap_() {
-  const sheet = getClientsSheet_();
-  const lastRow = sheet.getLastRow();
+  let db;
+  try {
+    db = readDatabase_(databaseFile_(PROP_KEYS.DATABASE_ID));
+  } catch (err) {
+    console.error('Falha na leitura do banco de clientes: ' + err.message);
+    throw new Error('Serviço de acesso indisponível. Tente novamente mais tarde.');
+  }
   const map = Object.create(null);
-
-  if (lastRow >= 2) {
-    const values = sheet.getRange(2, 1, lastRow - 1, 7).getValues();
-    for (let i = 0; i < values.length; i++) {
-      const row = values[i];
-      const code = normalizeCode_(row[0]);
-      if (!code) continue;
-
-      const planRaw = String(row[2] || 'BASICO').trim().toUpperCase();
-      const plan = PLAN_LEVELS.includes(planRaw) ? planRaw : null;
-      const createdDate = parseSheetDate_(row[3]);
-      const validDate = parseSheetDate_(row[4]);
-      const statusRaw = (!plan || (row[4] && !validDate)) ? 'BLOQUEADO' : String(row[5] || 'BLOQUEADO').trim().toUpperCase();
-
-      map[code] = {
-        rowNumber: i + 2,
-        code: code,
-        name: String(row[1] || 'Membro').trim(),
-        plan: plan,
-        createdAtYMD: createdDate ? formatDateYMD_(createdDate) : '',
-        createdAtBR: createdDate ? formatDateBR_(createdDate) : '—',
-        expiresAtYMD: validDate ? formatDateYMD_(validDate) : '',
-        expiresAtBR: validDate ? formatDateBR_(validDate) : 'Sem validade',
-        expiresTimestamp: validDate
-          ? new Date(validDate.getFullYear(), validDate.getMonth(), validDate.getDate(), 23, 59, 59, 999).getTime()
-          : null,
-        status: statusRaw,
-        notes: String(row[6] || '').trim()
-      };
-    }
-  }
-
-  return map;
-}
-
-function generateUniqueCodeString_(existingMap, prefix) {
-  const clean = (prefix || 'ACESSO').replace(/[^A-Z0-9]/gi, '').toUpperCase().slice(0, 6);
-  for (let attempt = 0; attempt < 30; attempt++) {
-    const code = clean + '-' + Utilities.getUuid().replace(/-/g, '').toUpperCase();
-    if (!Object.prototype.hasOwnProperty.call(existingMap, code)) return code;
-  }
-  throw new Error('Nao foi possivel gerar um codigo unico.');
-}
-
-/**
- * [ADMIN] Gera e cadastra um novo código de cliente na planilha
- */
-function adminGerarCodigo(adminKey, nomeCliente, plano, diasValidade, observacoes, codigoPersonalizado) {
-  verifyAdminKey_(adminKey);
-
-  const planUpper = String(plano || 'BASICO').trim().toUpperCase();
-  if (!PLAN_LEVELS.includes(planUpper)) {
-    throw new Error('Plano inválido. Use: BASICO, PREMIUM ou VIP.');
-  }
-
-  const days = parseInt(diasValidade, 10) || 30;
-  const map = loadClientsMap_();
-
-  let code = codigoPersonalizado ? normalizeCode_(codigoPersonalizado) : '';
-  if (code) {
-    if (map[code]) throw new Error('O código informado já existe na planilha.');
-  } else {
-    code = generateUniqueCodeString_(map, planUpper);
-  }
-
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const validUntil = new Date(today.getTime());
-  validUntil.setDate(validUntil.getDate() + days);
-
-  const sheet = getClientsSheet_();
-  sheet.appendRow([
-    code,
-    String(nomeCliente || 'Cliente').trim(),
-    planUpper,
-    formatDateYMD_(today),
-    formatDateYMD_(validUntil),
-    'ATIVO',
-    String(observacoes || '').trim()
-  ]);
-
-  invalidateClientsCache_();
-
-  return {
-    success: true,
-    cliente: {
-      codigo: code,
-      nome: String(nomeCliente || 'Cliente').trim(),
-      plano: planUpper,
-      dataCriacao: formatDateYMD_(today),
-      dataValidade: formatDateYMD_(validUntil),
-      status: 'ATIVO',
-      observacoes: String(observacoes || '').trim()
-    }
-  };
-}
-
-/**
- * [ADMIN] Consulta códigos cadastrados (com filtro opcional por nome, código, plano ou status)
- */
-function adminConsultarCodigos(adminKey, filtro) {
-  verifyAdminKey_(adminKey);
-  const map = loadClientsMap_();
-  const q = String(filtro || '').trim().toUpperCase();
-  const nowMs = Date.now();
-
-  const lista = Object.keys(map).map(k => {
-    const c = map[k];
-    const isExpired = c.expiresTimestamp && nowMs > c.expiresTimestamp;
-    return {
-      codigo: c.code,
-      nome: c.name,
-      plano: c.plan,
-      dataCriacao: c.createdAtYMD,
-      dataValidade: c.expiresAtYMD,
-      status: (c.status === 'ATIVO' && isExpired) ? 'EXPIRADO' : c.status,
-      observacoes: c.notes
+  db.clients.forEach(r => {
+    const created = parseClientDate_(r.dataCriacao);
+    const expires = parseClientDate_(r.dataValidade);
+    map[r.codigo] = {
+      id: r.id, code: r.codigo, name: r.nome, plan: r.plano,
+      createdAtYMD: r.dataCriacao, createdAtBR: formatDateBR_(created),
+      expiresAtYMD: r.dataValidade, expiresAtBR: formatDateBR_(expires),
+      expiresTimestamp: new Date(expires.getFullYear(), expires.getMonth(), expires.getDate(), 23, 59, 59, 999).getTime(),
+      status: r.status, notes: r.observacoes
     };
-  }).filter(item => {
-    if (!q) return true;
-    return (item.codigo + ' ' + item.nome + ' ' + item.plano + ' ' + item.status).toUpperCase().includes(q);
   });
-
-  return { success: true, total: lista.length, clientes: lista };
-}
-
-/**
- * [ADMIN] Bloqueia imediatamente um código de acesso
- */
-function adminBloquearCodigo(adminKey, codigo, motivo) {
-  verifyAdminKey_(adminKey);
-  const code = normalizeCode_(codigo);
-  const map = loadClientsMap_();
-  const client = map[code];
-  if (!client) throw new Error('Código não encontrado: ' + code);
-
-  const sheet = getClientsSheet_();
-  sheet.getRange(client.rowNumber, 6).setValue('BLOQUEADO');
-  if (motivo) {
-    const updatedNotes = client.notes ? client.notes + ' | Bloqueado: ' + motivo : 'Bloqueado: ' + motivo;
-    sheet.getRange(client.rowNumber, 7).setValue(updatedNotes);
-  }
-
-  invalidateClientsCache_();
-  return { success: true, codigo: code, status: 'BLOQUEADO' };
-}
-
-/**
- * [ADMIN] Desbloqueia um código previamente bloqueado
- */
-function adminDesbloquearCodigo(adminKey, codigo) {
-  verifyAdminKey_(adminKey);
-  const code = normalizeCode_(codigo);
-  const map = loadClientsMap_();
-  const client = map[code];
-  if (!client) throw new Error('Código não encontrado: ' + code);
-
-  const sheet = getClientsSheet_();
-  sheet.getRange(client.rowNumber, 6).setValue('ATIVO');
-
-  invalidateClientsCache_();
-  return { success: true, codigo: code, status: 'ATIVO' };
-}
-
-/**
- * [ADMIN] Renova a validade de um código (aceita número de dias a somar ou data YYYY-MM-DD / DD/MM/YYYY)
- */
-function adminRenovarValidade(adminKey, codigo, diasOuNovaData) {
-  verifyAdminKey_(adminKey);
-  const code = normalizeCode_(codigo);
-  const map = loadClientsMap_();
-  const client = map[code];
-  if (!client) throw new Error('Código não encontrado: ' + code);
-
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  let newDate = null;
-
-  if (typeof diasOuNovaData === 'number' || /^\d+$/.test(String(diasOuNovaData).trim())) {
-    const addDays = parseInt(diasOuNovaData, 10);
-    const currentValid = parseSheetDate_(client.expiresAtYMD);
-    const base = (currentValid && currentValid.getTime() > today.getTime()) ? currentValid : today;
-    newDate = new Date(base.getTime());
-    newDate.setDate(newDate.getDate() + addDays);
-  } else {
-    newDate = parseSheetDate_(diasOuNovaData);
-  }
-
-  if (!newDate) {
-    throw new Error('Informe um número de dias válido (ex: 30) ou uma data (ex: 2026-12-31).');
-  }
-
-  const sheet = getClientsSheet_();
-  const ymd = formatDateYMD_(newDate);
-  sheet.getRange(client.rowNumber, 5).setValue(ymd);
-  if (client.status === 'EXPIRADO') {
-    sheet.getRange(client.rowNumber, 6).setValue('ATIVO');
-  }
-
-  invalidateClientsCache_();
-  return { success: true, codigo: code, novaValidade: ymd };
-}
-
-/**
- * [ADMIN] Altera o plano de um cliente (BASICO, PREMIUM, VIP)
- */
-function adminAlterarPlano(adminKey, codigo, novoPlano) {
-  verifyAdminKey_(adminKey);
-  const code = normalizeCode_(codigo);
-  const planUpper = String(novoPlano || '').trim().toUpperCase();
-  if (!PLAN_LEVELS.includes(planUpper)) {
-    throw new Error('Plano inválido. Use: BASICO, PREMIUM ou VIP.');
-  }
-
-  const map = loadClientsMap_();
-  const client = map[code];
-  if (!client) throw new Error('Código não encontrado: ' + code);
-
-  const sheet = getClientsSheet_();
-  sheet.getRange(client.rowNumber, 3).setValue(planUpper);
-
-  invalidateClientsCache_();
-  return { success: true, codigo: code, plano: planUpper };
-}
-
-/**
- * [ADMIN] Limpa o cache do catálogo (útil após enviar novos arquivos ao Drive)
- */
-function adminLimparCache(adminKey) {
-  verifyAdminKey_(adminKey);
-  limparCachePlataforma();
-  return { success: true, message: 'Cache atualizado com sucesso.' };
+  return map;
 }
 
 /**
@@ -590,7 +315,7 @@ function adminLimparCache(adminKey) {
 function limparCachePlataforma() {
   requireOwner_();
   const cache = CacheService.getScriptCache();
-  const keys = ['CLIENTS_INDEX_V1'];
+  const keys = [];
   PLAN_LEVELS.forEach(lvl => {
     keys.push('CAT_PHOTOS_V1_' + lvl);
     keys.push('CAT_VIDEOS_V1_' + lvl);
@@ -599,17 +324,6 @@ function limparCachePlataforma() {
     cache.removeAll(keys);
   } catch (e) {}
   return true;
-}
-
-/**
- * Exemplo prático para a criadora testar/gerar o primeiro código direto no editor do Apps Script
- */
-function exemploGerarPrimeiroCodigo() {
-  requireOwner_();
-  const adminKey = PropertiesService.getScriptProperties().getProperty(PROP_KEYS.ADMIN_KEY);
-  const res = adminGerarCodigo(adminKey, 'Cliente Teste VIP', 'VIP', 30, 'Primeiro acesso de teste', '');
-  Logger.log('Código criado: ' + JSON.stringify(res, null, 2));
-  return res;
 }
 
 /* ============================================================================
@@ -708,6 +422,7 @@ function loginWithCode(codeInput, isAdultConfirmed) {
     const token = Utilities.getUuid() + '-' + Utilities.getUuid();
     const sessionRecord = {
       code: client.code,
+      clientId: client.id,
       createdAt: nowMs
     };
 
@@ -752,7 +467,7 @@ function validateSession_(token) {
 
   const map = loadClientsMap_();
   const client = map[parsed.code];
-  if (!client || client.status !== 'ATIVO') {
+  if (!client || client.id !== parsed.clientId || client.status !== 'ATIVO') {
     cache.remove('SESSION_' + token);
     throw new Error('Seu acesso foi encerrado ou bloqueado.');
   }
