@@ -171,13 +171,19 @@ class Remote:
     @contextmanager
     def maintenance_stage(self, payload, emit, helper_name="backup.py"):
         # Ship the reviewed helper even to a v0.22 origin; no API code update required.
-        if helper_name not in ("backup.py", "https.py"):
+        if helper_name not in ("backup.py", "https.py", "livekit_setup.py"):
             raise ValueError("Helper inválido.")
         with tarfile.open(payload, "r:gz") as archive:
             member = archive.getmember("deploy/" + helper_name)
             if not member.isfile() or member.size > 256 * 1024:
                 raise ValueError("Pacote do gerenciador inválido.")
             helper = archive.extractfile(member).read()
+            companion = None
+            if helper_name == "livekit_setup.py":
+                part = archive.getmember("deploy/https.py")
+                if not part.isfile() or part.size > 256 * 1024:
+                    raise ValueError("Pacote HTTPS inválido.")
+                companion = archive.extractfile(part).read()
         out = []
         self.run("mktemp -d /tmp/privehub.XXXXXXXX", out.append)
         stage = "".join(out).strip()
@@ -187,6 +193,9 @@ class Remote:
             with self.client.open_sftp() as sftp:
                 with sftp.file(stage + "/" + helper_name, "wb") as dst:
                     dst.write(helper)
+                if companion is not None:
+                    with sftp.file(stage + "/https.py", "wb") as dst:
+                        dst.write(companion)
             yield stage
         finally:
             try:
@@ -204,6 +213,15 @@ class Remote:
         with self.maintenance_stage(payload, emit, "https.py") as stage:
             self.run("/usr/bin/python3 " + shlex.quote(stage + "/https.py") + " disable",
                      emit, elevated=True, timeout=120)
+
+    def livekit(self, payload, action, emit, domain=None, server_ip=None):
+        if action not in ("enable", "disable", "status"):
+            raise ValueError("Operação LiveKit inválida.")
+        with self.maintenance_stage(payload, emit, "livekit_setup.py") as stage:
+            cmd = "/usr/bin/python3 " + shlex.quote(stage + "/livekit_setup.py") + " " + action
+            if action == "enable":
+                cmd += " " + shlex.quote(domain) + " " + shlex.quote(server_ip)
+            self.run(cmd, emit, elevated=True, timeout=1800 if action == "enable" else 120)
 
     def backup(self, payload, destination, emit):
         destination = Path(destination)

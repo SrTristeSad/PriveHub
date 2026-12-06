@@ -503,3 +503,7 @@ O Server Manager v0.3 inclui backup lógico e restauração em VPS vazia, com o 
 ### HTTPS de teste pelo Server Manager
 
 A v0.4 configura Nginx e Let's Encrypt para o Gateway com acesso restrito a um IPv4 autorizado. Admin e serviços internos continuam privados; LiveKit remoto ainda não configurado. Veja [manual do Server Manager](../server-manager/README.md). Não é uma implantação de produção.
+
+### LiveKit de teste pelo Server Manager
+
+A v0.5 instala LiveKit em VPS dedicada, com WSS separado e acesso de teste restrito. Veja [manual do Server Manager](../server-manager/README.md). DNS e firewall precisam ser preparados pelo operador. TURN e homologação em dispositivos permanecem pendentes.

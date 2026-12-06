@@ -181,7 +181,10 @@ def check_dedicated():
             if p.name != "default" or not p.is_symlink() or p.resolve() != Path("/etc/nginx/sites-available/default"):
                 raise RuntimeError("Nginx contém outro site; configuração automática recusada.")
     conf = SITE.parent
-    if conf.exists() and any(p.name != SITE.name for p in conf.glob("*.conf")):
+    managed = {SITE.name}
+    if (BASE / "livekit.json").is_file():
+        managed.add("privehub-media.conf")
+    if conf.exists() and any(p.name not in managed for p in conf.glob("*.conf")):
         raise RuntimeError("Nginx contém configuração adicional; use VPS dedicada.")
 
 
@@ -189,6 +192,8 @@ def enable(domain, email, address):
     preflight()
     domain, email, address = validate(domain, email, address)
     old = state()
+    if (BASE / "livekit.json").is_file() and old and old["address"] != address:
+        raise RuntimeError("IP autorizado vinculado ao LiveKit; alteração não automatizada nesta versão.")
     if old and old["domain"] != domain:
         raise RuntimeError("Troca de domínio não automatizada nesta versão.")
     if not old:
@@ -238,7 +243,7 @@ def disable():
         raise RuntimeError("Nenhuma configuração HTTPS gerenciada.")
     if SITE.exists():
         apply_site(render(old["domain"], old["address"]))
-    print("Gateway externo desativado. Porta 80 permanece apenas para renovação ACME.", flush=True)
+    print("Gateway externo desativado. Porta 80 permanece apenas para renovação ACME. LiveKit é independente; desative-o também se necessário.", flush=True)
 
 
 def main():

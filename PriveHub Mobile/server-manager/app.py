@@ -106,8 +106,14 @@ class Manager(tk.Tk):
             btn = ttk.Button(controls, text=label, command=fn, style="Action.TButton")
             btn.grid(row=3, column=i, sticky="ew", padx=3, pady=3)
             self.buttons.append(btn)
-        ttk.Label(controls, text="HTTPS restrito a IP · ambiente TEST · LiveKit remoto pendente.").grid(
-            row=4, column=0, columnspan=4, sticky="w", pady=(5, 0))
+        for i, (label, fn) in enumerate([("Instalar LiveKit", self.livekit),
+                ("Status LiveKit", lambda: self.livekit_action("status")),
+                ("Desativar LiveKit", lambda: self.livekit_action("disable"))]):
+            btn = ttk.Button(controls, text=label, command=fn, style="Action.TButton")
+            btn.grid(row=4, column=i, sticky="ew", padx=3, pady=3)
+            self.buttons.append(btn)
+        ttk.Label(controls, text="HTTPS e sinalização LiveKit restritos a IP · ambiente TEST.").grid(
+            row=5, column=0, columnspan=4, sticky="w", pady=(5, 0))
 
         metrics = ttk.LabelFrame(self, text="3. Recursos da VPS", padding=10)
         metrics.grid(row=3, column=0, padx=20, pady=(0, 10), sticky="ew")
@@ -284,6 +290,22 @@ class Manager(tk.Tk):
     def disable_https(self):
         if messagebox.askyesno("Desativar HTTPS", "Bloquear o acesso externo ao Gateway? A API privada continua ativa."):
             self.submit("Desativando HTTPS", lambda emit: self.remote.disable_https(PAYLOAD, emit))
+
+    def livekit(self):
+        domain = simpledialog.askstring("LiveKit", "Subdomínio de mídia (ex.: live.seudominio.com):", parent=self)
+        if not domain:
+            return
+        address = simpledialog.askstring("LiveKit", "IPv4 público da VPS (não o IP do seu PC):", parent=self)
+        if not address:
+            return
+        if messagebox.askyesno("Instalar LiveKit", "Configure HTTPS primeiro. Aponte o DNS A para a VPS, permita TCP 7881 e UDP 7882 apenas do IP de teste no firewall. Encerre lives/chamadas antes de continuar. Instalar?"):
+            self.submit("Instalando LiveKit", lambda emit: self.remote.livekit(
+                PAYLOAD, "enable", emit, domain.strip(), address.strip()))
+
+    def livekit_action(self, action):
+        if action == "disable" and not messagebox.askyesno("Desativar LiveKit", "Lives e chamadas ficarão indisponíveis. Continuar?"):
+            return
+        self.submit("LiveKit: " + action, lambda emit: self.remote.livekit(PAYLOAD, action, emit))
 
     def backup(self):
         if not messagebox.askyesno("Criar backup", "As APIs serão pausadas durante a cópia. Encerre lives e chamadas. O arquivo NÃO é criptografado e contém dados privados. Deseja continuar?"):
