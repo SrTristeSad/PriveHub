@@ -7,6 +7,10 @@ Duas implementações independentes da plataforma. Escolha a que se adapta à su
 - **[PHP](php/)**: PHP 8.2+, MySQL/MariaDB, armazenamento privado no servidor, player HTTP Range, álbuns por plano, envio em lote sem limite fixo da aplicação e chat SQL. Não depende de Google Drive, JSON como banco ou Ably. Veja o [guia PHP](php/Instalacao.html).
 - **[Google Apps Script](gscript/)**: dois Web Apps independentes, Google Drive e banco JSON privado. Sem VPS, Docker ou Google Sheets.
 
+## PHP — instalação facilitada
+
+Crie um banco MySQL/MariaDB vazio e um usuário dedicado no painel da hospedagem. Coloque uma chave aleatória em `setup.key` fora da raiz pública, abra `/install.php` por HTTPS e informe os dados do banco e do administrador. O instalador verifica requisitos, cria tabelas, prepara a pasta privada e grava `config.php` automaticamente sem sobrescrever configurações. Consulte o [tutorial visual](php/Instalacao.html). Não publique a chave, credenciais ou arquivos privados.
+
 ## PHP — álbuns e upload
 
 O painel Álbuns e mídias permite criar álbuns de fotos ou vídeos, filtrar por plano, tipo e situação, arrastar e enviar vários arquivos com progresso, visualizar miniaturas e mover arquivos entre rascunhos do mesmo tipo. Não há teto de tamanho ou quantidade no aplicativo; os limites de PHP, proxy, armazenamento e hospedagem continuam valendo. Um arquivo por requisição; não há upload fragmentado. O schema SQL existente é preservado. Links de mídia privada são assinados por sessão, com verificação de plano e status a cada requisição. Links externos de contato são validados na gravação e exibição. A proteção não é DRM. Consulte o [manual](php/Instalacao.html).

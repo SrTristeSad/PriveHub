@@ -18,7 +18,7 @@ if(PHP_SAPI!=='cli'){
     $webRoot=realpath($_SERVER['DOCUMENT_ROOT']??'');$privateRoot=realpath(dirname(__DIR__));
     if(!$webRoot||!$privateRoot||$privateRoot===$webRoot||str_starts_with($privateRoot,$webRoot.DIRECTORY_SEPARATOR))abort_request(503,'Configure a raiz web para php/public; app e config.php devem ficar fora dela.');
 }
-if (!is_file($configPath)) abort_request(503,'Copie config.example.php para config.php e configure a instalação.');
+if (!is_file($configPath)) abort_request(503,'Abra install.php para configurar a instalação.');
 $cfg = require $configPath;
 if (!is_array($cfg)) abort_request(503,'Configuração inválida.');
 date_default_timezone_set($cfg['timezone'] ?? 'America/Bahia');

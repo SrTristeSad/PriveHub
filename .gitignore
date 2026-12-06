@@ -7,3 +7,8 @@ php/config.php
 php/storage/*
 !php/storage/.gitignore
 *.sql.local
+php/setup.key
+php/.setup.lock
+php/.config-*
+setup.key
+.setup.lock

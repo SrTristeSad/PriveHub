@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
-// Copy to config.php (outside the public directory). Never commit real secrets.
+// Optional manual fallback: copy to config.php outside the public directory.
+// The browser installer normally generates config.php. Never commit real secrets.
 return [
     'dsn' => 'mysql:host=localhost;dbname=privehub;charset=utf8mb4',
     'db_user' => 'privehub',
