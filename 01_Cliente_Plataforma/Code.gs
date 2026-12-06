@@ -39,6 +39,8 @@ const PLAN_LABEL = {
 };
 
 const IMAGE_MIMES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+const NATIVE_VIDEO_MAX_BYTES = 8 * 1024 * 1024; // conservative pilot limit, not an Apps Script guarantee
+const NATIVE_VIDEO_MIMES = ['video/mp4', 'video/webm', 'video/ogg'];
 const VIDEO_MIMES = ['video/mp4', 'video/webm', 'video/ogg', 'video/quicktime', 'video/x-matroska', 'video/x-msvideo'];
 
 const PROP_KEYS = {
@@ -559,6 +561,8 @@ function getVideosFromFolder_(folder) {
         name: f.getName(),
         title: f.getName().replace(/\.[^/.]+$/, ''),
         size: formatSize_(f.getSize()),
+        sizeBytes: f.getSize(),
+        mimeType: f.getMimeType(),
         previewUrl: 'https://drive.google.com/file/d/' + f.getId() + '/preview',
         updatedAt: f.getLastUpdated().getTime()
       });
@@ -796,6 +800,7 @@ function getCollectionDetails(token, type, collectionId) {
         name: v.name,
         title: v.title,
         size: v.size,
+        nativeEligible: NATIVE_VIDEO_MIMES.includes(v.mimeType) && v.sizeBytes > 0 && v.sizeBytes <= NATIVE_VIDEO_MAX_BYTES,
         coverId: v.coverId || fallbackCoverId,
         previewUrl: v.previewUrl
       }));
@@ -908,5 +913,42 @@ function getImageData(token, fileId, mode) {
       success: false,
       error: err.message
     };
+  }
+}
+
+
+/** Native playback of small videos only. No public URL or owner OAuth token is returned. */
+function getNativeVideoData(token, fileId) {
+  try {
+    const client = validateSession_(token);
+    if (typeof fileId !== 'string' || !/^[A-Za-z0-9_-]{1,150}$/.test(fileId)) {
+      throw new Error('Arquivo inválido.');
+    }
+    const file = DriveApp.getFileById(fileId);
+    const structure = getStructureIds_();
+    const levels = getAllowedLevels_(client.plan);
+    // A video must be in the allowed video tree, not a photo folder.
+    const videoOnly = { levels: {} };
+    levels.forEach(level => {
+      if (structure.levels[level]) {
+        const id = structure.levels[level].videosId;
+        videoOnly.levels[level] = { fotosId: id, videosId: id };
+      }
+    });
+    if (file.isTrashed() || !isVideoFile_(file) || !isFileAllowedForPlan_(file, videoOnly, levels)) {
+      throw new Error('Vídeo indisponível ou não autorizado.');
+    }
+    const mime = file.getMimeType();
+    const size = file.getSize();
+    if (!NATIVE_VIDEO_MIMES.includes(mime) || size <= 0 || size > NATIVE_VIDEO_MAX_BYTES) {
+      return { success:false, reason:'UNSUPPORTED', error:'Este formato ou tamanho não é compatível com o player local.' };
+    }
+    const bytes = file.getBlob().getBytes();
+    if (bytes.length !== size || bytes.length > NATIVE_VIDEO_MAX_BYTES) {
+      throw new Error('O arquivo mudou. Atualize a coleção.');
+    }
+    return {success:true, mimeType:mime, base64:Utilities.base64Encode(bytes)};
+  } catch (err) {
+    return {success:false, reason:'DENIED_OR_ERROR', error:'Não foi possível carregar o vídeo. Confira o acesso e tente novamente.'};
   }
 }

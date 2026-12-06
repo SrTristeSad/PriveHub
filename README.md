@@ -1,6 +1,6 @@
 # PriveHub — Plataforma de conteúdo exclusivo
 
-**v0.3 — Nova interface do cliente, com JSON privado no Google Drive**
+**v0.4 — Player e galeria do cliente, com JSON privado no Google Drive**
 
 Dois Web Apps independentes em Google Apps Script, sem VPS e sem Google Sheets:
 - **Cliente:** login por código, catálogo de fotos e vídeos por plano e validação de sessões.
@@ -18,6 +18,16 @@ O painel é o único escritor do arquivo `privehub-clientes.json`. O cliente lê
 - Painel administrativo e backend JSON permanecem inalterados.
 
 Para atualizar uma implantação existente, substitua apenas o HTML Index do projeto cliente e publique nova versão. Teste a interface em seu navegador e celular.
+
+## Player e galeria — v0.4
+
+- Player HTML5 próprio para MP4, WebM e Ogg de até 8 MiB, sujeito ao codec suportado pelo navegador. O servidor valida sessão, plano e pasta antes de entregar os bytes privados via Apps Script. O navegador carrega o arquivo completo antes de reproduzir; não é streaming adaptativo.
+- Controle de velocidade, salto de 10 segundos, controles nativos e navegação entre vídeos. Tela cheia depende do navegador e das permissões do iframe do Apps Script.
+- Arquivos maiores ou incompatíveis oferecem uma alternativa explícita no player do Drive, com nova validação de acesso. Não é necessário tornar arquivos pequenos públicos. Vídeos privados maiores continuarão sujeitos às permissões do Drive; não altere o compartilhamento para contornar essa restrição.
+- Galeria em grade quadrada, visualizador em tela inteira, zoom 2×, setas, gestos laterais, faixa de até sete miniaturas e contador. Ao fechar, libera a mídia ativa e restaura foco.
+- O limite de 8 MiB é uma escolha conservadora desta versão, não uma garantia de quota do Google. Os arquivos são entregues ao navegador autorizado, não há DRM. Para vídeos grandes privados com player próprio, será necessário um serviço de streaming com suporte a HTTP Range ou HLS e autorização temporária.
+
+Atualização: substitua Code.gs e Index.html do projeto cliente, publique nova versão e teste com MP4 H.264/AAC pequeno, vídeo maior e diferentes planos. O admin e o JSON não mudam.
 
 ## Estrutura
 
@@ -70,6 +80,7 @@ Links de vídeos compartilhados publicamente no Drive podem ser acessados fora d
 ```bash
 node tests/json-storage.test.js
 node tests/client-navigation.test.js
+node tests/media-viewers.test.js
 ```
 
 Os testes simulam os serviços do Google; a implantação real no Apps Script, suas permissões e quotas ainda precisam ser verificadas.
