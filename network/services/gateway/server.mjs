@@ -8,7 +8,7 @@ function upstream(name,fallback){
   if(url.username||url.password||url.pathname!=='/'||url.search||url.hash||!['http:','https:'].includes(url.protocol)||(url.protocol==='http:'&&!['127.0.0.1','localhost','[::1]'].includes(url.hostname)))throw new Error('URL interna inválida: '+name);
   return url;
 }
-const routes=[['/v1/identity',upstream('IDENTITY_URL','http://127.0.0.1:8101')],['/v1/channels',upstream('CHANNELS_URL','http://127.0.0.1:8102')],['/v1/content',upstream('CONTENT_URL','http://127.0.0.1:8103')],['/v1/subscriptions',upstream('SUBSCRIPTIONS_URL','http://127.0.0.1:8105')]];
+const routes=[['/v1/identity',upstream('IDENTITY_URL','http://127.0.0.1:8101')],['/v1/channels',upstream('CHANNELS_URL','http://127.0.0.1:8102')],['/v1/content',upstream('CONTENT_URL','http://127.0.0.1:8103')],['/v1/subscriptions',upstream('SUBSCRIPTIONS_URL','http://127.0.0.1:8105')],['/v1/wallet',upstream('WALLET_URL','http://127.0.0.1:8106')]];
 const media=upstream('MEDIA_URL','http://127.0.0.1:8104');
 const transferTimeout=Number(process.env.TRANSFER_TIMEOUT_MS??1800000);
 if(!Number.isSafeInteger(transferTimeout)||transferTimeout<60000||transferTimeout>86400000)throw new Error('TRANSFER_TIMEOUT_MS inválido.');

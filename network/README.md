@@ -1,4 +1,4 @@
-# PriveHub Network — API v0.4
+# PriveHub Network — API v0.5
 
 Primeira etapa da edição multicanal. Independente de php/ e gscript/. Backend Node.js 22+ (JavaScript ESM), MySQL 8 / MariaDB 10.6, sem Docker obrigatório. O aplicativo React Native será consumidor do contrato HTTP; não está implementado nesta etapa.
 
@@ -12,6 +12,7 @@ Primeira etapa da edição multicanal. Independente de php/ e gscript/. Backend 
 | content | 8103 | Publicações, álbuns, revisão, curtidas e denúncias | privehub_content |
 | media | 8104 | Arquivos privados, upload e entrega por HTTP Range | privehub_media |
 | subscriptions | 8105 | Assinaturas por canal, períodos, concessões e autorização | privehub_subscriptions |
+| wallet | 8106 | Carteira de créditos de teste, reservas e razão contábil | privehub_wallet |
 
 Cada serviço é um processo independente, com .env próprio, scripts de inicialização e migração próprios e acesso SQL apenas ao seu banco. A pasta shared contém utilitários de transporte e regras puras; não é um serviço central, nem compartilha tabelas. Para deploy independente, inclua shared, package.json e dependências Node na unidade de entrega. Serviços internos aceitam conexões somente em 127.0.0.1 por padrão; não exponha as portas SQL ou internas à internet.
 
@@ -46,7 +47,7 @@ Repita o comando. INTERNAL_KEY deve ser igual em identity e channels; GATEWAY_KE
 
 Digite a senha de 12 a 128 bytes e termine a entrada (Ctrl+D no Linux/macOS, Ctrl+Z e Enter no Windows). O terminal pode ecoar a senha; use uma sessão privada ou redirecione de uma entrada protegida. Não use senha de exemplo. A API pública não cria contas administrativas.
 
-6. Abra seis terminais, um em cada pasta de serviço (inclua content, media e subscriptions; veja a configuração abaixo). Execute npm start em cada um. A API local fica em http://127.0.0.1:8100. Consulte /health no gateway e as portas internas separadamente para diagnosticar o banco. Use HTTP local apenas para testes fictícios. Para acesso em celular ou produção, configure um proxy reverso TLS para o gateway, firewall e supervisão de processos. Não abra os serviços diretamente. Se o proxy local sobrescrever X-Forwarded-For com um único IP real, configure TRUST_LOCAL_PROXY=true no gateway; do contrário mantenha false. Sem isso, o rate limit pode agrupar usuários do mesmo proxy.
+6. Abra sete terminais, um em cada pasta de serviço (inclua content, media, subscriptions e wallet; veja a configuração abaixo). Execute npm start em cada um. A API local fica em http://127.0.0.1:8100. Consulte /health no gateway e as portas internas separadamente para diagnosticar o banco. Use HTTP local apenas para testes fictícios. Para acesso em celular ou produção, configure um proxy reverso TLS para o gateway, firewall e supervisão de processos. Não abra os serviços diretamente. Se o proxy local sobrescrever X-Forwarded-For com um único IP real, configure TRUST_LOCAL_PROXY=true no gateway; do contrário mantenha false. Sem isso, o rate limit pode agrupar usuários do mesmo proxy.
 
 ## Adição do serviço Content (v0.2)
 
@@ -155,6 +156,51 @@ Copie services/subscriptions/.env.example para .env. Configure banco, IDENTITY_U
 
 Teste com dados fictícios: assine gratuitamente dois canais, compare níveis, confirme isolamento entre canais, recuse plano pago no endpoint gratuito, verifique expiração, revogação, cancelamento, tentativa de repetição, acesso direto a mídias, suspensão de conta/canal e indisponibilidade do serviço. Não conceda cortesia sem autorização administrativa. Não utilize dados de clientes ou valores reais até a homologação.
 
+## Adição do serviço Wallet (v0.5)
+
+Crie um banco de teste dedicado, com usuário exclusivo:
+
+    CREATE DATABASE privehub_wallet CHARACTER SET utf8mb4;
+    CREATE USER 'privehub_wallet'@'localhost' IDENTIFIED BY 'SUBSTITUA_POR_SENHA_UNICA_6';
+    GRANT ALL PRIVILEGES ON privehub_wallet.* TO 'privehub_wallet'@'localhost';
+
+Copie services/wallet/.env.example para .env. Configure banco e INTERNAL_KEY (o mesmo de Identity); gere dois novos segredos, WALLET_SUBSCRIPTION_KEY e WALLET_REALTIME_KEY, distintos entre si e das chaves existentes. Não coloque essas chaves nos aplicativos. Execute npm run migrate e npm start em services/wallet. Configure WALLET_URL=http://127.0.0.1:8106 no gateway e reinicie-o. O serviço exige WALLET_MODE=TEST e recusa iniciar com outro modo. Use apenas banco e dados fictícios. A porta 8106 permanece interna.
+
+### Modelo de contabilidade
+
+A unidade é crédito inteiro fictício, sem taxa de conversão para moeda. Não há PIX, cartão, recarga real, saque, transferência entre usuários ou repasse bancário. Cada conta possui saldos separados: USER (disponível), CREATOR (ganhos fictícios); HOLD representa reserva por operação, PLATFORM representa comissão e ISSUER é a contrapartida da emissão de teste. Apenas ISSUER pode ser negativo. Cada operação gera dois ou mais lançamentos cuja soma é zero. O saldo é atualizado na mesma transação, com bloqueios em ordem estável, limite seguro de saldo (10^12 créditos) e rejeição de saldo insuficiente. O limite por operação é de dez milhões de créditos fictícios.
+
+PLATFORM_FEE_BPS configura comissão em pontos-base, 1000 = 10% por padrão ilustrativo, não decisão comercial definitiva. A reserva congela a taxa e o valor da comissão. Arredondamento para baixo em créditos inteiros; o restante vai para a conta CREATOR. Exemplo: 100 créditos, 10 de comissão, 90 de ganho fictício. Ganho não pode ser gasto como saldo USER.
+
+O administrador pode emitir ou retirar créditos de teste de outro usuário adulto verificado mediante motivo. Não pode ajustar sua própria conta nem retirar mais do que o saldo disponível. Ajustes e operações usam requestId UUID, chave idempotente por ator administrativo ou serviço e hash de payload. Repetição idêntica não duplica o lançamento; reutilização com outros dados retorna conflito. Em reservas, referência única por serviço impede reserva duplicada por negócio. Os lançamentos não têm endpoint de edição ou exclusão; isso não impede alterações diretas por alguém com privilégios SQL. Em produção, use permissões restritas, auditoria independente, backups e segregação de funções.
+
+| Método | Rota pública | Acesso |
+|---|---|---|
+| GET | /v1/wallet/me | usuário adulto; saldos próprios |
+| GET | /v1/wallet/history?offset=0 | usuário adulto; extrato próprio |
+| POST | /v1/wallet/admin/issue | admin; accountId, amount, reason, requestId |
+| POST | /v1/wallet/admin/burn | admin; accountId, amount, reason, requestId |
+| GET | /v1/wallet/admin/operations | admin; operações |
+| GET | /v1/wallet/admin/operations/:id | admin; detalhes e lançamentos |
+| GET | /v1/wallet/admin/holds | admin; reservas e situação |
+
+### Contrato interno reservado para integração futura
+
+A API Wallet aceita chamadas somente de serviços confiáveis com cabeçalhos X-PriveHub-Wallet-Service (SUBSCRIPTION ou REALTIME) e X-PriveHub-Wallet-Key (chave do respectivo serviço). A criação também exige Authorization: Bearer do pagador; valor e beneficiário devem ser calculados e verificados pelo serviço chamador, nunca encaminhados diretamente do aplicativo. O Wallet verifica a sessão, titularidade do pagador e aprovação do criador. O gateway não encaminha /internal.
+
+| Método | Rota interna | Dados |
+|---|---|---|
+| POST | /internal/wallet/holds | referenceId, requestId, payerId, creatorId, amount |
+| GET | /internal/wallet/holds/:id | consultar reserva do próprio serviço |
+| POST | /internal/wallet/holds/:id/settle | requestId; confirma e distribui |
+| POST | /internal/wallet/holds/:id/release | requestId; devolve ao pagador |
+
+Fluxo: HELD → SETTLED ou RELEASED, sem retorno automático a HELD. O valor é debitado do saldo disponível na reserva, liquidado uma vez ou devolvido integralmente. Repetições idênticas retornam estado atual sem novo lançamento. Não há estorno de liquidação, reserva parcial ou expiração automática nesta etapa. A reserva não libera uma assinatura nem inicia uma chamada. A integração precisa de pedido durável, preço autoritativo, processamento idempotente, recuperação de falhas e compensações; não faça uma chamada de cobrança a partir do aplicativo. Planos pagos continuam indisponíveis pela API Subscription. A API Realtime ainda não existe. Nunca use a carteira de teste para compra de créditos reais.
+
+### Reconciliação
+
+Em services/wallet, execute npm run reconcile. O comando usa snapshot de leitura consistente e verifica saldo por conta versus soma dos lançamentos, operações balanceadas e saldos das reservas. Retorna código diferente de zero se encontrar inconsistências. Não altera dados nem corrige divergências automaticamente. Monitore reservas pendentes; ainda não existe rotina de recuperação de pedidos. Teste em SQL real operações concorrentes, falhas intermediárias e retries antes de qualquer uso. O modo atual não é uma carteira financeira homologada.
+
 ## Contrato inicial
 
 As respostas das APIs são JSON, exceto a entrega binária de mídia. Envie Content-Type: application/json nos corpos. Após login, use Authorization: Bearer <token>. O token é opaco, armazenado apenas como hash no banco, dura 12 horas e não contém privilégios embutidos. Logout revoga o token. Ainda não há refresh token, recuperação de senha, confirmação de e-mail ou MFA. Use armazenamento seguro de tokens nos futuros apps.
@@ -187,7 +233,7 @@ Para teste da revisão, o campo field aceita age (VERIFIED, REJECTED, PENDING), 
 
 ## Próximas etapas (não implementadas)
 
-- Wallet API: razão contábil imutável, transações idempotentes, saldo, repasses, sem cobrar valores reais até integrar provedor compatível.
+- Integração Wallet/Subscription e Wallet/Realtime: orquestração durável de pedidos, confirmação/reconciliação e compensação entre serviços; integração com provedor de pagamentos compatível, sem usar créditos de teste como dinheiro.
 - Realtime API: LiveKit self-hosted, tokens de sala de curta duração, lives gratuitas/exclusivas e chamadas privadas aceitas pelas duas partes; cobrança por minuto no servidor, não no cliente.
 - Admin web e dois apps React Native: PriveHub e PriveHub Studio.
 - Requisitos de produção: verificação de idade/identidade, consentimento e proteção de menores, denúncia, remoção rápida, interrupção de live, políticas de privacidade, backups, MFA administrativa, monitoramento e revisão de segurança.

@@ -1,0 +1,10 @@
+{
+  "name": "@privehub/wallet",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file=.env server.mjs",
+    "migrate": "node --env-file=.env migrate.mjs",
+    "reconcile": "node --env-file=.env reconcile.mjs"
+  }
+}

@@ -1,0 +1,44 @@
+CREATE TABLE IF NOT EXISTS wallet_accounts (
+ account_key VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
+ kind ENUM('USER','CREATOR','HOLD','PLATFORM','ISSUER') NOT NULL,
+ balance BIGINT NOT NULL DEFAULT 0,
+ created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ CHECK (balance BETWEEN -1000000000000 AND 1000000000000),
+ CHECK (kind='ISSUER' OR balance>=0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS wallet_operations (
+ id CHAR(36) CHARACTER SET ascii PRIMARY KEY,
+ scope VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ request_id CHAR(36) CHARACTER SET ascii NOT NULL,
+ kind ENUM('ISSUE_TEST','BURN_TEST','HOLD','SETTLE','RELEASE') NOT NULL,
+ payload_hash CHAR(64) CHARACTER SET ascii NOT NULL,
+ reference_id CHAR(36) CHARACTER SET ascii NULL,
+ reason VARCHAR(120) NOT NULL,
+ created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ UNIQUE(scope,request_id), INDEX(reference_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS wallet_entries (
+ operation_id CHAR(36) CHARACTER SET ascii NOT NULL,
+ account_key VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ delta BIGINT NOT NULL,
+ PRIMARY KEY(operation_id,account_key),
+ FOREIGN KEY(operation_id) REFERENCES wallet_operations(id) ON DELETE RESTRICT,
+ FOREIGN KEY(account_key) REFERENCES wallet_accounts(account_key) ON DELETE RESTRICT,
+ CHECK (delta<>0),
+ INDEX(account_key,operation_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS wallet_holds (
+ id CHAR(36) CHARACTER SET ascii PRIMARY KEY,
+ service ENUM('SUBSCRIPTION','REALTIME') NOT NULL,
+ reference_id CHAR(36) CHARACTER SET ascii NOT NULL,
+ payer_id CHAR(36) CHARACTER SET ascii NOT NULL,
+ creator_id CHAR(36) CHARACTER SET ascii NOT NULL,
+ amount INT UNSIGNED NOT NULL,
+ fee_bps SMALLINT UNSIGNED NOT NULL,
+ fee_amount INT UNSIGNED NOT NULL,
+ status ENUM('HELD','SETTLED','RELEASED') NOT NULL DEFAULT 'HELD',
+ created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ closed_at DATETIME NULL,
+ UNIQUE(service,reference_id), INDEX(payer_id), INDEX(creator_id), INDEX(status,created_at),
+ CHECK (amount>0), CHECK (fee_bps<=10000), CHECK (fee_amount<=amount)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
