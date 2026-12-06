@@ -1,4 +1,4 @@
-# PriveHub Network — API v0.5
+# PriveHub Network — API v0.6
 
 Primeira etapa da edição multicanal. Independente de php/ e gscript/. Backend Node.js 22+ (JavaScript ESM), MySQL 8 / MariaDB 10.6, sem Docker obrigatório. O aplicativo React Native será consumidor do contrato HTTP; não está implementado nesta etapa.
 
@@ -13,6 +13,7 @@ Primeira etapa da edição multicanal. Independente de php/ e gscript/. Backend 
 | media | 8104 | Arquivos privados, upload e entrega por HTTP Range | privehub_media |
 | subscriptions | 8105 | Assinaturas por canal, períodos, concessões e autorização | privehub_subscriptions |
 | wallet | 8106 | Carteira de créditos de teste, reservas e razão contábil | privehub_wallet |
+| realtime | 8107 | Controle de lives e chamadas, integração LiveKit | privehub_realtime |
 
 Cada serviço é um processo independente, com .env próprio, scripts de inicialização e migração próprios e acesso SQL apenas ao seu banco. A pasta shared contém utilitários de transporte e regras puras; não é um serviço central, nem compartilha tabelas. Para deploy independente, inclua shared, package.json e dependências Node na unidade de entrega. Serviços internos aceitam conexões somente em 127.0.0.1 por padrão; não exponha as portas SQL ou internas à internet.
 
@@ -31,7 +32,7 @@ O gateway não consulta banco. Channels valida a sessão via Identity a cada sol
 
 Ajuste a parte host das contas SQL conforme a configuração do servidor. Restrinja a conta ao banco correspondente; após a migração, considere um usuário separado apenas com permissões DML para execução normal.
 
-2. Em network/, execute npm install. Não é necessário instalar dependências em cada serviço; a resolução Node usa node_modules da raiz network. Node e o driver mysql2 são as únicas dependências de execução desta fase.
+2. Em network/, execute npm install. Não é necessário instalar dependências em cada serviço; a resolução Node usa node_modules da raiz network. Node e mysql2 são dependências comuns. Realtime instala adicionalmente livekit-server-sdk em sua pasta.
 
 3. Copie .env.example para .env dentro de cada pasta services/identity, services/channels e services/gateway. Defina senhas SQL. Gere dois segredos diferentes com:
 
@@ -47,7 +48,7 @@ Repita o comando. INTERNAL_KEY deve ser igual em identity e channels; GATEWAY_KE
 
 Digite a senha de 12 a 128 bytes e termine a entrada (Ctrl+D no Linux/macOS, Ctrl+Z e Enter no Windows). O terminal pode ecoar a senha; use uma sessão privada ou redirecione de uma entrada protegida. Não use senha de exemplo. A API pública não cria contas administrativas.
 
-6. Abra sete terminais, um em cada pasta de serviço (inclua content, media, subscriptions e wallet; veja a configuração abaixo). Execute npm start em cada um. A API local fica em http://127.0.0.1:8100. Consulte /health no gateway e as portas internas separadamente para diagnosticar o banco. Use HTTP local apenas para testes fictícios. Para acesso em celular ou produção, configure um proxy reverso TLS para o gateway, firewall e supervisão de processos. Não abra os serviços diretamente. Se o proxy local sobrescrever X-Forwarded-For com um único IP real, configure TRUST_LOCAL_PROXY=true no gateway; do contrário mantenha false. Sem isso, o rate limit pode agrupar usuários do mesmo proxy.
+6. Abra oito terminais, um em cada pasta de serviço (inclua content, media, subscriptions, wallet e realtime; veja a configuração abaixo). Execute npm start em cada um. A API local fica em http://127.0.0.1:8100. Consulte /health no gateway e as portas internas separadamente para diagnosticar o banco. Use HTTP local apenas para testes fictícios. Para acesso em celular ou produção, configure um proxy reverso TLS para o gateway, firewall e supervisão de processos. Não abra os serviços diretamente. Se o proxy local sobrescrever X-Forwarded-For com um único IP real, configure TRUST_LOCAL_PROXY=true no gateway; do contrário mantenha false. Sem isso, o rate limit pode agrupar usuários do mesmo proxy.
 
 ## Adição do serviço Content (v0.2)
 
@@ -195,11 +196,51 @@ A API Wallet aceita chamadas somente de serviços confiáveis com cabeçalhos X-
 | POST | /internal/wallet/holds/:id/settle | requestId; confirma e distribui |
 | POST | /internal/wallet/holds/:id/release | requestId; devolve ao pagador |
 
-Fluxo: HELD → SETTLED ou RELEASED, sem retorno automático a HELD. O valor é debitado do saldo disponível na reserva, liquidado uma vez ou devolvido integralmente. Repetições idênticas retornam estado atual sem novo lançamento. Não há estorno de liquidação, reserva parcial ou expiração automática nesta etapa. A reserva não libera uma assinatura nem inicia uma chamada. A integração precisa de pedido durável, preço autoritativo, processamento idempotente, recuperação de falhas e compensações; não faça uma chamada de cobrança a partir do aplicativo. Planos pagos continuam indisponíveis pela API Subscription. A API Realtime ainda não existe. Nunca use a carteira de teste para compra de créditos reais.
+Fluxo: HELD → SETTLED ou RELEASED, sem retorno automático a HELD. O valor é debitado do saldo disponível na reserva, liquidado uma vez ou devolvido integralmente. Repetições idênticas retornam estado atual sem novo lançamento. Não há estorno de liquidação, reserva parcial ou expiração automática nesta etapa. A reserva não libera uma assinatura nem inicia uma chamada. A integração precisa de pedido durável, preço autoritativo, processamento idempotente, recuperação de falhas e compensações; não faça uma chamada de cobrança a partir do aplicativo. Planos pagos continuam indisponíveis pela API Subscription. A API Realtime existe na v0.6, mas opera sem cobranças. Nunca use a carteira de teste para compra de créditos reais.
 
 ### Reconciliação
 
 Em services/wallet, execute npm run reconcile. O comando usa snapshot de leitura consistente e verifica saldo por conta versus soma dos lançamentos, operações balanceadas e saldos das reservas. Retorna código diferente de zero se encontrar inconsistências. Não altera dados nem corrige divergências automaticamente. Monitore reservas pendentes; ainda não existe rotina de recuperação de pedidos. Teste em SQL real operações concorrentes, falhas intermediárias e retries antes de qualquer uso. O modo atual não é uma carteira financeira homologada.
+
+## Adição do serviço Realtime (v0.6)
+
+Crie banco e usuário independentes:
+
+    CREATE DATABASE privehub_realtime CHARACTER SET utf8mb4;
+    CREATE USER 'privehub_realtime'@'localhost' IDENTIFIED BY 'SUBSTITUA_POR_SENHA_UNICA_7';
+    GRANT ALL PRIVILEGES ON privehub_realtime.* TO 'privehub_realtime'@'localhost';
+
+Instale o servidor LiveKit localmente, sem Docker obrigatório, seguindo https://docs.livekit.io/transport/self-hosting/ . Use uma instância isolada para esta plataforma. O SDK Node controla salas; não substitui o servidor de mídia. Consulte https://docs.livekit.io/reference/server-sdk-js/ . O arquivo network/services/realtime/livekit.example.yaml é um exemplo local e precisa de credenciais próprias. Não use --dev, pois as configurações de segurança e credenciais devem ser explícitas. O servidor precisa de room.auto_create: false; a variável LIVEKIT_AUTOCREATE_DISABLED=true é uma declaração do operador, não uma verificação remota do YAML. Teste que token sem roomCreate não recria sala encerrada. Não habilite egress/gravação ou serviços SIP para esta etapa.
+
+Em services/realtime execute npm install, copie .env.example para .env, configure banco, INTERNAL_KEY, URLs, LIVEKIT_API_KEY/SECRET e LIVEKIT_URL (HTTP loopback ou HTTPS) e LIVEKIT_PUBLIC_URL (WS loopback ou WSS). O app móvel precisa conseguir alcançar o endereço público WSS; loopback no celular aponta para o próprio aparelho. Gere REALTIME_CHANNEL_KEY e REALTIME_SUBSCRIPTION_KEY distintos, e compartilhe cada um somente com o serviço correspondente. Configure ambos também em channels e subscriptions, respectivamente. Configure REALTIME_URL no gateway. Execute npm run migrate e npm start em realtime; reinicie channels, subscriptions e gateway. As APIs internas continuam restritas a loopback. Use proxy TLS e portas de mídia documentadas pelo LiveKit para acesso remoto; não publique a API SQL/interna. Não use dados, imagens ou chamadas reais: REALTIME_MODE=TEST é obrigatório.
+
+### Lives e chamadas
+
+- Live: criador aprovado de canal ativo, declaração de consentimento/direitos, acesso gratuito (minimumLevel=0) ou nível mínimo de assinatura. Somente o host publica câmera/microfone; espectadores só recebem mídia. O feed consulta o LiveKit e mostra salas autorizadas quando o host estiver conectado e publicar uma faixa de áudio/vídeo não silenciada. Criar sala vazia não significa transmissão. Limite inicial de 30 espectadores (configurável de 1 a 99); máximo 2 horas por sessão. Várias salas independentes podem existir em canais diferentes. Sem gravação, RTMP/OBS, chat ou HLS nesta etapa.
+- Chamada: criador configura disponibilidade, áudio/vídeo e nível mínimo. Usuário adulto verificado solicita com consentConfirmed=true; convite dura 60 s, criador aceita expressamente ou recusa. Sala privada com máximo 2 participantes. Áudio permite somente microfone; vídeo permite câmera e microfone. Não há captura obrigatória. Duração máxima 30 min; chamada sem cobrança. Uma conta só pode ocupar uma sessão de publicação/chamada por vez (inclusive convites pendentes); espectadores de lives não ocupam esse slot. Intervalo de 2 min por par/canal entre convites. Bloqueio entre contas impede novas chamadas e solicita encerramento das atuais. Sem notificações push; app poderá consultar incoming. Não há agenda nesta etapa.
+- A API gera tokens de ingresso de 60 s para uma sala específica e identidade derivada da sessão, sem poderes de criar, gravar ou administrar salas. O LiveKit pode renovar tokens em conexões existentes; TTL não encerra conexão. Tokens self-hosted já emitidos podem ser reutilizados enquanto válidos, portanto o servidor deve desativar criação automática. A API não emite novo token para sala encerrada, conta inelegível ou acesso revogado. Identidades são UUIDs, não e-mail, mas participantes poderão ver identificadores LiveKit. A mídia usa a proteção padrão do transporte LiveKit; não há criptografia ponta a ponta configurada.
+- Encerrar altera SQL primeiro e solicita remoção da sala LiveKit. Se o servidor de mídia falhar, cleanupPending indica trabalho pendente; a rotina periódica tenta novamente. A checagem rotativa (a cada 10 s, até 20 salas por ciclo, lotes de quatro) verifica validade, canal, contas e assinaturas, remove participantes inelegíveis ou encerra sala. Não é revogação instantânea: atraso depende de carga, falhas e conexões/tokens existentes. Se Realtime parar, a checagem para. Em produção, supervisione processo, alertas, controle de emergência externo e teste o comportamento de revogação. A criação de sala e SQL não são uma transação distribuída; a rotina também tenta remover salas órfãs antigas na instância dedicada. Não reutilize nomes de salas.
+- Denúncias por participantes ou usuários com token previamente emitido; filas administrativas priorizam idade/consentimento e admin pode encerrar salas. Declaração de consentimento não verifica identidade nem consentimento real de terceiros. Antes de uso real implemente verificação, procedimentos de denúncia/remoção e moderação em tempo real, proteção de dados, limites contra abuso e testes de segurança. Admin não recebe token para entrar em chamada de terceiros.
+
+| Método | Rota | Acesso / corpo |
+|---|---|---|
+| GET | /v1/realtime/lives | adulto verificado; feed de lives autorizadas |
+| GET / PATCH | /v1/realtime/channels/:id/availability | GET adulto; PATCH dono, available, allowAudio, allowVideo, minimumLevel |
+| POST | /v1/realtime/channels/:id/live | dono; title, minimumLevel, requestId, rightsConfirmed:true |
+| POST | /v1/realtime/channels/:id/call | adulto; kind AUDIO/VIDEO, requestId, consentConfirmed:true |
+| GET | /v1/realtime/calls/incoming | criador; convites pendentes |
+| GET | /v1/realtime/rooms/mine | titular; histórico das próprias salas |
+| GET | /v1/realtime/rooms/:id | participantes, admin ou espectador autorizado de live |
+| POST | /v1/realtime/rooms/:id/accept | host; consentConfirmed:true |
+| POST | /v1/realtime/rooms/:id/decline | host |
+| POST | /v1/realtime/rooms/:id/token | participante autorizado; retorna url, token, expiresIn |
+| POST | /v1/realtime/rooms/:id/end | host, convidado ou admin; reason opcional |
+| POST | /v1/realtime/rooms/:id/report | participante ou espectador com acesso registrado; category, detail |
+| POST / DELETE | /v1/realtime/blocks/:accountId | bloqueio de chamadas |
+| GET | /v1/realtime/admin/rooms | admin |
+| GET | /v1/realtime/admin/reports | admin |
+
+Teste local com usuários fictícios: canal suspenso, plano insuficiente, espectadores sem permissão de publicar, chamada antes/depois de aceitação, terceiro bloqueado, áudio sem câmera, cancelamento, fim de sala, reconexão com token antigo, falha de LiveKit/SQL, limpeza de órfãos e reinício. Não use créditos nem conecte pagamentos reais. O SDK e o servidor ainda precisam ser executados e homologados. Referência para criação automática e revogação: https://docs.livekit.io/intro/basics/rooms-participants-tracks/rooms/ e https://docs.livekit.io/frontends/reference/tokens-grants/ .
 
 ## Contrato inicial
 
@@ -234,7 +275,7 @@ Para teste da revisão, o campo field aceita age (VERIFIED, REJECTED, PENDING), 
 ## Próximas etapas (não implementadas)
 
 - Integração Wallet/Subscription e Wallet/Realtime: orquestração durável de pedidos, confirmação/reconciliação e compensação entre serviços; integração com provedor de pagamentos compatível, sem usar créditos de teste como dinheiro.
-- Realtime API: LiveKit self-hosted, tokens de sala de curta duração, lives gratuitas/exclusivas e chamadas privadas aceitas pelas duas partes; cobrança por minuto no servidor, não no cliente.
+- Realtime: integração de cobrança por minuto no servidor, chat moderado, notificações push, moderação operacional, testes de revogação/segurança e escalabilidade.
 - Admin web e dois apps React Native: PriveHub e PriveHub Studio.
 - Requisitos de produção: verificação de idade/identidade, consentimento e proteção de menores, denúncia, remoção rápida, interrupção de live, políticas de privacidade, backups, MFA administrativa, monitoramento e revisão de segurança.
 

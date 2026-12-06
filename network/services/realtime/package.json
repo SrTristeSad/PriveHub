@@ -1,0 +1,12 @@
+{
+  "name": "@privehub/realtime",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file=.env server.mjs",
+    "migrate": "node --env-file=.env migrate.mjs"
+  },
+  "dependencies": {
+    "livekit-server-sdk": "^2.20.1"
+  }
+}

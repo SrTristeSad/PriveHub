@@ -52,9 +52,10 @@ server(async(req,res,url)=>{
     if(pid&&!plan)fail(404,'not_found','Plano indisponível.');
     return json(res,200,{channel:{id:c.id,ownerId:c.owner_id,status:c.status,creatorVerified:creator(owner)},plan:plan?planView(plan):null});
   }
-  if(method==='POST'&&path==='/internal/content/channels'){
-    const key=process.env.CONTENT_KEY;
-    if(!key||!/^[a-f0-9]{64}$/i.test(key)||!equalSecret(req.headers['x-privehub-content-key'],key))fail(403,'forbidden','Acesso interno necessário.');
+  if(method==='POST'&&['/internal/content/channels','/internal/realtime/channels'].includes(path)){
+    const realtime=path==='/internal/realtime/channels';
+    const key=realtime?process.env.REALTIME_CHANNEL_KEY:process.env.CONTENT_KEY;
+    if(!key||!/^[a-f0-9]{64}$/i.test(key)||!equalSecret(req.headers[realtime?'x-privehub-realtime-channel-key':'x-privehub-content-key'],key))fail(403,'forbidden','Acesso interno necessário.');
     const data=await body(req);
     if(!Array.isArray(data.ids)||data.ids.length>60)fail(400,'invalid_ids','Lista inválida.');
     const ids=[...new Set(data.ids.map(uuid))];if(!ids.length)return json(res,200,{channels:[]});

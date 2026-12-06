@@ -1,0 +1,13 @@
+port: 7880
+rtc:
+  tcp_port: 7881
+  port_range_start: 50000
+  port_range_end: 50020
+  use_external_ip: false
+room:
+  auto_create: false
+  empty_timeout: 120
+  departure_timeout: 30
+  enable_remote_unmute: false
+keys:
+  REPLACE_WITH_PRIVATE_API_KEY: REPLACE_WITH_RANDOM_SECRET_AT_LEAST_32_CHARS

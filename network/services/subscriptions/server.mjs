@@ -82,6 +82,17 @@ async function change(actor,id,data,action){
 server(async(req,res,url)=>{
   const method=req.method,path=url.pathname;
   if(method==='GET'&&path==='/health'){await one(db,'SELECT 1 AS ok');return json(res,200,{service:'subscriptions',status:'ok'});}
+  if(method==='POST'&&path==='/internal/realtime/entitlements'){
+    const key=process.env.REALTIME_SUBSCRIPTION_KEY;
+    if(!key||!/^[a-f0-9]{64}$/i.test(key)||!equalSecret(req.headers['x-privehub-realtime-subscription-key'],key))fail(403,'forbidden','Acesso interno necessário.');
+    const data=await body(req),cid=uuid(data.channelId);
+    if(!Array.isArray(data.accountIds)||data.accountIds.length>100)fail(400,'invalid_ids','Lista inválida.');
+    const ids=[...new Set(data.accountIds.map(uuid))];if(!ids.length)return json(res,200,{entitlements:[]});
+    const users=new Set((await accounts(ids)).filter(adult).map(a=>a.id));
+    const marks=ids.map(()=>'?').join(','),now=await clock(db);
+    const r=await rows(db,"SELECT * FROM subscriptions WHERE channel_id=? AND account_id IN ("+marks+") AND status='ACTIVE' AND starts_at<=UTC_TIMESTAMP() AND expires_at>UTC_TIMESTAMP()",[cid,...ids]);
+    return json(res,200,{entitlements:r.filter(s=>users.has(s.account_id)).map(s=>entitlement(s,s.account_id,cid,now)).filter(Boolean)});
+  }
   if(method==='POST'&&path==='/internal/subscriptions/entitlements'){
     if(!equalSecret(req.headers['x-privehub-subscription-content-key'],contentKey))fail(403,'forbidden','Acesso interno necessário.');
     const actor=await identify(req),data=await body(req);
