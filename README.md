@@ -2,7 +2,9 @@
 
 **v0.10 — Plataforma de conteúdo exclusivo com lives e chat**
 
-Duas implementações independentes da plataforma. Escolha a que se adapta à sua hospedagem.
+Três implementações independentes da plataforma. Escolha a que se adapta à sua hospedagem.
+
+- **[Network](network/)**: nova API multicanal em microsserviços Node.js/MySQL, primeira etapa com gateway, identidade, canais e planos. Apps React Native, conteúdo e LiveKit ainda em desenvolvimento. Veja [instalação e contrato da API](network/README.md).
 
 - **[PHP](php/)**: PHP 8.2+, MySQL/MariaDB, armazenamento privado no servidor, player HTTP Range, álbuns por plano, envio em lote sem limite fixo da aplicação e chat SQL. Não depende de Google Drive, JSON como banco ou Ably. Veja o [guia PHP](php/Instalacao.html).
 - **[Google Apps Script](gscript/)**: dois Web Apps independentes, Google Drive e banco JSON privado. Sem VPS, Docker ou Google Sheets.
@@ -31,6 +33,7 @@ O painel Álbuns e mídias permite criar álbuns de fotos ou vídeos, filtrar po
 
 ```text
 PriveHub/
+  network/                   # edição multicanal, microsserviços
   php/                       # edição PHP / MySQL
   gscript/
     01_Cliente_Plataforma/   # Code.gs e Index.html

@@ -1,0 +1,8 @@
+{
+  "name": "@privehub/gateway",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file=.env server.mjs"
+  }
+}

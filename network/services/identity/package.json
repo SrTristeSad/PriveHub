@@ -1,0 +1,10 @@
+{
+  "name": "@privehub/identity",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file=.env server.mjs",
+    "migrate": "node --env-file=.env migrate.mjs",
+    "admin:create": "node --env-file=.env create-admin.mjs"
+  }
+}
