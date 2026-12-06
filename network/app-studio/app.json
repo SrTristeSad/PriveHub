@@ -1,0 +1,20 @@
+{
+  "expo": {
+    "name": "PriveHub Studio",
+    "slug": "privehub-studio",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "android": {
+      "package": "com.privehub.studio",
+      "allowBackup": false
+    },
+    "ios": {
+      "bundleIdentifier": "com.privehub.studio",
+      "supportsTablet": true
+    },
+    "plugins": [
+      "expo-document-picker"
+    ]
+  }
+}

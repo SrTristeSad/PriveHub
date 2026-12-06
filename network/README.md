@@ -1,6 +1,6 @@
-# PriveHub Network — API v0.9
+# PriveHub Network — API v0.10
 
-Primeira etapa da edição multicanal. Independente de php/ e gscript/. Backend Node.js 22+ (JavaScript ESM), MySQL 8 / MariaDB 10.6, sem Docker obrigatório. O aplicativo React Native será consumidor do contrato HTTP; não está implementado nesta etapa.
+Primeira etapa da edição multicanal. Independente de php/ e gscript/. Backend Node.js 22+ (JavaScript ESM), MySQL 8 / MariaDB 10.6, sem Docker obrigatório. O PriveHub Studio inicia a camada móvel React Native; o aplicativo dos usuários ainda está pendente.
 
 ## Serviços
 
@@ -27,6 +27,10 @@ A versão 0.8 adiciona um [gerenciador local](manager/README.md) para gerar conf
 ## Painel administrativo web (v0.9)
 
 O [PriveHub Admin](admin/README.md) é um servidor web independente em 127.0.0.1:8090, sem acesso SQL direto, conectado ao Gateway. Inicie as APIs com Manager e, em outro terminal, copie admin/.env.example para admin/.env e execute npm start dentro de admin/. O painel usa a conta administrativa de Identity. Ainda não é destinado a produção nem acesso remoto. As APIs Identity e Content agora oferecem listagens administrativas paginadas de contas e publicações; reinicie os serviços após atualizar. Não há alterações de schema nesta etapa.
+
+## Aplicativo dos criadores (v0.10)
+
+O [PriveHub Studio](app-studio/README.md) usa React Native, Expo e TypeScript. Gerencia canais, planos, rascunhos, álbuns, anexos, assinantes, créditos de teste e notificações pelo Gateway. A câmera/microfone e aceitação de chamadas ainda não estão integradas ao SDK LiveKit nativo. O app não possui banco próprio nem credenciais internas. Leia o manual para testar em um emulador; nenhuma API deve ser exposta diretamente ao celular.
 
 ## Instalação local, sem Docker
 
@@ -328,7 +332,7 @@ Para teste da revisão, o campo field aceita age (VERIFIED, REJECTED, PENDING), 
 
 - Integração Wallet/Subscription e Wallet/Realtime: orquestração durável de pedidos, confirmação/reconciliação e compensação entre serviços; integração com provedor de pagamentos compatível, sem usar créditos de teste como dinheiro.
 - Realtime: integração de cobrança por minuto no servidor, chat moderado, notificações push, moderação operacional, testes de revogação/segurança e escalabilidade.
-- Dois apps React Native: PriveHub e PriveHub Studio. O painel Admin web local foi iniciado na v0.9.
+- PriveHub (app de usuários) e expansão do Studio: reprodução de mídia, LiveKit nativo, notificações push e homologação. O painel Admin web local foi iniciado na v0.9.
 - Requisitos de produção: verificação de idade/identidade, consentimento e proteção de menores, denúncia, remoção rápida, interrupção de live, políticas de privacidade, backups, MFA administrativa, monitoramento e revisão de segurança.
 
 ## Validação

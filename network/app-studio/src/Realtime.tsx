@@ -1,0 +1,17 @@
+import React,{useState} from 'react';
+import {Alert,View} from 'react-native';
+import type {Api} from './api';
+import {uuid} from './api';
+import type {Availability,Channel,Page,Plan,Room} from './types';
+import {Button,Card,Choice,Feedback,H,Screen,T,Toggle,useAction,useLoad,styles} from './ui';
+export function Realtime({api,channel}:{api:Api;channel:Channel}){
+ const cid=uuid(channel.id),a=useAction(),d=useLoad(async()=>{
+  const [pref,plans,calls,rooms]=await Promise.all([api<{availability:Availability}>('/v1/realtime/channels/'+cid+'/availability'),api<{plans:Plan[]}>('/v1/channels/'+cid),api<Page<Room>>('/v1/realtime/calls/incoming'),api<Page<Room>>('/v1/realtime/rooms/mine')]);
+  return {pref:pref.availability,plans:plans.plans.filter(x=>x.status==='ACTIVE'),calls:calls.items.filter(x=>x.channelId===cid),rooms:rooms.items.filter(x=>x.channelId===cid)};
+ },cid);
+ return <Screen><H>Lives e chamadas</H><T muted>Controle experimental. O SDK nativo LiveKit ainda não foi integrado; não há transmissão de câmera, microfone ou aceitação de chamadas pelo aplicativo nesta versão.</T><Feedback busy={d.busy} error={d.error}/>{d.data&&<><Preferences api={api} channel={channel} pref={d.data.pref} plans={d.data.plans} onDone={d.reload}/><H>Convites pendentes</H>{d.data.calls.length===0&&<T muted>Nenhum convite nesta página.</T>}{d.data.calls.map(r=><Card key={r.id}><H>{r.kind==='AUDIO'?'Chamada de voz':'Videochamada'}</H><T muted>Expira (UTC): {r.expiresAt}</T><Button secondary label="Recusar" disabled={a.busy} onPress={()=>void a.run(async()=>{await api('/v1/realtime/rooms/'+uuid(r.id)+'/decline','POST',{});d.reload();})}/></Card>)}<H>Histórico recente</H>{d.data.rooms.map(r=><Card key={r.id}><H>{r.title}</H><T>{r.kind} · {r.status}</T>{['ACTIVE','INVITED'].includes(r.status)&&<Button secondary label="Encerrar sessão" disabled={a.busy} onPress={()=>Alert.alert('Encerrar sessão?','A API solicitará o encerramento da sala.',[{text:'Cancelar'},{text:'Encerrar',onPress:()=>void a.run(async()=>{await api('/v1/realtime/rooms/'+uuid(r.id)+'/end','POST',{reason:'studio_end'});d.reload();})}])}/>}</Card>)}</>}<Feedback {...a}/><Button secondary label="Atualizar convites e salas" onPress={d.reload}/><T muted>Exibe a primeira página das salas da conta, filtrada pelo canal atual. Notificações push e toque em segundo plano ainda não existem.</T></Screen>;
+}
+function Preferences({api,channel,pref,plans,onDone}:{api:Api;channel:Channel;pref:Availability;plans:Plan[];onDone:()=>void}){
+ const [audio,A]=useState(pref.allowAudio),[video,V]=useState(pref.allowVideo),[level,L]=useState(String(pref.minimumLevel)),a=useAction();
+ return <Card><H>Preferências de chamadas</H><T>Disponibilidade no servidor: {pref.available?'Ativa':'Desativada'}{pref.busy?' · ocupado':''}</T><Toggle label="Permitir áudio" value={audio} onChange={A}/><Toggle label="Permitir vídeo" value={video} onChange={V}/><Choice label="Acesso mínimo" value={level} options={[{value:'0',label:'Gratuito'},...plans.map(x=>({value:String(x.level),label:x.name}))]} onChange={L}/><T muted>O aplicativo salva as preferências com disponibilidade desativada até o SDK de chamadas estar funcionando. Isso não encerra automaticamente uma chamada ativa.</T><Feedback {...a}/><Button label="Salvar e manter indisponível" disabled={a.busy} onPress={()=>void a.run(async()=>{await api('/v1/realtime/channels/'+uuid(channel.id)+'/availability','PATCH',{available:false,allowAudio:audio,allowVideo:video,minimumLevel:Number(level)});onDone();})}/></Card>;
+}

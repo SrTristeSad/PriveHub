@@ -1,0 +1,12 @@
+export type Account={id:string;name:string;email:string;role:string;status:string;ageStatus:string;creatorStatus:string};
+export type Channel={id:string;ownerId:string;handle:string;name:string;bio:string;status:string};
+export type Plan={id:string;channelId:string;name:string;description:string;priceCents:number;level:number;status:string};
+export type Album={id:string;channelId:string;title:string};
+export type Visibility='FREE'|'PROMOTIONAL'|'EXCLUSIVE';
+export type Post={id:string;channelId:string;albumId:string|null;title:string;body:string;visibility:Visibility;minimumLevel:number|null;status:string;rightsConfirmed:boolean;consentReference:string|null;revision:number;createdAt:string};
+export type Media={id:string;mime:string;sizeBytes:number;url:string};
+export type Subscription={id:string;accountId:string;planName:string;level:number;status:string;expiresAt:string};
+export type Availability={available:boolean;allowAudio:boolean;allowVideo:boolean;minimumLevel:number;busy?:boolean};
+export type Room={id:string;channelId:string;title:string;kind:string;status:string;expiresAt:string;guestId:string|null};
+export type Notice={id:string;type:string;label:string;createdAt:string;readAt:string|null};
+export type Page<T>={items:T[];nextOffset:number|null};
