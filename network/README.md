@@ -1,4 +1,4 @@
-# PriveHub Network — API v0.7
+# PriveHub Network — API v0.8
 
 Primeira etapa da edição multicanal. Independente de php/ e gscript/. Backend Node.js 22+ (JavaScript ESM), MySQL 8 / MariaDB 10.6, sem Docker obrigatório. O aplicativo React Native será consumidor do contrato HTTP; não está implementado nesta etapa.
 
@@ -19,6 +19,10 @@ Primeira etapa da edição multicanal. Independente de php/ e gscript/. Backend 
 Cada serviço é um processo independente, com .env próprio, scripts de inicialização e migração próprios e acesso SQL apenas ao seu banco. A pasta shared contém utilitários de transporte e regras puras; não é um serviço central, nem compartilha tabelas. Para deploy independente, inclua shared, package.json e dependências Node na unidade de entrega. Serviços internos aceitam conexões somente em 127.0.0.1 por padrão; não exponha as portas SQL ou internas à internet.
 
 O gateway não consulta banco. Channels valida a sessão via Identity a cada solicitação e consulta o estado de verificação do proprietário para descoberta. Chamadas internas usam segredo de serviço, diferente do segredo do gateway. Se Identity estiver indisponível, Channels falha de forma fechada, sem conceder autorização. Não há transação distribuída: uma operação já iniciada pode terminar após revogação concorrente. Novas solicitações revalidam a autorização.
+
+## Instalação facilitada — PriveHub Manager
+
+A versão 0.8 adiciona um [gerenciador local](manager/README.md) para gerar configurações e chaves, instalar dependências, migrar bancos, executar diagnósticos e iniciar os nove serviços no mesmo terminal, com LiveKit opcional. Não substitui a instalação do MySQL/MariaDB ou do binário LiveKit. Em network/, execute `npm run manager -- init` e siga o manual. A instalação manual abaixo continua disponível para serviços independentes ou máquinas separadas.
 
 ## Instalação local, sem Docker
 

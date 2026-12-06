@@ -4,7 +4,7 @@
 
 Três implementações independentes da plataforma. Escolha a que se adapta à sua hospedagem.
 
-- **[Network](network/)**: nova API multicanal em microsserviços Node.js/MySQL, com gateway, identidade, canais, planos, conteúdo (gratuito, promocional e exclusivo, álbuns, revisão e denúncias) armazenamento privado de mídia com HTTP Range e assinaturas independentes por canal carteira contábil de créditos de teste e controle experimental de lives/chamadas com LiveKit próprio e notificações persistentes. Apps React Native, conteúdo e LiveKit ainda em desenvolvimento. Veja [instalação e contrato da API](network/README.md).
+- **[Network](network/)**: nova API multicanal em microsserviços Node.js/MySQL, com gateway, identidade, canais, planos, conteúdo (gratuito, promocional e exclusivo, álbuns, revisão e denúncias) armazenamento privado de mídia com HTTP Range e assinaturas independentes por canal carteira contábil de créditos de teste e controle experimental de lives/chamadas com LiveKit próprio e notificações persistentes. Apps React Native, conteúdo e LiveKit ainda em desenvolvimento. Veja [instalação e contrato da API](network/README.md) e [PriveHub Manager](network/manager/README.md), para instalar e supervisionar os microsserviços em um terminal.
 
 - **[PHP](php/)**: PHP 8.2+, MySQL/MariaDB, armazenamento privado no servidor, player HTTP Range, álbuns por plano, envio em lote sem limite fixo da aplicação e chat SQL. Não depende de Google Drive, JSON como banco ou Ably. Veja o [guia PHP](php/Instalacao.html).
 - **[Google Apps Script](gscript/)**: dois Web Apps independentes, Google Drive e banco JSON privado. Sem VPS, Docker ou Google Sheets.
