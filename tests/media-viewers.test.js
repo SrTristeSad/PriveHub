@@ -55,4 +55,4 @@ async function testMediaUI(html) {
   return tests;
 }
 const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
-(async()=>{for(const test of [...testNativeMedia(read('01_Cliente_Plataforma/Code.gs')),...await testMediaUI(read('01_Cliente_Plataforma/Index.html'))])console.log('PASS',test);})().catch(error=>{console.error(error);process.exitCode=1});
+(async()=>{for(const test of [...testNativeMedia(read('gscript/01_Cliente_Plataforma/Code.gs')),...await testMediaUI(read('gscript/01_Cliente_Plataforma/Index.html'))])console.log('PASS',test);})().catch(error=>{console.error(error);process.exitCode=1});

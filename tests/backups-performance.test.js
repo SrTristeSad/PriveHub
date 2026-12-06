@@ -51,4 +51,4 @@ function testCache(html){
  ok('refresh invalidates pending media',js.includes("sessionGeneration++;\n  IMAGE_INFLIGHT.clear();"));
  return tests;
 }
-for(const name of [...testBackups(read('02_Administracao_JSON/Code.gs')),...testCache(read('01_Cliente_Plataforma/Index.html'))])console.log('PASS',name);
+for(const name of [...testBackups(read('gscript/02_Administracao_JSON/Code.gs')),...testCache(read('gscript/01_Cliente_Plataforma/Index.html'))])console.log('PASS',name);

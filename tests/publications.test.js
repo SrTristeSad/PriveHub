@@ -66,4 +66,4 @@ function testPublications(clientCode,adminCode){
  ok('locks released',!locked);
  return tests;
 }
-for(const name of testPublications(read('01_Cliente_Plataforma/Code.gs'),read('02_Administracao_JSON/Code.gs')))console.log('PASS',name);
+for(const name of testPublications(read('gscript/01_Cliente_Plataforma/Code.gs'),read('gscript/02_Administracao_JSON/Code.gs')))console.log('PASS',name);

@@ -88,18 +88,19 @@ Teste MP4 H.264/AAC pequeno, vídeo maior e diferentes planos.
 
 ## Estrutura
 
-- `01_Cliente_Plataforma/` — Code.gs, Index.html e wrapper opcional.
-- `02_Administracao_JSON/` — Code.gs e Index.html.
+- `gscript/` — implementação Google Apps Script (dois projetos independentes).
+- `gscript/01_Cliente_Plataforma/` — Code.gs, Index.html e wrapper opcional.
+- `gscript/02_Administracao_JSON/` — Code.gs e Index.html.
 - `03_Tutoriais_Instalacao/` — instalação e migração.
 - `examples/clientes.example.json` — banco vazio, sem dados reais.
 - `tests/json-storage.test.js` — testes com serviços Apps Script simulados.
 
 ## Instalação
 
-1. Crie um projeto Apps Script para o admin, copie `02_Administracao_JSON/Code.gs` e crie o HTML `Index` com o conteúdo correspondente.
+1. Crie um projeto Apps Script para o admin, copie `gscript/02_Administracao_JSON/Code.gs` e crie o HTML `Index` com o conteúdo correspondente.
 2. Execute `configurarGerenciador` no editor e autorize o Drive. Guarde o e-mail, a senha inicial (quando gerada) e o ID do JSON exibidos no registro. Reexecutar a função com o ID configurado não cria outro arquivo.
 3. Implante o admin como Web App, executar como você, acesso **somente você**.
-4. Crie ou atualize o projeto Apps Script do cliente com os arquivos em `01_Cliente_Plataforma/`. Em Configurações do projeto > Propriedades do script, crie `PRIVEHUB_CLIENTS_JSON_ID_V1` com o ID obtido no passo 2. Ambos os projetos devem usar a mesma conta proprietária e o mesmo fuso horário.
+4. Crie ou atualize o projeto Apps Script do cliente com os arquivos em `gscript/01_Cliente_Plataforma/`. Em Configurações do projeto > Propriedades do script, crie `PRIVEHUB_CLIENTS_JSON_ID_V1` com o ID obtido no passo 2. Ambos os projetos devem usar a mesma conta proprietária e o mesmo fuso horário.
 5. Execute `instalarPlataforma` no editor. Personalize os textos e o contato em `APP_CONFIG`. A estrutura de mídia existente é preservada quando suas propriedades estão intactas.
 6. Implante o cliente como Web App, executar como você, acesso qualquer pessoa. Cadastre um cliente de teste no admin e teste o acesso no cliente.
 

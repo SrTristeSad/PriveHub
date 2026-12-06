@@ -13,4 +13,4 @@ function runDiagnosticTests(code){
  owner=false;let denied=false;try{api.runInstallChecks_([])}catch(e){denied=true}ok("non-owner denied",denied);
  return checks;
 }
-for(const p of ['01_Cliente_Plataforma/Code.gs','02_Administracao_JSON/Code.gs'])for(const name of runDiagnosticTests(fs.readFileSync(path.join(__dirname,'..',p),'utf8')))console.log('PASS',p,name);
+for(const p of ['gscript/01_Cliente_Plataforma/Code.gs','gscript/02_Administracao_JSON/Code.gs'])for(const name of runDiagnosticTests(fs.readFileSync(path.join(__dirname,'..',p),'utf8')))console.log('PASS',p,name);

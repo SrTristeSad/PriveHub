@@ -41,4 +41,4 @@ function testAdminAccount(code,html){
   ok('admin UI credential form',html.includes('adminLogin(email,pass)')&&html.includes('adminUpdateAccount(token,payload)'));
   return tests;
 }
-for(const name of testAdminAccount(read('02_Administracao_JSON/Code.gs'),read('02_Administracao_JSON/Index.html')))console.log('PASS',name);
+for(const name of testAdminAccount(read('gscript/02_Administracao_JSON/Code.gs'),read('gscript/02_Administracao_JSON/Index.html')))console.log('PASS',name);

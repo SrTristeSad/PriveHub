@@ -54,4 +54,4 @@ function runAuthTests(c,a,adminHtml){
   ok('admin login forms use email and password',adminHtml.includes('id="cPassword"')&&adminHtml.includes('id="ePassword"'));
   return tests;
 }
-for(const t of runAuthTests(read('01_Cliente_Plataforma/Code.gs'),read('02_Administracao_JSON/Code.gs'),read('02_Administracao_JSON/Index.html')))console.log('PASS',t);
+for(const t of runAuthTests(read('gscript/01_Cliente_Plataforma/Code.gs'),read('gscript/02_Administracao_JSON/Code.gs'),read('gscript/02_Administracao_JSON/Index.html')))console.log('PASS',t);

@@ -71,4 +71,4 @@ function testLive(clientCode,adminCode,clientHtml,adminHtml){
  ok('locks released',!locked);
  return tests;
 }
-for(const name of testLive(read('01_Cliente_Plataforma/Code.gs'),read('02_Administracao_JSON/Code.gs'),read('01_Cliente_Plataforma/Index.html'),read('02_Administracao_JSON/Index.html')))console.log('PASS',name);
+for(const name of testLive(read('gscript/01_Cliente_Plataforma/Code.gs'),read('gscript/02_Administracao_JSON/Code.gs'),read('gscript/01_Cliente_Plataforma/Index.html'),read('gscript/02_Administracao_JSON/Index.html')))console.log('PASS',name);

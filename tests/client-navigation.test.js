@@ -45,4 +45,4 @@ function runTests(html) {
  app.loadLibraryFromServer();ok("loading state",e("collectionGrid").getAttribute("aria-busy")==="true");pending[1].failure();ok("retry state",app.state().catalogState==="error"&&e("collectionGrid").innerHTML.includes("Recarregar"));
  return tests;
 }
-for(const name of runTests(fs.readFileSync(path.join(__dirname,'..','01_Cliente_Plataforma/Index.html'),'utf8'))) console.log('PASS',name);
+for(const name of runTests(fs.readFileSync(path.join(__dirname,'..','gscript/01_Cliente_Plataforma/Index.html'),'utf8'))) console.log('PASS',name);

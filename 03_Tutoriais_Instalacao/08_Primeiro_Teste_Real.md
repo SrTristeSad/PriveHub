@@ -4,13 +4,13 @@ Use dados fictícios e mídias de teste sem conteúdo pessoal. Não abra o servi
 
 ## 1. Admin
 
-Crie um projeto independente em https://script.google.com/ com a conta Google proprietária. Copie Code.gs da pasta 02_Administracao_JSON e crie um arquivo HTML chamado Index com o conteúdo de Index.html. Execute configurarGerenciador e autorize o acesso ao Drive. Guarde o ID do banco JSON, o e-mail administrativo e a senha inicial em local seguro. Execute diagnosticarAdmin; todos os itens devem apresentar ok:true. Execute medirAutenticacaoAdmin para medir o tempo real da derivação de senha. Não compartilhe os logs de configuração nem credenciais.
+Crie um projeto independente em https://script.google.com/ com a conta Google proprietária. Copie Code.gs da pasta gscript/02_Administracao_JSON e crie um arquivo HTML chamado Index com o conteúdo de Index.html. Execute configurarGerenciador e autorize o acesso ao Drive. Guarde o ID do banco JSON, o e-mail administrativo e a senha inicial em local seguro. Execute diagnosticarAdmin; todos os itens devem apresentar ok:true. Execute medirAutenticacaoAdmin para medir o tempo real da derivação de senha. Não compartilhe os logs de configuração nem credenciais.
 
 Implantar > Nova implantação > Aplicativo da Web: executar como você; acesso somente você. Abra a URL /exec e entre.
 
 ## 2. Cliente
 
-Crie outro projeto independente na mesma conta. Copie Code.gs e Index.html de 01_Cliente_Plataforma. Em Configurações do projeto > Propriedades do script, adicione PRIVEHUB_CLIENTS_JSON_ID_V1 com o ID do banco criado no admin. Ajuste o mesmo fuso horário nos dois projetos (por exemplo America/Bahia). Execute instalarPlataforma, depois diagnosticarCliente. Confira todos os itens. O diagnóstico de pastas não é auditoria recursiva de permissões de todos os arquivos: confira também a privacidade das mídias individuais.
+Crie outro projeto independente na mesma conta. Copie Code.gs e Index.html de gscript/01_Cliente_Plataforma. Em Configurações do projeto > Propriedades do script, adicione PRIVEHUB_CLIENTS_JSON_ID_V1 com o ID do banco criado no admin. Ajuste o mesmo fuso horário nos dois projetos (por exemplo America/Bahia). Execute instalarPlataforma, depois diagnosticarCliente. Confira todos os itens. O diagnóstico de pastas não é auditoria recursiva de permissões de todos os arquivos: confira também a privacidade das mídias individuais.
 
 Implante inicialmente como você, acesso somente você, para validar o funcionamento. Use apenas dados de teste. Quando a conta permitir, publique o cliente como você, acesso qualquer pessoa, para testar em janela anônima. Nunca use essa configuração no admin. O endereço /dev é exclusivo de editores e não comprova acesso público.
 
