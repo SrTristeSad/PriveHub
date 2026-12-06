@@ -11,6 +11,7 @@ from pathlib import Path
 
 import paramiko
 from monitor import COMMAND, parse_metrics
+from backup_crypto import EncryptedWriter, decrypt, verify
 from tunnel import AdminTunnel, ADMIN_URL
 
 ACTIONS = {
@@ -236,7 +237,7 @@ class Remote:
             self.run("/usr/bin/python3 " + shlex.quote(stage + "/update.py") + " rollback",
                      emit, elevated=True, timeout=1200)
 
-    def backup(self, payload, destination, emit):
+    def backup(self, payload, destination, emit, password):
         destination = Path(destination)
         with self.maintenance_stage(payload, emit) as stage:
             transport = self.client.get_transport()
@@ -246,6 +247,7 @@ class Remote:
                 # stderr is progress; stdout is the binary archive, never shown as text.
                 with open(destination, "xb", opener=lambda path, flags: os.open(path, flags, 0o600)) as out:
                     created = True
+                    writer = EncryptedWriter(out, password)
                     command = "/usr/bin/python3 " + shlex.quote(stage + "/backup.py") + " backup"
                     channel.exec_command(root_command(self.user, command))
                     channel.shutdown_write()
@@ -255,7 +257,7 @@ class Remote:
                         ready = channel.recv_ready() or channel.recv_stderr_ready()
                         if channel.recv_ready():
                             data = channel.recv(65536)
-                            out.write(data)
+                            writer.write(data)
                             transferred += len(data)
                         if channel.recv_stderr_ready():
                             emit(channel.recv_stderr(32768).decode("utf-8", "replace"))
@@ -267,7 +269,9 @@ class Remote:
                             time.sleep(0.05)
                     if channel.recv_exit_status() != 0 or transferred == 0:
                         raise RuntimeError("Backup não concluído; confira a VPS.")
-                emit(f"\nBackup salvo: {transferred / (1024**2):.1f} MiB.\n")
+                    writer.finish()
+                    os.fsync(out.fileno())
+                emit(f"\nBackup criptografado salvo: {transferred / (1024**2):.1f} MiB de dados.\n")
             except Exception:
                 if created:
                     destination.unlink(missing_ok=True)
@@ -275,14 +279,32 @@ class Remote:
             finally:
                 channel.close()
 
-    def restore(self, payload, source, emit):
-        with self.maintenance_stage(payload, emit) as stage:
-            emit("Enviando backup à VPS de destino...\n")
-            with self.client.open_sftp() as sftp:
-                sftp.put(str(source), stage + "/restore.tar.gz", confirm=True)
-            cmd = "/usr/bin/python3 " + shlex.quote(stage + "/backup.py") + " restore " + shlex.quote(stage + "/restore.tar.gz")
-            self.run(cmd, emit, elevated=True, timeout=6 * 3600)
-            self.action("status", emit)
+    def restore(self, payload, source, emit, password=None):
+        # Verify the complete encrypted container before sending any plaintext.
+        # Reauthenticate every frame on the second pass; never import a partial upload.
+        with open(source, "rb") as local:
+            if password is not None:
+                emit("Verificando senha e integridade do backup no computador...\n")
+                expected = verify(local, password)
+                local.seek(0)
+            with self.maintenance_stage(payload, emit) as stage:
+                emit("Enviando backup à VPS de destino por SSH...\n")
+                with self.client.open_sftp() as sftp:
+                    remote_path = stage + "/restore.tar.gz"
+                    if password is None:
+                        sftp.putfo(local, remote_path, confirm=True)
+                    else:
+                        total = 0
+                        with sftp.file(remote_path, "wb") as dst:
+                            for chunk in decrypt(local, password):
+                                dst.write(chunk)
+                                total += len(chunk)
+                        if total != expected or sftp.stat(remote_path).st_size != expected:
+                            raise RuntimeError("Transferência incompleta. Restauração não iniciada.")
+                    sftp.chmod(remote_path, 0o600)
+                cmd = "/usr/bin/python3 " + shlex.quote(stage + "/backup.py") + " restore " + shlex.quote(stage + "/restore.tar.gz")
+                self.run(cmd, emit, elevated=True, timeout=6 * 3600)
+                self.action("status", emit)
 
     def install(self, payload, emit):
         payload = Path(payload)

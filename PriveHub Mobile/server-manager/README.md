@@ -1,4 +1,4 @@
-# PriveHub Server Manager — v0.6
+# PriveHub Server Manager — v0.7
 
 Aplicativo desktop para administrar uma VPS dedicada pelo SSH. Não instala agente ou painel de gerenciamento público na VPS. A versão inicial controla o instalador privado TEST v0.22, sem alterar a API.
 
@@ -54,3 +54,12 @@ Baixe o Server Manager da versão desejada (artefato do GitHub Actions confiáve
 Durante a troca, encerre lives e chamadas e aguarde reservas/presentes pendentes. Os bancos, .env, mídia privada, runtime, Nginx, certificados e LiveKit ficam preservados. Os processos param, o código e node_modules são substituídos, e os endpoints health e Admin são verificados. Se a nova versão falhar, o helper tenta repor código/dependências anteriores. Uma cópia de código é mantida em /opt/privehub/.updates. Voltar versão recupera atualização interrompida ou troca para a cópia anterior; não reverte dados. Compatibilidade de comportamento não é garantida por igualdade de schema; use somente versões compatíveis e mantenha backup de dados. Não há atualização automática do executável desktop, não há suporte a migrações de schema nem instalação de unidades systemd novas pelo updater.
 
 Em caso de interrupção não inicie a API manualmente. Reconecte e use Voltar versão. Se falhar, preserve a cópia de recuperação e o backup; não remova o marcador. Precisa de espaço para código/dependências em staging e cópia anterior. Teste primeiro numa VPS descartável, inclusive queda SSH, falta de espaço, reboot, falha nos testes e rollback. Não homologado para produção.
+
+
+## Interface e backups criptografados (v0.7)
+
+A interface foi separada em Conexão, Servidor, Backups, Rede e LiveKit, Manutenção, com atividade e progresso sempre visíveis. Após conectar, abre a aba Servidor.
+
+Novos backups são obrigatoriamente criptografados em streaming no PC, formato .phbackup v1: scrypt (N=2^17, r=8, p=1), chave de 256 bits, salt aleatório de 16 bytes e AES-256-GCM em blocos de até 1 MiB, com prefixo aleatório de nonce, contador e cabeçalho autenticados e marcador final autenticado. A senha não é enviada à VPS nem persistida. Não grava o gzip em claro no PC; a VPS ainda utiliza dumps temporários privados durante exportação e um arquivo gzip temporário durante restauração, transferido por SSH. O formato legado .tar.gz continua aceito mediante aviso. Na restauração criptografada o aplicativo verifica todo o arquivo antes de enviar e autentica de novo os blocos durante a transferência; só inicia a importação após o fim verificado. Não restaure arquivos de origem desconhecida. Senha perdida não tem recuperação; use uma senha forte e guarde separadamente. Em caso de interrupção um arquivo incompleto pode permanecer no computador, mas será rejeitado na verificação.
+
+O fluxo continua restrito ao ambiente TEST, com homologação real pendente. A criptografia do backup não substitui a segurança dos dados em repouso da VPS nem o controle de acesso ao computador.

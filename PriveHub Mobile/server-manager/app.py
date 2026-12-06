@@ -9,6 +9,7 @@ import tkinter as tk
 from tkinter import ttk, filedialog, messagebox, simpledialog
 
 from remote import Remote, SERVICES
+from backup_crypto import MAGIC, password_bytes
 
 PAYLOAD = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent)) / "api.tar.gz"
 
@@ -16,9 +17,9 @@ PAYLOAD = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent)) / "api
 class Manager(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("PriveHub Server Manager")
-        self.geometry("920x820")
-        self.minsize(720, 730)
+        self.title("PriveHub Server Manager 0.7")
+        self.geometry("900x710")
+        self.minsize(680, 570)
         self.remote = Remote()
         self.events = queue.Queue(maxsize=256)
         self.busy = False
@@ -28,14 +29,27 @@ class Manager(tk.Tk):
         self.style.configure("Title.TLabel", font=("TkDefaultFont", 19, "bold"))
         self.style.configure("Action.TButton", padding=8)
         self.columnconfigure(0, weight=1)
-        self.rowconfigure(4, weight=1)
+        self.rowconfigure(1, weight=1)
+        self.rowconfigure(2, weight=1)
         head = ttk.Frame(self, padding=(20, 16))
         head.grid(row=0, column=0, sticky="ew")
         ttk.Label(head, text="PriveHub Server Manager", style="Title.TLabel").pack(anchor="w")
         ttk.Label(head, text="VPS privada · TEST · nenhuma porta pública adicional").pack(anchor="w")
 
-        conn = ttk.LabelFrame(self, text="1. Conectar à VPS", padding=12)
-        conn.grid(row=1, column=0, padx=20, sticky="ew")
+        self.tabs = ttk.Notebook(self)
+        self.tabs.grid(row=1, column=0, padx=20, sticky="nsew")
+        connection = ttk.Frame(self.tabs, padding=12)
+        self.overview = ttk.Frame(self.tabs, padding=12)
+        data = ttk.Frame(self.tabs, padding=12)
+        network = ttk.Frame(self.tabs, padding=12)
+        maintenance = ttk.Frame(self.tabs, padding=12)
+        for tab, label in [(connection, "Conexão"), (self.overview, "Servidor"),
+                           (data, "Backups"), (network, "Rede e LiveKit"),
+                           (maintenance, "Manutenção")]:
+            self.tabs.add(tab, text=label)
+            tab.columnconfigure(0, weight=1)
+        conn = ttk.LabelFrame(connection, text="Conectar à VPS", padding=12)
+        conn.grid(row=0, column=0, sticky="ew")
         conn.columnconfigure(1, weight=1)
         self.host = tk.StringVar()
         self.port = tk.StringVar(value="22")
@@ -78,50 +92,47 @@ class Manager(tk.Tk):
         self.disconnect_btn = ttk.Button(conn, text="Desconectar", command=self.disconnect)
         self.disconnect_btn.grid(row=9, column=2, padx=(6, 0), pady=(8, 0))
 
-        controls = ttk.LabelFrame(self, text="2. Instalar e gerenciar", padding=12)
-        controls.grid(row=2, column=0, padx=20, pady=10, sticky="ew")
         self.buttons = []
-        for i, (label, fn) in enumerate([
-            ("Instalar / reparar", self.install), ("Criar administrador", self.admin),
-            ("Status", lambda: self.action("status")), ("Iniciar", lambda: self.action("start")),
-            ("Parar", lambda: self.action("stop")), ("Reiniciar", lambda: self.action("restart")),
-            ("Diagnóstico", lambda: self.action("doctor")),
-            ("Abrir painel", self.open_admin),
-        ]):
-            btn = ttk.Button(controls, text=label, command=fn, style="Action.TButton")
-            btn.grid(row=i // 4, column=i % 4, sticky="ew", padx=3, pady=3)
-            self.buttons.append(btn)
-        for i in range(4):
-            controls.columnconfigure(i, weight=1)
-        self.service = ttk.Combobox(controls, values=SERVICES, state="readonly", width=14)
+        def group(parent, row, title, description, actions):
+            frame = ttk.LabelFrame(parent, text=title, padding=10)
+            frame.grid(row=row, column=0, sticky="ew", pady=(0, 8))
+            ttk.Label(frame, text=description, wraplength=600).grid(
+                row=0, column=0, columnspan=3, sticky="w", pady=(0, 6))
+            for i in range(3):
+                frame.columnconfigure(i, weight=1)
+            for i, (label, fn) in enumerate(actions):
+                btn = ttk.Button(frame, text=label, command=fn, style="Action.TButton")
+                btn.grid(row=1 + i // 3, column=i % 3, sticky="ew", padx=3, pady=3)
+                self.buttons.append(btn)
+            return frame
+
+        group(self.overview, 0, "Servidor", "Instale ou controle a API sem usar o terminal.", [
+            ("Instalar / reparar", self.install), ("Status", lambda: self.action("status")),
+            ("Iniciar", lambda: self.action("start")), ("Parar", lambda: self.action("stop")),
+            ("Reiniciar", lambda: self.action("restart")), ("Criar administrador", self.admin),
+            ("Abrir painel", self.open_admin), ("Fechar painel", self.close_admin)])
+        group(data, 0, "Backup e migração", "Salve seus dados com senha. Para restaurar, use uma VPS vazia compatível.", [
+            ("Criar backup", self.backup), ("Restaurar backup", self.restore)])
+        ttk.Label(data, text="Não é possível recuperar uma senha de backup perdida. Guarde-a separadamente.",
+                  wraplength=600).grid(row=1, column=0, sticky="w")
+        group(network, 0, "Domínio e HTTPS", "Gateway de teste restrito ao IPv4 autorizado. DNS e firewall permanecem sob seu controle.", [
+            ("Configurar HTTPS", self.https), ("Desativar HTTPS", self.disable_https)])
+        group(network, 1, "Chamadas e transmissões", "LiveKit de teste com domínio de mídia separado.", [
+            ("Instalar LiveKit", self.livekit), ("Status LiveKit", lambda: self.livekit_action("status")),
+            ("Desativar LiveKit", lambda: self.livekit_action("disable"))])
+        group(maintenance, 0, "Versões da API", "Atualização compatível de código; faça backup antes de atualizar.", [
+            ("Atualizar API", self.update_api), ("Voltar versão", self.rollback_api)])
+        logs = group(maintenance, 1, "Diagnóstico e logs", "Consulte erros e verificações de dependências.", [
+            ("Diagnóstico", lambda: self.action("doctor"))])
+        self.service = ttk.Combobox(logs, values=SERVICES, state="readonly", width=14)
         self.service.set("identity")
-        self.service.grid(row=2, column=0, sticky="ew")
-        btn = ttk.Button(controls, text="Ver logs", command=self.logs)
+        self.service.grid(row=2, column=0, sticky="ew", padx=3)
+        btn = ttk.Button(logs, text="Ver logs", command=self.logs)
         btn.grid(row=2, column=1, sticky="ew", padx=3)
         self.buttons.append(btn)
-        btn = ttk.Button(controls, text="Fechar painel", command=self.close_admin)
-        btn.grid(row=2, column=2, sticky="ew", padx=3)
-        self.buttons.append(btn)
-        for i, (label, fn) in enumerate([("Criar backup", self.backup), ("Restaurar backup", self.restore), ("Domínio / HTTPS", self.https), ("Desativar HTTPS", self.disable_https)]):
-            btn = ttk.Button(controls, text=label, command=fn, style="Action.TButton")
-            btn.grid(row=3, column=i, sticky="ew", padx=3, pady=3)
-            self.buttons.append(btn)
-        for i, (label, fn) in enumerate([("Instalar LiveKit", self.livekit),
-                ("Status LiveKit", lambda: self.livekit_action("status")),
-                ("Desativar LiveKit", lambda: self.livekit_action("disable"))]):
-            btn = ttk.Button(controls, text=label, command=fn, style="Action.TButton")
-            btn.grid(row=4, column=i, sticky="ew", padx=3, pady=3)
-            self.buttons.append(btn)
-        for i, (label, fn) in enumerate([("Atualizar API", self.update_api),
-                ("Voltar versão", self.rollback_api)]):
-            btn = ttk.Button(controls, text=label, command=fn, style="Action.TButton")
-            btn.grid(row=5, column=i, sticky="ew", padx=3, pady=3)
-            self.buttons.append(btn)
-        ttk.Label(controls, text="HTTPS e sinalização LiveKit restritos a IP · ambiente TEST.").grid(
-            row=6, column=0, columnspan=4, sticky="w", pady=(5, 0))
 
-        metrics = ttk.LabelFrame(self, text="3. Recursos da VPS", padding=10)
-        metrics.grid(row=3, column=0, padx=20, pady=(0, 10), sticky="ew")
+        metrics = ttk.LabelFrame(self.overview, text="Recursos da VPS", padding=10)
+        metrics.grid(row=1, column=0, sticky="ew")
         self.metric_vars = {}
         self.metric_labels = {}
         for i, (key, label) in enumerate([("cpu", "CPU"), ("ram", "Memória"), ("disk", "Disco /opt")]):
@@ -140,8 +151,8 @@ class Manager(tk.Tk):
         btn.grid(row=1, column=2, sticky="e")
         self.buttons.append(btn)
 
-        output = ttk.LabelFrame(self, text="4. Atividade", padding=8)
-        output.grid(row=4, column=0, padx=20, sticky="nsew")
+        output = ttk.LabelFrame(self, text="Atividade", padding=8)
+        output.grid(row=2, column=0, padx=20, pady=(8, 0), sticky="nsew")
         output.columnconfigure(0, weight=1)
         output.rowconfigure(0, weight=1)
         self.log = tk.Text(output, wrap="word", height=8, state="disabled", font=("Consolas", 10))
@@ -150,9 +161,9 @@ class Manager(tk.Tk):
         scroll.grid(row=0, column=1, sticky="ns")
         self.log.configure(yscrollcommand=scroll.set)
         self.status = tk.StringVar(value="Desconectado")
-        ttk.Label(self, textvariable=self.status, padding=(20, 8)).grid(row=5, column=0, sticky="w")
+        ttk.Label(self, textvariable=self.status, padding=(20, 8)).grid(row=3, column=0, sticky="w")
         self.progress = ttk.Progressbar(self, mode="indeterminate")
-        self.progress.grid(row=6, column=0, padx=20, pady=(0, 12), sticky="ew")
+        self.progress.grid(row=4, column=0, padx=20, pady=(0, 12), sticky="ew")
         self.sync_controls()
         self.after(75, self.poll)
 
@@ -223,6 +234,8 @@ class Manager(tk.Tk):
                 success, change = value
                 if change is not None:
                     self.connected = change if success else False
+                    if self.connected:
+                        self.tabs.select(self.overview)
                 self.busy = False
                 self.progress.stop()
                 self.status.set(("Concluído" if success else "Falha") + (" · conectado" if self.connected else " · desconectado"))
@@ -321,21 +334,50 @@ class Manager(tk.Tk):
             self.submit("Recuperando versão anterior", lambda emit: self.remote.rollback(PAYLOAD, emit))
 
     def backup(self):
-        if not messagebox.askyesno("Criar backup", "As APIs serão pausadas durante a cópia. Encerre lives e chamadas. O arquivo NÃO é criptografado e contém dados privados. Deseja continuar?"):
+        if not messagebox.askyesno("Criar backup", "As APIs serão pausadas durante a cópia. Encerre lives e chamadas. O arquivo será criptografado com uma senha que você deverá guardar. Continuar?"):
             return
-        destination = filedialog.asksaveasfilename(title="Salvar backup privado",
-            initialfile="privehub-" + datetime.now().strftime("%Y%m%d-%H%M%S") + ".tar.gz",
-            defaultextension=".tar.gz", filetypes=[("Backup PriveHub", "*.tar.gz")])
+        password = simpledialog.askstring("Proteger backup", "Crie uma senha forte (mínimo de 12 bytes):", show="*", parent=self)
+        if not password:
+            return
+        try:
+            password_bytes(password)
+        except ValueError as exc:
+            messagebox.showerror("Senha", str(exc))
+            return
+        confirm = simpledialog.askstring("Proteger backup", "Confirme a senha do backup:", show="*", parent=self)
+        if password != confirm:
+            messagebox.showerror("Senha", "As senhas são diferentes.")
+            return
+        destination = filedialog.asksaveasfilename(title="Salvar backup criptografado",
+            initialfile="privehub-" + datetime.now().strftime("%Y%m%d-%H%M%S") + ".phbackup",
+            defaultextension=".phbackup", filetypes=[("Backup criptografado PriveHub", "*.phbackup")])
         if destination:
-            self.submit("Criando backup", lambda emit: self.remote.backup(PAYLOAD, destination, emit))
+            self.submit("Criando backup criptografado", lambda emit: self.remote.backup(PAYLOAD, destination, emit, password))
 
     def restore(self):
         source = filedialog.askopenfilename(title="Escolher backup próprio e confiável",
-            filetypes=[("Backup PriveHub", "*.tar.gz")])
+            filetypes=[("Backup criptografado", "*.phbackup"), ("Backup antigo", "*.tar.gz")])
         if not source:
             return
+        try:
+            with open(source, "rb") as f:
+                header = f.read(len(MAGIC))
+        except OSError as exc:
+            messagebox.showerror("Backup", str(exc))
+            return
+        password = None
+        if header == MAGIC:
+            password = simpledialog.askstring("Desbloquear backup", "Senha do backup:", show="*", parent=self)
+            if not password:
+                return
+        elif header.startswith(b"\x1f\x8b"):
+            if not messagebox.askyesno("Backup antigo", "Este arquivo gzip não é criptografado. Importe somente backups próprios e confiáveis. Continuar?"):
+                return
+        else:
+            messagebox.showerror("Backup", "Formato desconhecido ou arquivo danificado.")
+            return
         if messagebox.askyesno("Restaurar em VPS vazia", "Use somente uma VPS nova, já instalada com esta versão, sem criar administrador nem usar os serviços. A restauração verifica os dados existentes e recusa sobrescrita. Em falha parcial, a VPS ficará bloqueada. Continuar?"):
-            self.submit("Restaurando backup", lambda emit: self.remote.restore(PAYLOAD, source, emit))
+            self.submit("Restaurando backup", lambda emit: self.remote.restore(PAYLOAD, source, emit, password))
 
     def install(self):
         if messagebox.askyesno("Instalação", "Instalar a API de TESTE nesta VPS dedicada? Serão instalados Node.js e MariaDB. Não será aberta nenhuma porta pública da API."):
