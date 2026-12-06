@@ -4,14 +4,14 @@ Gerenciador CLI em Node.js 22+, sem Docker. Cada API continua sendo um processo 
 
 ## Primeira instalação
 
-Instale Node.js 22+ e MySQL 8 ou MariaDB 10.6+; inicie o serviço do banco. Para lives, instale o binário LiveKit Server separadamente (https://docs.livekit.io/transport/self-hosting/). Em network/, execute:
+Instale Node.js 22+ e MySQL 8 ou MariaDB 10.6+; inicie o serviço do banco. Para lives, instale o binário LiveKit Server separadamente (https://docs.livekit.io/transport/self-hosting/). Em `PriveHub Mobile/api/`, execute:
 
     npm run manager -- init
     npm run manager -- install
 
 Init cria os .env ausentes com senhas e chaves aleatórias, a configuração local do LiveKit e o SQL de bootstrap privado em manager/.runtime/. Não imprime credenciais. No Windows, restrinja a pasta e os arquivos .env com ACLs da sua conta. No Linux, pasta de runtime 0700 e arquivos novos 0600. Não copie essas credenciais para GitHub, apps ou logs compartilhados.
 
-Execute o SQL gerado como administrador MySQL (a senha é pedida pelo cliente; não coloque senha no comando). Em network/:
+Execute o SQL gerado como administrador MySQL (a senha é pedida pelo cliente; não coloque senha no comando). Em `PriveHub Mobile/api/`:
 
     mysql -u root -p -e "source manager/.runtime/bootstrap.sql"
 
@@ -32,7 +32,7 @@ O binário livekit-server precisa estar no PATH; alternativamente configure a va
 | Comando (após npm run manager --) | Função |
 |---|---|
 | init | Gera configurações ausentes; valida chaves e portas |
-| install | npm install em network e services/realtime |
+| install | npm install em `PriveHub Mobile/api` e services/realtime |
 | migrate | Migra bancos na ordem de dependências; sem apagar tabelas |
 | doctor | Verifica configurações, conexão SQL de cada serviço, consulta autenticada ao LiveKit e health HTTP |
 | status | Consulta health HTTP das APIs, mesmo sem gerenciador ativo |

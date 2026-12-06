@@ -4,7 +4,7 @@
 
 Três implementações independentes da plataforma. Escolha a que se adapta à sua hospedagem.
 
-- **[Network](network/)**: nova API multicanal em microsserviços Node.js/MySQL, com gateway, identidade, canais, planos, conteúdo (gratuito, promocional e exclusivo, álbuns, revisão e denúncias) armazenamento privado de mídia com HTTP Range e assinaturas independentes por canal carteira contábil de créditos de teste e controle experimental de lives/chamadas com LiveKit próprio notificações persistentes e mensagens privadas por canal. Apps React Native, conteúdo e LiveKit ainda em desenvolvimento. Veja [instalação e contrato da API](network/README.md), [PriveHub Manager](network/manager/README.md) e [PriveHub Admin](network/admin/README.md), painel web administrativo local. O [PriveHub Studio](network/app-studio/README.md) e o [PriveHub](network/app-user/README.md) são os aplicativos móveis em React Native, com integração nativa experimental de LiveKit e mensagens privadas.
+- **[PriveHub Mobile](PriveHub%20Mobile/)**: nova API multicanal em microsserviços Node.js/MySQL, com gateway, identidade, canais, planos, conteúdo (gratuito, promocional e exclusivo, álbuns, revisão e denúncias) armazenamento privado de mídia com HTTP Range e assinaturas independentes por canal carteira contábil de créditos de teste e controle experimental de lives/chamadas com LiveKit próprio notificações persistentes e mensagens privadas por canal. Apps React Native, conteúdo e LiveKit ainda em desenvolvimento. Veja [instalação e contrato da API](PriveHub%20Mobile/api/README.md), [PriveHub Manager](PriveHub%20Mobile/api/manager/README.md) e [PriveHub Admin](PriveHub%20Mobile/api/admin/README.md), painel web administrativo local. O [PriveHub Studio](PriveHub%20Mobile/api/app-studio/README.md) e o [PriveHub](PriveHub%20Mobile/api/app-user/README.md) são os aplicativos móveis em React Native, com integração nativa experimental de LiveKit e mensagens privadas.
 
 - **[PHP](php/)**: PHP 8.2+, MySQL/MariaDB, armazenamento privado no servidor, player HTTP Range, álbuns por plano, envio em lote sem limite fixo da aplicação e chat SQL. Não depende de Google Drive, JSON como banco ou Ably. Veja o [guia PHP](php/Instalacao.html).
 - **[Google Apps Script](gscript/)**: dois Web Apps independentes, Google Drive e banco JSON privado. Sem VPS, Docker ou Google Sheets.
@@ -33,7 +33,9 @@ O painel Álbuns e mídias permite criar álbuns de fotos ou vídeos, filtrar po
 
 ```text
 PriveHub/
-  network/                   # edição multicanal, microsserviços
+  PriveHub Mobile/
+    api/                     # antiga network: APIs, Manager, Admin e apps existentes
+    soucer app/              # espaço reservado para o código-fonte dos apps
   php/                       # edição PHP / MySQL
   gscript/
     01_Cliente_Plataforma/   # Code.gs e Index.html

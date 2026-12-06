@@ -4,9 +4,9 @@ Primeira interface administrativa web, em português, HTML/CSS/JavaScript sem bi
 
 ## Executar localmente
 
-1. Em network/, configure os microsserviços conforme o manual, instale dependências, migre e inicie com npm run manager -- run --with-livekit (ou sem LiveKit quando não for testar chamadas).
+1. Em `PriveHub Mobile/api/`, configure os microsserviços conforme o manual, instale dependências, migre e inicie com npm run manager -- run --with-livekit (ou sem LiveKit quando não for testar chamadas).
 2. Crie a conta admin pela CLI de Identity conforme o manual principal. Não existe senha padrão.
-3. Em outro terminal, dentro de network/admin/, copie .env.example para .env (Windows: copy .env.example .env; Linux/macOS: cp .env.example .env).
+3. Em outro terminal, dentro de `PriveHub Mobile/api/admin/`, copie .env.example para .env (Windows: copy .env.example .env; Linux/macOS: cp .env.example .env).
 4. Execute npm start. Abra http://127.0.0.1:8090 no navegador. Não use localhost ou outro hostname: o servidor exige a origem configurada.
 5. Faça login com a conta administrativa. As APIs Identity e Content precisam estar na v0.9.
 
@@ -34,7 +34,7 @@ Este modo local usa HTTP e não marca o cookie Secure; não exponha a porta à i
 
 ## Testes
 
-Em network/, execute npm test. Depois execute um teste local completo com dados fictícios: usuário comum não entra no painel, admin pode consultar contas, revisar uma conta de teste, moderar um canal, aprovar/rejeitar um rascunho fictício, verificar acesso a mídia autorizada, conceder cortesia, registrar créditos de teste e encerrar uma sala fictícia. Confira logout, sessão expirada, CSRF, tentativa de rota interna, falha de gateway, revisões desatualizadas e paginação.
+Em `PriveHub Mobile/api/`, execute npm test. Depois execute um teste local completo com dados fictícios: usuário comum não entra no painel, admin pode consultar contas, revisar uma conta de teste, moderar um canal, aprovar/rejeitar um rascunho fictício, verificar acesso a mídia autorizada, conceder cortesia, registrar créditos de teste e encerrar uma sala fictícia. Confira logout, sessão expirada, CSRF, tentativa de rota interna, falha de gateway, revisões desatualizadas e paginação.
 
 ## Chat ao vivo (Network v0.15)
 

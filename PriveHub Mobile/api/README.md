@@ -23,7 +23,7 @@ O gateway não consulta banco. Channels valida a sessão via Identity a cada sol
 
 ## Instalação facilitada — PriveHub Manager
 
-A versão 0.8 adiciona um [gerenciador local](manager/README.md) para gerar configurações e chaves, instalar dependências, migrar bancos, executar diagnósticos e iniciar os dez serviços no mesmo terminal, com LiveKit opcional. Não substitui a instalação do MySQL/MariaDB ou do binário LiveKit. Em network/, execute `npm run manager -- init` e siga o manual. A instalação manual abaixo continua disponível para serviços independentes ou máquinas separadas.
+A versão 0.8 adiciona um [gerenciador local](manager/README.md) para gerar configurações e chaves, instalar dependências, migrar bancos, executar diagnósticos e iniciar os dez serviços no mesmo terminal, com LiveKit opcional. Não substitui a instalação do MySQL/MariaDB ou do binário LiveKit. Em `PriveHub Mobile/api/`, execute `npm run manager -- init` e siga o manual. A instalação manual abaixo continua disponível para serviços independentes ou máquinas separadas.
 
 ## Painel administrativo web (v0.9)
 
@@ -131,9 +131,9 @@ O Gateway aceita upgrade somente em /v1/realtime/rooms/:id/chat/socket (UUID can
 
 Os apps agrupam avisos recebidos em janelas de 250 ms e consultam o chat, inclusive a página de histórico aberta. Fallback: polling a cada 5 s sem socket autenticado, sincronização a cada 15 s com socket, reconexão exponencial de 1 a 15 s com jitter. Não há garantia de entrega instantânea ou de cada comentário flutuante; histórico paginado permanece no banco. O WebSocket é encerrado ao sair da live, perder conexão LiveKit ou ir ao segundo plano. Layout, fade de oito segundos, histórico por gesto, botão Seguir somente em live aberta e chamadas privadas permanecem como v0.16.
 
-Dependência de backend: ws 8.23.1 fixada no package.json de network, com limite de payload 256 bytes, fragmentos/chunks/pongs limitados, compressão desativada, heartbeat 20 s, backpressure e limites de 100 conexões por processo, 50 autenticadas por live e duas por conta. Revalidação do socket aproximadamente a cada 10–15 s, quatro verificações simultâneas e até oito autenticações iniciais concorrentes; sob carga ou falha, a conexão pode ser fechada. Não substitui limitação de rede e monitoramento no proxy. Eventos ficam em memória: a entrega imediata pressupõe uma instância Realtime; várias instâncias necessitarão de barramento compartilhado. Nenhuma fila financeira, pagamento, reações ou presentes foi adicionada.
+Dependência de backend: ws 8.23.1 fixada no package.json de `PriveHub Mobile/api`, com limite de payload 256 bytes, fragmentos/chunks/pongs limitados, compressão desativada, heartbeat 20 s, backpressure e limites de 100 conexões por processo, 50 autenticadas por live e duas por conta. Revalidação do socket aproximadamente a cada 10–15 s, quatro verificações simultâneas e até oito autenticações iniciais concorrentes; sob carga ou falha, a conexão pode ser fechada. Não substitui limitação de rede e monitoramento no proxy. Eventos ficam em memória: a entrega imediata pressupõe uma instância Realtime; várias instâncias necessitarão de barramento compartilhado. Nenhuma fila financeira, pagamento, reações ou presentes foi adicionada.
 
-Atualização: pare os processos, execute npm install na pasta network (ou npm run manager -- install), reinicie Gateway e Realtime. Recompile os apps 0.5.0. Sem migração SQL adicional após v0.15. Em desenvolvimento loopback/emulador use WS pelo Gateway; em produção, use HTTPS/WSS com proxy reverso confiável que encaminhe upgrade exclusivamente pela rota autorizada, limite conexões e permita heartbeat. Não exponha a porta interna 8107. LiveKit continua usando seu próprio WebRTC/WSS. Testes: npm test em network após instalar dependências; testes live-socket-policy e live-socket-integration cobrem protocolo e ponte com servidores HTTP locais. Homologue com duas contas e duas salas fictícias, revogação, encerramento, moderação, falha de rede, perda de foreground e reconexão. A integração MySQL/LiveKit e compilação móvel ainda não foram executadas.
+Atualização: pare os processos, execute npm install na pasta `PriveHub Mobile/api` (ou npm run manager -- install), reinicie Gateway e Realtime. Recompile os apps 0.5.0. Sem migração SQL adicional após v0.15. Em desenvolvimento loopback/emulador use WS pelo Gateway; em produção, use HTTPS/WSS com proxy reverso confiável que encaminhe upgrade exclusivamente pela rota autorizada, limite conexões e permita heartbeat. Não exponha a porta interna 8107. LiveKit continua usando seu próprio WebRTC/WSS. Testes: npm test em `PriveHub Mobile/api` após instalar dependências; testes live-socket-policy e live-socket-integration cobrem protocolo e ponte com servidores HTTP locais. Homologue com duas contas e duas salas fictícias, revogação, encerramento, moderação, falha de rede, perda de foreground e reconexão. A integração MySQL/LiveKit e compilação móvel ainda não foram executadas.
 
 ## Reações e catálogo de presentes (v0.18)
 
@@ -149,7 +149,7 @@ Cada reação é registrada uma vez por (room_id, account_id, request_id), com i
 
 Catálogo inicial ilustrativo: Rosa (5 créditos), Estrela (15), Coração (30), Coroa (100). Preços são inteiros definidos no servidor. O app consulta GET /v1/wallet/me para exibir availableCredits em modo TEST, sem armazenar saldo offline. Não existe rota de compra nesta versão, não são feitas reservas/débitos/transferências, não há saque nem moeda real. Na v0.18 o catálogo era somente leitura; na v0.19 o envio de teste passa a ser permitido. Não há ranking, metas, presentes animados, compras em pacote ou pagamentos. Antes de habilitar compra, implementar transações idempotentes entre Realtime e Wallet, reconciliação, compensação e autorização do beneficiário; não confiar em preços enviados pelo cliente.
 
-Atualização v0.17 -> v0.18: pare os serviços, faça backup e execute a migração Realtime (cria live_reaction_totals e live_reaction_requests). Reinicie Realtime e recompile os dois apps (0.6.0). Sem serviços, portas, chaves ou dependências novas. A retenção dos registros de reação precisa ser definida antes de produção. Teste concorrência, duplicidade de requestId, silenciamento, pause, revogação, encerramento da sala e ausência de alterações no saldo. Execute npm test em network e npm run test:engagement nos apps com Node 22.6+. A compilação nativa, execução SQL e testes entre dispositivos continuam pendentes.
+Atualização v0.17 -> v0.18: pare os serviços, faça backup e execute a migração Realtime (cria live_reaction_totals e live_reaction_requests). Reinicie Realtime e recompile os dois apps (0.6.0). Sem serviços, portas, chaves ou dependências novas. A retenção dos registros de reação precisa ser definida antes de produção. Teste concorrência, duplicidade de requestId, silenciamento, pause, revogação, encerramento da sala e ausência de alterações no saldo. Execute npm test em `PriveHub Mobile/api` e npm run test:engagement nos apps com Node 22.6+. A compilação nativa, execução SQL e testes entre dispositivos continuam pendentes.
 
 ## Presentes com créditos de teste (v0.19)
 
@@ -183,7 +183,7 @@ Atualização v0.18 -> v0.19: pare serviços, faça backup, execute migrate em W
 
 Ajuste a parte host das contas SQL conforme a configuração do servidor. Restrinja a conta ao banco correspondente; após a migração, considere um usuário separado apenas com permissões DML para execução normal.
 
-2. Em network/, execute npm install. Não é necessário instalar dependências em cada serviço; a resolução Node usa node_modules da raiz network. Node e mysql2 são dependências comuns. Realtime instala adicionalmente livekit-server-sdk em sua pasta.
+2. Em `PriveHub Mobile/api/`, execute npm install. Não é necessário instalar dependências em cada serviço; a resolução Node usa node_modules da raiz `PriveHub Mobile/api`. Node e mysql2 são dependências comuns. Realtime instala adicionalmente livekit-server-sdk em sua pasta.
 
 3. Copie .env.example para .env dentro de cada pasta services/identity, services/channels e services/gateway. Defina senhas SQL. Gere dois segredos diferentes com:
 
@@ -191,7 +191,7 @@ Ajuste a parte host das contas SQL conforme a configuração do servidor. Restri
 
 Repita o comando. INTERNAL_KEY deve ser igual em identity e channels; GATEWAY_KEY deve ser igual em identity e gateway. Nunca inclua esses valores no aplicativo. .env não deve ir ao GitHub.
 
-4. Em network/services/identity e network/services/channels, execute npm run migrate uma vez em cada pasta. Os scripts criam tabelas sem apagar dados; não são um sistema de migração de versões completo. As duas bases são independentes da edição PHP.
+4. Em `PriveHub Mobile/api/services/identity` e `PriveHub Mobile/api/services/channels`, execute npm run migrate uma vez em cada pasta. Os scripts criam tabelas sem apagar dados; não são um sistema de migração de versões completo. As duas bases são independentes da edição PHP.
 
 5. Crie o primeiro administrador em services/identity. A senha é lida da entrada padrão; use um meio local seguro sem colocar a senha no histórico do shell. No terminal interativo, execute:
 
@@ -361,7 +361,7 @@ Crie banco e usuário independentes:
     CREATE USER 'privehub_realtime'@'localhost' IDENTIFIED BY 'SUBSTITUA_POR_SENHA_UNICA_7';
     GRANT ALL PRIVILEGES ON privehub_realtime.* TO 'privehub_realtime'@'localhost';
 
-Instale o servidor LiveKit localmente, sem Docker obrigatório, seguindo https://docs.livekit.io/transport/self-hosting/ . Use uma instância isolada para esta plataforma. O SDK Node controla salas; não substitui o servidor de mídia. Consulte https://docs.livekit.io/reference/server-sdk-js/ . O arquivo network/services/realtime/livekit.example.yaml é um exemplo local e precisa de credenciais próprias. Não use --dev, pois as configurações de segurança e credenciais devem ser explícitas. O servidor precisa de room.auto_create: false; a variável LIVEKIT_AUTOCREATE_DISABLED=true é uma declaração do operador, não uma verificação remota do YAML. Teste que token sem roomCreate não recria sala encerrada. Não habilite egress/gravação ou serviços SIP para esta etapa.
+Instale o servidor LiveKit localmente, sem Docker obrigatório, seguindo https://docs.livekit.io/transport/self-hosting/ . Use uma instância isolada para esta plataforma. O SDK Node controla salas; não substitui o servidor de mídia. Consulte https://docs.livekit.io/reference/server-sdk-js/ . O arquivo `PriveHub Mobile/api/services/realtime/livekit.example.yaml` é um exemplo local e precisa de credenciais próprias. Não use --dev, pois as configurações de segurança e credenciais devem ser explícitas. O servidor precisa de room.auto_create: false; a variável LIVEKIT_AUTOCREATE_DISABLED=true é uma declaração do operador, não uma verificação remota do YAML. Teste que token sem roomCreate não recria sala encerrada. Não habilite egress/gravação ou serviços SIP para esta etapa.
 
 Em services/realtime execute npm install, copie .env.example para .env, configure banco, INTERNAL_KEY, URLs, LIVEKIT_API_KEY/SECRET e LIVEKIT_URL (HTTP loopback ou HTTPS) e LIVEKIT_PUBLIC_URL (WS loopback ou WSS). O app móvel precisa conseguir alcançar o endereço público WSS; loopback no celular aponta para o próprio aparelho. Gere REALTIME_CHANNEL_KEY e REALTIME_SUBSCRIPTION_KEY distintos, e compartilhe cada um somente com o serviço correspondente. Configure ambos também em channels e subscriptions, respectivamente. Configure REALTIME_URL no gateway. Execute npm run migrate e npm start em realtime; reinicie channels, subscriptions e gateway. As APIs internas continuam restritas a loopback. Use proxy TLS e portas de mídia documentadas pelo LiveKit para acesso remoto; não publique a API SQL/interna. Não use dados, imagens ou chamadas reais: REALTIME_MODE=TEST é obrigatório.
 
@@ -475,7 +475,7 @@ Para teste da revisão, o campo field aceita age (VERIFIED, REJECTED, PENDING), 
 
 ## Validação
 
-Em network/ execute npm test. A suíte cobre políticas de autorização, validação HTTP, hash de senha e formato de token. Faça também teste de integração com os dois bancos reais: registrar, confirmar que a conta pendente não descobre canais, aprovar idade e criador como admin, criar canal e plano, testar com outra conta, suspender canal/proprietário, confirmar bloqueio e logout. Teste que /internal/introspect não é encaminhado pelo gateway. Não use dados ou mídias reais. Esta entrega não foi homologada em MySQL, MariaDB, LiveKit ou produção.
+Em `PriveHub Mobile/api/` execute npm test. A suíte cobre políticas de autorização, validação HTTP, hash de senha e formato de token. Faça também teste de integração com os dois bancos reais: registrar, confirmar que a conta pendente não descobre canais, aprovar idade e criador como admin, criar canal e plano, testar com outra conta, suspender canal/proprietário, confirmar bloqueio e logout. Teste que /internal/introspect não é encaminhado pelo gateway. Não use dados ou mídias reais. Esta entrega não foi homologada em MySQL, MariaDB, LiveKit ou produção.
 
 ## Relatórios de presentes (v0.20)
 
@@ -483,7 +483,7 @@ Consultas somente leitura na Wallet, em modo TEST. Não há migração SQL nesta
 - GET /v1/wallet/gifts/received?offset=0: adulto verificado, somente presentes liquidados para a própria conta (todos os canais); não retorna identidade do pagador.
 - GET /v1/wallet/admin/gifts?offset=0&status=PENDING: administrador ativo; filtro opcional PENDING, SETTLED, DECLINED ou EXPIRED. Valores de comissão/líquido são nulos quando não liquidados. Paginação de 30 registros nas duas rotas.
 - Admin possui seção Presentes e comissões; Studio mostra recebidos em Minha conta. Os registros refletem a Wallet, não intenções que ainda não chegaram ao serviço. Sem agregação, saque, dinheiro real ou novas operações de escrita.
-- Reinicie Wallet e Admin, recompile Studio. Execute npm test em network/ e valide autorização, paginação, liquidação, falha de comunicação e concorrência em um banco de teste. Testes integrados MySQL e compilação nativa ainda pendentes.
+- Reinicie Wallet e Admin, recompile Studio. Execute npm test em `PriveHub Mobile/api/` e valide autorização, paginação, liquidação, falha de comunicação e concorrência em um banco de teste. Testes integrados MySQL e compilação nativa ainda pendentes.
 
 ## Monitoramento financeiro (v0.21)
 
