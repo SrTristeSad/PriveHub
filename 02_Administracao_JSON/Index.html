@@ -241,6 +241,17 @@ textarea.input{font:inherit;resize:vertical;min-height:72px}
 .site-savebar span{font-size:12px;color:var(--muted)}
 @media(max-width:900px){.site-editor-grid{grid-template-columns:1fr}.site-preview-pane{position:static}.site-preview-pane .card{max-width:450px;margin:auto}}
 @media(max-width:520px){.site-fields{grid-template-columns:1fr}.site-heading h1{font-size:23px}.site-heading p{font-size:12px}.site-card{padding:14px}.site-savebar{padding:9px}.site-savebar span{font-size:11px}}
+
+.admin-nav{overflow-x:auto;white-space:nowrap}
+.post-admin-grid{display:grid;grid-template-columns:minmax(240px,1fr) minmax(0,1.5fr);gap:18px;align-items:start}
+.post-admin-item{display:block;width:100%;text-align:left;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);margin:6px 0;color:var(--text);overflow-wrap:anywhere}
+.post-admin-item.selected{border-color:var(--pink)}
+.post-admin-item strong,.post-admin-item small{display:block}.post-admin-item small,.post-hint{color:var(--muted);font-size:12px;margin-top:6px}
+#postMediaSection{border-top:1px solid var(--line);margin-top:20px;padding-top:12px}
+#postMediaSection h3{font-size:16px;margin:0}
+#postUploadBtn{margin:8px 0}
+.post-file-row{display:flex;align-items:center;gap:10px;justify-content:space-between;border-top:1px solid var(--line);padding:10px 0;font-size:12px;overflow-wrap:anywhere}
+@media(max-width:760px){.post-admin-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -283,6 +294,7 @@ textarea.input{font:inherit;resize:vertical;min-height:72px}
     <nav class="admin-nav" aria-label="Seções do painel">
       <button type="button" class="active" id="adminClientsTab" onclick="switchAdminPage('clients')" aria-current="page">Assinantes</button>
       <button type="button" id="adminSiteTab" onclick="switchAdminPage('site')">Meu site</button>
+      <button type="button" id="adminPostsTab" onclick="switchAdminPage('posts')">Publicações</button>
       <button type="button" id="adminAccountTab" onclick="switchAdminPage('account')">Minha conta</button>
     </nav>
     <div id="adminClientsPage">
@@ -425,6 +437,37 @@ textarea.input{font:inherit;resize:vertical;min-height:72px}
           <div class="site-savebar"><span id="siteDirtyLabel">Nenhuma alteração.</span><button type="submit" class="btn-grad" id="siteSaveBtn">Salvar e publicar</button></div>
         </fieldset>
       </form>
+    </section>
+    <section id="adminPostsPage" class="hidden">
+      <div class="site-heading"><div><h1>Publicações</h1><p>Crie, organize e publique conteúdo exclusivo por plano.</p></div><button class="btn-sec" type="button" onclick="newPost()">+ Nova publicação</button></div>
+      <div id="postNotice" class="site-notice" role="status" aria-live="polite"></div>
+      <div class="post-admin-grid">
+        <section class="card">
+          <h2>Suas publicações</h2>
+          <div class="fg"><label for="postSearch">Buscar</label><input class="input" id="postSearch" oninput="renderPostList()" placeholder="Título ou legenda"></div>
+          <div class="fg"><label for="postFilter">Situação</label><select class="input" id="postFilter" onchange="renderPostList()"><option value="">Todas</option><option value="DRAFT">Rascunhos</option><option value="PUBLISHED">Publicadas</option><option value="ARCHIVED">Arquivadas</option></select></div>
+          <div id="postList"></div>
+        </section>
+        <section class="card">
+          <h2 id="postEditorHeading">Nova publicação</h2><p>Crie o rascunho antes de enviar mídia. Somente publicações publicadas aparecem no site.</p>
+          <form id="postForm" onsubmit="savePost(event)">
+            <fieldset id="postFields" style="border:0;padding:0;margin:0;min-width:0">
+              <div class="fg"><label for="postTitle">Título</label><input class="input" id="postTitle" required maxlength="120"></div>
+              <div class="fg"><label for="postCaption">Legenda</label><textarea class="input" id="postCaption" rows="4" maxlength="2000"></textarea></div>
+              <div class="fg"><label for="postType">Tipo de mídia</label><select class="input" id="postType"><option value="FOTOS">Fotos</option><option value="VIDEOS">Vídeos</option></select></div>
+              <div class="fg"><label for="postLevel">Plano mínimo</label><select class="input" id="postLevel"><option value="BASICO">Básico</option><option value="PREMIUM">Premium</option><option value="VIP">VIP</option></select></div>
+              <div class="fg"><label for="postStatus">Situação</label><select class="input" id="postStatus"><option value="DRAFT">Rascunho</option><option value="PUBLISHED">Publicar</option><option value="ARCHIVED">Arquivar</option></select></div>
+              <button class="btn-grad" type="submit">Salvar publicação</button>
+              <div id="postMediaSection" class="hidden">
+                <h3>Mídias</h3><p id="postUploadHint" class="post-hint"></p>
+                <input class="input" type="file" id="postFile" accept="image/jpeg,image/png,image/webp" aria-label="Selecionar mídia">
+                <button class="btn-sec" type="button" id="postUploadBtn" onclick="uploadPostFile()">Enviar arquivo</button>
+                <div id="postMediaList"></div>
+              </div>
+            </fieldset>
+          </form>
+        </section>
+      </div>
     </section>
     <section id="adminAccountPage" class="hidden">
       <div class="site-heading"><div><h1>Minha conta</h1><p>Gerencie suas credenciais administrativas.</p></div></div>
@@ -602,6 +645,7 @@ function doLogout() {
   CLIENTS = [];
   resetSiteEditor();
   accountBusy=false;accountRequest++;clearAccountForm();
+  postRequest++;postBusy=false;postRows=[];activePost=null;newPost();
   document.getElementById('cPassword').value='';
   document.getElementById('ePassword').value='';
   closeModal('editModal');closeModal('codeModal');
@@ -648,12 +692,12 @@ function resetSiteEditor(){
   el('siteForm').reset();el('siteFields').disabled=true;el('siteNotice').textContent='Carregue as configurações para começar.';
 }
 function switchAdminPage(page,force=false){
-  if(!force&&(siteBusy||accountBusy)){toast('Aguarde a conclusão da operação.');return;}
+  if(!force&&(siteBusy||accountBusy||postBusy)){toast('Aguarde a conclusão da operação.');return;}
   if(!force&&page!==adminPage&&siteDirty&&!confirm('Há alterações não salvas. Descartá-las?'))return;
   if(page!==adminPage&&siteDirty)resetSiteEditor();
   if(adminPage==='account'&&page!=='account')clearAccountForm();
   adminPage=page;
-  ['clients','site','account'].forEach(key=>{
+  ['clients','site','account','posts'].forEach(key=>{
     const name=key.charAt(0).toUpperCase()+key.slice(1);
     el('admin'+name+'Page').classList.toggle('hidden',key!==page);
     const button=el('admin'+name+'Tab');
@@ -662,8 +706,9 @@ function switchAdminPage(page,force=false){
   });
   if(page==='site'&&siteRevision===null)loadSiteSettings();
   if(page==='account')loadAdminAccount();
+  if(page==='posts')loadPosts();
 }
-function refreshAdminPage(){if(adminPage==='site')reloadSiteSettings();else if(adminPage==='account')loadAdminAccount();else loadAll();}
+function refreshAdminPage(){if(adminPage==='site')reloadSiteSettings();else if(adminPage==='account')loadAdminAccount();else if(adminPage==='posts')loadPosts();else loadAll();}
 function reloadSiteSettings(){
   if(siteBusy)return;
   if(siteDirty&&!confirm('Descartar alterações e recarregar a versão salva?'))return;
@@ -803,6 +848,104 @@ function saveAdminAccount(event){
     if(!res?.success){el('adminAccountFields').disabled=false;el('adminCurrentPassword').value='';el('adminAccountNotice').textContent=res?.error||'Não foi possível salvar.';return;}
     doLogout();el('adminLoginEmail').value=payload.email;toast('Credenciais atualizadas. Entre novamente.');
   }).withFailureHandler(()=>{if(current()){accountBusy=false;el('adminAccountFields').disabled=false;el('adminAccountNotice').textContent='Falha de conexão. Confira se as credenciais foram alteradas antes de tentar novamente.';}}).adminUpdateAccount(token,payload);
+}
+
+let postRows=[],activePost=null,postBusy=false,postRequest=0;
+const postStatusNames={DRAFT:'Rascunho',PUBLISHED:'Publicada',ARCHIVED:'Arquivada'};
+function postMessage(message){el('postNotice').textContent=message;}
+function setPostBusy(value){postBusy=value;el('postFields').disabled=value;}
+function newPost(){
+  if(postBusy)return;
+  activePost=null;el('postForm').reset();el('postType').disabled=false;
+  el('postStatus').value='DRAFT';el('postStatus').disabled=true;
+  el('postEditorHeading').textContent='Nova publicação';el('postMediaSection').classList.add('hidden');
+  el('postMediaList').replaceChildren();el('postFields').disabled=false;renderPostList();
+}
+function postDraft(){return {title:el('postTitle').value,caption:el('postCaption').value,type:el('postType').value,level:el('postLevel').value,status:el('postStatus').value};}
+function renderPostList(){
+  const list=el('postList');list.replaceChildren();
+  const q=el('postSearch').value.toLowerCase().trim(),filter=el('postFilter').value;
+  const rows=postRows.filter(p=>(!filter||p.status===filter)&&(p.title+' '+p.caption).toLowerCase().includes(q));
+  if(!rows.length){list.textContent='Nenhuma publicação encontrada.';return;}
+  rows.forEach(p=>{
+    const btn=document.createElement('button');btn.type='button';btn.className='post-admin-item';
+    if(activePost?.folderId===p.folderId)btn.classList.add('selected');
+    const title=document.createElement('strong');title.textContent=p.title;
+    const meta=document.createElement('small');meta.textContent=postStatusNames[p.status]+' · '+p.level+' · '+p.type;
+    btn.appendChild(title);btn.appendChild(meta);btn.onclick=()=>openPost(p.folderId);list.appendChild(btn);
+  });
+}
+function postCall(method,args,onSuccess){
+  if(!TOKEN||postBusy)return;
+  const token=TOKEN,request=++postRequest;
+  setPostBusy(true);
+  const current=()=>TOKEN===token&&request===postRequest;
+  const run=google.script.run.withSuccessHandler(res=>{
+    if(!current())return;setPostBusy(false);
+    if(!res?.success){postMessage(res?.error||'Operação não concluída.');return;}
+    onSuccess(res);
+  }).withFailureHandler(()=>{
+    if(!current())return;setPostBusy(false);postMessage('Falha de conexão. Recarregue antes de repetir a operação.');
+  });
+  run[method](token,...args);
+}
+function loadPosts(){
+  postCall('adminListPublications',[],res=>{postRows=res.posts||[];renderPostList();postMessage('Publicações atualizadas.');});
+}
+function openPost(id){
+  postCall('adminGetPublication',[id],res=>{
+    activePost=res.post;const p=activePost;
+    el('postEditorHeading').textContent='Editar publicação';el('postTitle').value=p.title;el('postCaption').value=p.caption;
+    el('postType').value=p.type;el('postType').disabled=true;el('postLevel').value=p.level;el('postStatus').disabled=false;el('postStatus').value=p.status;
+    el('postMediaSection').classList.remove('hidden');el('postFile').value='';
+    const draft=p.status==='DRAFT';
+    el('postFile').disabled=!draft;el('postUploadBtn').disabled=!draft;
+    el('postFile').accept=p.type==='FOTOS'?'image/jpeg,image/png,image/webp':'video/mp4,video/webm,video/ogg';
+    el('postUploadHint').textContent=draft?(p.type==='FOTOS'?'JPG, PNG ou WebP · até 4 MiB por arquivo.':'MP4, WebM ou Ogg · até 8 MiB por arquivo.'):'Salve como rascunho para adicionar ou remover arquivos.';
+    const list=el('postMediaList');list.replaceChildren();
+    (res.items||[]).forEach(item=>{
+      const row=document.createElement('div');row.className='post-file-row';
+      const label=document.createElement('span');label.textContent=item.name+' · '+Math.ceil(item.size/1024)+' KiB';row.appendChild(label);
+      if(draft){const btn=document.createElement('button');btn.type='button';btn.className='btn-sec';btn.textContent='Remover';btn.onclick=()=>removePostFile(item.id);row.appendChild(btn);}
+      list.appendChild(row);
+    });
+    renderPostList();postMessage('Publicação carregada.');
+  });
+}
+function syncPost(res){
+  const post=res.post;postRows=[post,...postRows.filter(p=>p.folderId!==post.folderId)];openPost(post.folderId);
+}
+function savePost(event){
+  event.preventDefault();if(postBusy)return;
+  const payload=postDraft();
+  if(!activePost)postCall('adminCreatePublication',[payload],syncPost);
+  else postCall('adminUpdatePublication',[activePost.folderId,activePost.revision,payload],syncPost);
+}
+function uploadPostFile(){
+  if(!activePost||postBusy||activePost.status!=='DRAFT')return;
+  if(Object.entries(postDraft()).some(([key,value])=>value!==activePost[key])){postMessage('Salve as alterações do título, legenda ou plano antes de enviar mídias.');return;}
+  const file=el('postFile').files[0];if(!file){postMessage('Selecione um arquivo.');return;}
+  const limit=(activePost.type==='FOTOS'?4:8)*1024*1024;
+  if(!file.size||file.size>limit){postMessage('Arquivo acima do limite permitido.');return;}
+  const post=activePost,token=TOKEN,request=++postRequest;
+  setPostBusy(true);postMessage('Preparando arquivo...');
+  const reader=new FileReader();
+  reader.onload=()=>{
+    if(TOKEN!==token||request!==postRequest)return;
+    setPostBusy(false);
+    const base64=String(reader.result||'').split(',')[1];
+    if(!base64){postMessage('Arquivo inválido.');return;}
+    postMessage('Enviando mídia...');
+    postCall('adminUploadPublicationMedia',[post.folderId,post.revision,{name:file.name,mime:file.type,base64}],syncPost);
+  };
+  reader.onerror=()=>{if(TOKEN===token&&request===postRequest){setPostBusy(false);postMessage('Falha ao ler o arquivo.');}};
+  reader.readAsDataURL(file);
+}
+function removePostFile(id){
+  if(!activePost||postBusy)return;
+  if(Object.entries(postDraft()).some(([key,value])=>value!==activePost[key])){postMessage('Salve as alterações antes de remover mídias.');return;}
+  if(!confirm('Mover este arquivo para a lixeira do Drive?'))return;
+  postCall('adminRemovePublicationMedia',[activePost.folderId,activePost.revision,id],syncPost);
 }
 
 function createClient(e) {

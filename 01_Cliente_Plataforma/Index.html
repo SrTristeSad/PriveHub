@@ -759,6 +759,7 @@ html[data-site-theme="light"]{color-scheme:light}
 html[data-site-theme="dark"]{color-scheme:dark}
 #photoModal,#videoModal{color-scheme:dark;color:#f7f5f7;--muted:#b2aeb9;--text:#f7f5f7}
 #videoModal .video-shell,#photoModal .gallery-shell{color:#f7f5f7}
+ .post-caption{font-size:14px;line-height:1.5;margin:0 16px 12px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--text)}
 </style>
 </head>
 <body>
@@ -1732,7 +1733,7 @@ function renderCollections(reset = true) {
     const profileName=APP_META.profileName||APP_META.brandName||'PriveHub';
     const updated=item.updatedAt?new Date(item.updatedAt):null;
     const date=updated&&!isNaN(updated.getTime())?updated.toLocaleDateString('pt-BR'):'';
-    const postHeader=currentPage==='HOME'?'<div class="post-author"><span class="post-avatar">'+escapeHtml(profileName.charAt(0).toUpperCase())+'</span><div><strong>'+escapeHtml(profileName)+'</strong><small>'+escapeHtml(date)+'</small></div></div><h3 class="post-title">'+escapeHtml(item.title)+'</h3>':'';
+    const postHeader=currentPage==='HOME'?'<div class="post-author"><span class="post-avatar">'+escapeHtml(profileName.charAt(0).toUpperCase())+'</span><div><strong>'+escapeHtml(profileName)+'</strong><small>'+escapeHtml(date)+'</small></div></div><h3 class="post-title">'+escapeHtml(item.title)+'</h3>'+(item.caption?'<p class="post-caption">'+escapeHtml(item.caption)+'</p>':''):'';
     card.innerHTML = postHeader+'<div class="cover">' +
       '<span class="cover-fallback" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">'+icon+'</svg></span>' +
       '<img alt="" decoding="async">' +

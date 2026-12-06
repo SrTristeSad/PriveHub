@@ -1066,6 +1066,27 @@ function imageSignatureMatches_(bytes,mime){
   return false;
 }
 
+
+/** Managed posts are separate from legacy Drive collections; never expose drafts. */
+function publicationList_(db){
+  if(db.publications===undefined)return [];
+  if(!Array.isArray(db.publications)||db.publications.length>2000)throw new Error('Publicações inválidas.');
+  const ids=new Set();
+  db.publications.forEach(x=>{
+    if(!x||typeof x.folderId!=='string'||!/^[A-Za-z0-9_-]{1,150}$/.test(x.folderId)||ids.has(x.folderId)||
+      !['FOTOS','VIDEOS'].includes(x.type)||!['BASICO','PREMIUM','VIP'].includes(x.level)||
+      !['DRAFT','PUBLISHED','ARCHIVED'].includes(x.status)||typeof x.title!=='string'||!x.title.trim()||x.title.length>120||
+      typeof x.caption!=='string'||x.caption.length>2000||!Number.isSafeInteger(x.revision)||x.revision<1||
+      !Number.isSafeInteger(x.createdAt)||x.createdAt<0||!Number.isSafeInteger(x.updatedAt)||x.updatedAt<x.createdAt||
+      !Number.isSafeInteger(x.publishedAt)||x.publishedAt<0||(x.status==='PUBLISHED'&&!x.publishedAt))throw new Error('Registro de publicação inválido.');
+    ids.add(x.folderId);
+  });
+  return db.publications;
+}
+function publicationFolder_(post){
+  return assertPrivateFile_(DriveApp.getFolderById(post.folderId));
+}
+
 function validateDatabase_(db) {
   if (!db || db.schemaVersion !== 2 || !Number.isSafeInteger(db.revision) || db.revision < 0 ||
       !Number.isSafeInteger(db.nextId) || db.nextId < 1 || !Array.isArray(db.clients)) {
@@ -1073,6 +1094,7 @@ function validateDatabase_(db) {
   }
   if(db.siteRevision!==undefined&&(!Number.isSafeInteger(db.siteRevision)||db.siteRevision<0))throw new Error('Revisão do site inválida.');
   if(db.siteSettings!==undefined)normalizeSiteSettings_(db.siteSettings);
+  publicationList_(db);
   const ids=new Set(), emails=new Set();
   db.clients.forEach(c=>{
     if(!c || !Number.isSafeInteger(c.id) || c.id<1 || c.id>=db.nextId || ids.has(c.id) ||
@@ -1209,6 +1231,7 @@ function loadClientsMap_() {
     const expires = parseClientDate_(r.dataValidade);
     if(r.email===null) return;
     map[r.email] = {
+      publications:publicationList_(db),
       id: r.id, email: r.email, credentials:r.credentials, authVersion:r.authVersion, name: r.nome, plan: r.plano,
       createdAtYMD: r.dataCriacao, createdAtBR: formatDateBR_(created),
       expiresAtYMD: r.dataValidade, expiresAtBR: formatDateBR_(expires),
@@ -1609,6 +1632,12 @@ function getLibraryCatalog(token) {
       }
     });
 
+    const managed=client.publications||[];
+    const managedIds=new Set(managed.map(p=>p.folderId));
+    photos=photos.filter(x=>!managedIds.has(x.id));videos=videos.filter(x=>!managedIds.has(x.id));
+    managed.filter(p=>p.status==='PUBLISHED'&&allowedLevels.includes(p.level)).forEach(post=>{
+      try{const item=managedCatalogItem_(post);if(item)(post.type==='FOTOS'?photos:videos).push(item);}catch(e){}
+    });
     return {
       success: true,
       session: buildSessionPayload_(token, client),
@@ -1673,6 +1702,10 @@ function getCollectionDetails(token, type, collectionId) {
     if (!['FOTOS', 'VIDEOS'].includes(type)) throw new Error('Tipo de colecao invalido.');
     const structure = getStructureIds_();
     const allowedLevels = getAllowedLevels_(client.plan);
+    const managed=client.publications||[];
+    const post=typeof collectionId==='string'&&collectionId.startsWith('POST_')?managed.find(p=>'POST_'+p.folderId===collectionId):null;
+    if(typeof collectionId!=='string'||(collectionId.startsWith('POST_')&&!post)||managed.some(p=>p.folderId===collectionId))throw new Error('Publicação indisponível.');
+    if(post){if(post.status!=='PUBLISHED'||post.type!==type||!allowedLevels.includes(post.level))throw new Error('Publicação indisponível.');return {success:true,items:managedItems_(post)};}
     const target = resolveAuthorizedCollectionFolder_(structure, allowedLevels, type, collectionId);
 
     if (type === 'VIDEOS') {
@@ -1746,7 +1779,7 @@ function getImageData(token, fileId, mode) {
       throw new Error('Imagem indisponível.');
     }
 
-    if (!isFileAllowedForPlan_(file, structure, allowedLevels)) {
+    if (!mediaAccess_(file,structure,allowedLevels,client.publications||[],'FOTOS',true)) {
       throw new Error('Acesso não autorizado a esta imagem.');
     }
 
@@ -1817,7 +1850,7 @@ function getNativeVideoData(token, fileId) {
         videoOnly.levels[level] = { fotosId: id, videosId: id };
       }
     });
-    if (file.isTrashed() || !isVideoFile_(file) || !isFileAllowedForPlan_(file, videoOnly, levels)) {
+    if (file.isTrashed() || !isVideoFile_(file) || !mediaAccess_(file,videoOnly,levels,client.publications||[],'VIDEOS',false)) {
       throw new Error('Vídeo indisponível ou não autorizado.');
     }
     const mime = file.getMimeType();
@@ -1870,4 +1903,43 @@ function diagnosticarCliente(){
     }]),
     ['Cache disponível',()=>{const cache=CacheService.getScriptCache(),key='DIAG_'+Utilities.getUuid();try{cache.put(key,'ok',60);if(cache.get(key)!=='ok')throw new Error('Cache indisponível');}finally{cache.remove(key);}}]
   ]);
+}
+
+function managedItems_(post){
+  const folder=publicationFolder_(post);
+  const list=post.type==='FOTOS'?getImagesFromFolder_(folder):getVideosFromFolder_(folder);
+  return list.filter(item=>{
+    try{const f=assertPrivateFile_(DriveApp.getFileById(item.id));return (post.type==='FOTOS'?['image/jpeg','image/png','image/webp']:NATIVE_VIDEO_MIMES).includes(f.getMimeType());}catch(e){return false;}
+  }).map(item=>post.type==='FOTOS'?{id:item.id,name:item.name,title:item.title}:
+    {id:item.id,name:item.name,title:item.title,size:item.size,
+      nativeEligible:NATIVE_VIDEO_MIMES.includes(item.mimeType)&&item.sizeBytes>0&&item.sizeBytes<=NATIVE_VIDEO_MAX_BYTES,
+      coverId:null,previewUrl:item.previewUrl});
+}
+function managedCatalogItem_(post){
+  const items=managedItems_(post);
+  if(!items.length)return null;
+  return {id:'POST_'+post.folderId,kind:'post',level:post.level,levelLabel:PLAN_LABEL[post.level],
+    title:post.title,description:post.caption,caption:post.caption,count:items.length,
+    coverId:post.type==='FOTOS'?items[0].id:null,updatedAt:post.publishedAt};
+}
+/** A managed folder takes precedence over legacy access, including after an accidental move. */
+function mediaAccess_(file,structure,levels,posts,type,allowVideoCover){
+  if(posts.length){
+    const direct=new Set(),ancestors=new Set();
+    const parents=file.getParents();
+    while(parents.hasNext()){
+      const parent=parents.next();direct.add(parent.getId());ancestors.add(parent.getId());
+      const grandparents=parent.getParents();while(grandparents.hasNext())ancestors.add(grandparents.next().getId());
+    }
+    const matched=posts.filter(p=>ancestors.has(p.folderId));
+    if(matched.length){
+      // Fail closed for ambiguous placement or nested media.
+      if(matched.length!==1)return false;
+      const p=matched[0];
+      if(!direct.has(p.folderId)||p.status!=='PUBLISHED'||!levels.includes(p.level)||
+         (p.type!==type&&!(allowVideoCover&&p.type==='VIDEOS')))return false;
+      try{publicationFolder_(p);assertPrivateFile_(file);return true;}catch(e){return false;}
+    }
+  }
+  return isFileAllowedForPlan_(file,structure,levels);
 }

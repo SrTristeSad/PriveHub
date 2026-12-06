@@ -960,6 +960,27 @@ function imageSignatureMatches_(bytes,mime){
   return false;
 }
 
+
+/** Managed posts are separate from legacy Drive collections; never expose drafts. */
+function publicationList_(db){
+  if(db.publications===undefined)return [];
+  if(!Array.isArray(db.publications)||db.publications.length>2000)throw new Error('Publicações inválidas.');
+  const ids=new Set();
+  db.publications.forEach(x=>{
+    if(!x||typeof x.folderId!=='string'||!/^[A-Za-z0-9_-]{1,150}$/.test(x.folderId)||ids.has(x.folderId)||
+      !['FOTOS','VIDEOS'].includes(x.type)||!['BASICO','PREMIUM','VIP'].includes(x.level)||
+      !['DRAFT','PUBLISHED','ARCHIVED'].includes(x.status)||typeof x.title!=='string'||!x.title.trim()||x.title.length>120||
+      typeof x.caption!=='string'||x.caption.length>2000||!Number.isSafeInteger(x.revision)||x.revision<1||
+      !Number.isSafeInteger(x.createdAt)||x.createdAt<0||!Number.isSafeInteger(x.updatedAt)||x.updatedAt<x.createdAt||
+      !Number.isSafeInteger(x.publishedAt)||x.publishedAt<0||(x.status==='PUBLISHED'&&!x.publishedAt))throw new Error('Registro de publicação inválido.');
+    ids.add(x.folderId);
+  });
+  return db.publications;
+}
+function publicationFolder_(post){
+  return assertPrivateFile_(DriveApp.getFolderById(post.folderId));
+}
+
 function validateDatabase_(db) {
   if (!db || db.schemaVersion !== 2 || !Number.isSafeInteger(db.revision) || db.revision < 0 ||
       !Number.isSafeInteger(db.nextId) || db.nextId < 1 || !Array.isArray(db.clients)) {
@@ -967,6 +988,7 @@ function validateDatabase_(db) {
   }
   if(db.siteRevision!==undefined&&(!Number.isSafeInteger(db.siteRevision)||db.siteRevision<0))throw new Error('Revisão do site inválida.');
   if(db.siteSettings!==undefined)normalizeSiteSettings_(db.siteSettings);
+  publicationList_(db);
   const ids=new Set(), emails=new Set();
   db.clients.forEach(c=>{
     if(!c || !Number.isSafeInteger(c.id) || c.id<1 || c.id>=db.nextId || ids.has(c.id) ||
@@ -1452,4 +1474,116 @@ function medirAutenticacaoAdmin(){
   const report={iterations:PASSWORD_ITERATIONS_,durationMs:Date.now()-start};
   Logger.log(JSON.stringify(report));
   return report;
+}
+
+const PUBLICATION_ROOT_PROP_='PRIVEHUB_PUBLICATION_ROOT_V1';
+const POST_UPLOAD_LIMITS_={FOTOS:4*1024*1024,VIDEOS:8*1024*1024};
+function publicationRoot_(){
+  const props=PropertiesService.getScriptProperties(),id=props.getProperty(PUBLICATION_ROOT_PROP_);
+  if(id)return assertPrivateFile_(DriveApp.getFolderById(id));
+  const folder=DriveApp.createFolder('PriveHub Publicações Gerenciadas '+Utilities.getUuid().slice(0,8));
+  assertPrivateFile_(folder);props.setProperty(PUBLICATION_ROOT_PROP_,folder.getId());return folder;
+}
+function publicationRecord_(db,id,revision){
+  const post=publicationList_(db).find(p=>p.folderId===id);
+  if(!post||post.revision!==revision)throw new Error('Publicação alterada ou não encontrada. Recarregue.');
+  return post;
+}
+function publicationDraft_(payload){
+  const title=typeof payload?.title==='string'?payload.title.trim():'';
+  const caption=typeof payload?.caption==='string'?payload.caption.trim():'';
+  if(!title||title.length>120||caption.length>2000||!['FOTOS','VIDEOS'].includes(payload?.type)||!VALID_PLANS.includes(payload?.level))throw new Error('Confira título, legenda, tipo e plano.');
+  return {title,caption,type:payload.type,level:payload.level};
+}
+function adminListPublications(token){
+  try{verifyToken_(token);const db=readDatabase_(databaseFile_(PROPS.DATABASE_ID));return {success:true,posts:publicationList_(db).slice().sort((a,b)=>b.updatedAt-a.updatedAt)};}
+  catch(err){return {success:false,error:err.message};}
+}
+function adminCreatePublication(token,payload){
+  try{
+    verifyToken_(token);const draft=publicationDraft_(payload);
+    return mutateDatabase_(db=>{
+      verifyToken_(token);
+      const list=publicationList_(db);if(list.length>=2000)throw new Error('Limite de publicações.');
+      const folder=assertPrivateFile_(publicationRoot_().createFolder('Post '+Utilities.getUuid()));
+      const now=Date.now(),post={...draft,folderId:folder.getId(),status:'DRAFT',revision:1,createdAt:now,updatedAt:now,publishedAt:0};
+      db.publications=list.concat(post);return {success:true,post};
+    });
+  }catch(err){return {success:false,error:err.message};}
+}
+function publicationMedia_(post){
+  const files=publicationFolder_(post).getFiles(),items=[];
+  while(files.hasNext()){
+    const f=files.next();if(f.isTrashed())continue;
+    assertPrivateFile_(f);
+    const mime=f.getMimeType();
+    if(post.type==='FOTOS'?!['image/jpeg','image/png','image/webp'].includes(mime):!['video/mp4','video/webm','video/ogg'].includes(mime))throw new Error('Formato de mídia não permitido na publicação.');
+    items.push({id:f.getId(),name:f.getName(),size:f.getSize(),mime});
+  }
+  return items;
+}
+function adminGetPublication(token,id){
+  try{
+    verifyToken_(token);const post=publicationList_(readDatabase_(databaseFile_(PROPS.DATABASE_ID))).find(p=>p.folderId===id);
+    if(!post)throw new Error('Publicação não encontrada.');
+    return {success:true,post,items:publicationMedia_(post)};
+  }catch(err){return {success:false,error:err.message};}
+}
+function postVideoSignature_(bytes,mime){
+  const b=i=>bytes[i]&255;
+  if(mime==='video/mp4')return bytes.length>=12&&[102,116,121,112].every((v,i)=>b(i+4)===v);
+  if(mime==='video/webm')return bytes.length>=4&&[26,69,223,163].every((v,i)=>b(i)===v);
+  if(mime==='video/ogg')return bytes.length>=4&&[79,103,103,83].every((v,i)=>b(i)===v);
+  return false;
+}
+function adminUploadPublicationMedia(token,id,revision,upload){
+  try{
+    verifyToken_(token);
+    return mutateDatabase_(db=>{
+      verifyToken_(token);
+      const post=publicationRecord_(db,id,revision);
+      if(post.status!=='DRAFT')throw new Error('Volte a publicação para rascunho antes de enviar mídias.');
+      const limit=POST_UPLOAD_LIMITS_[post.type],mime=upload?.mime;
+      const mimes=post.type==='FOTOS'?['image/jpeg','image/png','image/webp']:['video/mp4','video/webm','video/ogg'];
+      if(!mimes.includes(mime)||typeof upload.base64!=='string'||upload.base64.length>Math.ceil(limit/3)*4||!/^[A-Za-z0-9+/]+={0,2}$/.test(upload.base64))throw new Error('Formato ou tamanho de mídia inválido.');
+      const bytes=Utilities.base64Decode(upload.base64);
+      if(!bytes.length||bytes.length>limit||!(post.type==='FOTOS'?imageSignatureMatches_(bytes,mime):postVideoSignature_(bytes,mime)))throw new Error('Arquivo inválido ou acima do limite.');
+      if(publicationMedia_(post).length>=50)throw new Error('Limite de 50 arquivos por publicação.');
+      const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm','video/ogg':'ogv'}[mime];
+      const base=String(upload.name||'midia').replace(/\.[^.]*$/,'').replace(/[\x00-\x1f\/\\]/g,'_').slice(0,100)||'midia';
+      const file=publicationFolder_(post).createFile(Utilities.newBlob(bytes,mime,base+'.'+ext));
+      assertPrivateFile_(file);
+      post.revision++;post.updatedAt=Date.now();
+      return {success:true,post};
+    });
+  }catch(err){return {success:false,error:err.message};}
+}
+function adminUpdatePublication(token,id,revision,payload){
+  try{
+    verifyToken_(token);const draft=publicationDraft_(payload);
+    if(!['DRAFT','PUBLISHED','ARCHIVED'].includes(payload.status))throw new Error('Situação inválida.');
+    return mutateDatabase_(db=>{
+      verifyToken_(token);
+      const post=publicationRecord_(db,id,revision);
+      if(post.type!==draft.type)throw new Error('O tipo de mídia não pode ser alterado.');
+      if(payload.status==='PUBLISHED'&&!publicationMedia_(post).length)throw new Error('Adicione pelo menos uma mídia antes de publicar.');
+      const now=Date.now();
+      if(payload.status==='PUBLISHED'&&post.status!=='PUBLISHED')post.publishedAt=now;
+      Object.assign(post,draft,{status:payload.status,revision:post.revision+1,updatedAt:now});
+      return {success:true,post};
+    });
+  }catch(err){return {success:false,error:err.message};}
+}
+/** Remove only an actual file in the selected draft; trash is recoverable in Drive. */
+function adminRemovePublicationMedia(token,id,revision,fileId){
+  try{
+    verifyToken_(token);
+    return mutateDatabase_(db=>{
+      verifyToken_(token);const post=publicationRecord_(db,id,revision);
+      if(post.status!=='DRAFT')throw new Error('Volte ao rascunho para remover mídia.');
+      if(!publicationMedia_(post).some(f=>f.id===fileId))throw new Error('Arquivo não pertence à publicação.');
+      assertPrivateFile_(DriveApp.getFileById(fileId)).setTrashed(true);
+      post.revision++;post.updatedAt=Date.now();return {success:true,post};
+    });
+  }catch(err){return {success:false,error:err.message};}
 }

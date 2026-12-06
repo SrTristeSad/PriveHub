@@ -1,12 +1,20 @@
 # PriveHub — Plataforma de conteúdo exclusivo
 
-**v0.7.1 — Preparação para instalação e testes reais**
+**v0.8 — Gerenciador de publicações**
 
 Dois Web Apps independentes em Google Apps Script, sem VPS e sem Google Sheets:
 - **Cliente:** login por e-mail e senha, catálogo de fotos e vídeos por plano e validação de sessões.
 - **Admin:** cadastro, edição, renovação, bloqueio e exclusão de clientes.
 
 O painel é o único escritor do arquivo `privehub-clientes.json`. O cliente lê o mesmo arquivo, identificado pelo ID do Drive, a cada autorização. A edição usa um lock no projeto administrativo para serializar gravações. Não execute vários projetos administrativos gravando o mesmo arquivo.
+
+## Atualização v0.8 — Publicações
+
+A aba Publicações permite criar rascunhos de fotos ou vídeos, editar título e legenda, escolher o plano mínimo, enviar/remover mídia, publicar e arquivar. Fotos JPG/PNG/WebP até 4 MiB; vídeos MP4/WebM/Ogg até 8 MiB por arquivo (até 50 arquivos por post). Arquivos maiores continuam limitados pela arquitetura anterior. Cada post é de um tipo de mídia, e as permissões são cumulativas. Rascunhos e arquivados não aparecem no catálogo e seus arquivos não são autorizados pelo endpoint de mídia.
+
+Os registros ficam no campo opcional publications do schema 2. Os arquivos são gravados em pastas privadas separadas das coleções antigas do Drive; não mova esses arquivos manualmente para as pastas antigas. O catálogo legado permanece disponível. Arquivar não apaga os arquivos; remover mídia de um rascunho move o arquivo para a lixeira. Alterações de acesso valem para novas requisições, não retiram bytes já entregues ao navegador. A revisão de cada post evita sobrescrever outra edição; operações no Drive e no JSON não são uma transação única. Recarregue após falhas ambíguas. Não há editor de mídia, agendamento, upload segmentado ou capa personalizada de vídeo nesta versão.
+
+Atualize Code.gs e Index.html nos dois projetos e publique novas versões. Não é necessário migrar o banco. Teste com dados fictícios e confira o roteiro anterior antes de abrir o serviço.
 
 ## Primeiro teste real — v0.7.1
 
@@ -117,6 +125,7 @@ node tests/media-viewers.test.js
 node tests/site-settings.test.js
 node tests/admin-account.test.js
 node tests/install-diagnostics.test.js
+node tests/publications.test.js
 ```
 
 Os testes simulam os serviços do Google; a implantação real no Apps Script, suas permissões e quotas ainda precisam ser verificadas.
