@@ -1,0 +1,26 @@
+{
+  "expo": {
+    "name": "PriveHub",
+    "slug": "privehub-user",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "android": {
+      "package": "com.privehub.user",
+      "allowBackup": false
+    },
+    "ios": {
+      "bundleIdentifier": "com.privehub.user",
+      "supportsTablet": true
+    },
+    "plugins": [
+      [
+        "expo-video",
+        {
+          "supportsBackgroundPlayback": false,
+          "supportsPictureInPicture": false
+        }
+      ]
+    ]
+  }
+}
