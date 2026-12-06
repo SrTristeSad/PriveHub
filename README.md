@@ -1,12 +1,22 @@
 # PriveHub — Plataforma de conteúdo exclusivo
 
-**v0.5 — Perfil social e login por e-mail e senha**
+**v0.6 — Painel de personalização do site**
 
 Dois Web Apps independentes em Google Apps Script, sem VPS e sem Google Sheets:
 - **Cliente:** login por e-mail e senha, catálogo de fotos e vídeos por plano e validação de sessões.
 - **Admin:** cadastro, edição, renovação, bloqueio e exclusão de clientes.
 
 O painel é o único escritor do arquivo `privehub-clientes.json`. O cliente lê o mesmo arquivo, identificado pelo ID do Drive, a cada autorização. A edição usa um lock no projeto administrativo para serializar gravações. Não execute vários projetos administrativos gravando o mesmo arquivo.
+
+## Atualização v0.6 — Meu site
+
+O painel administrativo tem uma aba **Meu site**, separada dos assinantes. Edite nome, subtítulo, perfil, @, biografia, texto de login, rodapé, instruções de recuperação, e-mail de suporte, WhatsApp e link HTTPS. Escolha tema claro/escuro, presets ou três cores personalizadas com validação de contraste (4,5:1). A prévia acompanha os campos e as imagens antes de salvar.
+
+Avatar e banner: JPG, PNG ou WebP; limite de 512 KiB e 1,5 MiB respectivamente. Os arquivos são criados privados no Drive e somente os dois slots de marca selecionados são entregues pelo endpoint público. **Envie apenas imagens destinadas à identidade pública; nunca conteúdo de assinatura.** Arquivos substituídos/removidos ficam privados no Drive para revisão manual. Nenhum link de mídia privada ou ID de arquivo é exposto pela API de configurações.
+
+As configurações são armazenadas nos campos opcionais `siteSettings` e `siteRevision` do mesmo JSON schema 2, sem migração obrigatória. O painel é o único escritor, com revisão independente para evitar sobrescrita de alterações de configuração. Salvar preserva os registros e credenciais dos clientes. O cliente busca a configuração ao abrir a página e ao atualizar a biblioteca. Sem configurações salvas, usa os padrões/APP_CONFIG anterior; a primeira edição no painel começa com padrões, portanto copie personalizações anteriores antes de salvar. Depois de salvar, o JSON é a fonte de verdade.
+
+Para instalar v0.6 sobre v0.5, atualize Code.gs e Index.html **dos dois projetos** e publique novas versões. Não altere o ID do banco. Abra Meu site, confira a prévia, salve e atualize a página do cliente. O login, regras de plano e limite de vídeo não mudam.
 
 ## Atualização v0.5
 
@@ -91,6 +101,7 @@ Links de vídeos compartilhados publicamente no Drive podem ser acessados fora d
 node tests/json-storage.test.js
 node tests/client-navigation.test.js
 node tests/media-viewers.test.js
+node tests/site-settings.test.js
 ```
 
 Os testes simulam os serviços do Google; a implantação real no Apps Script, suas permissões e quotas ainda precisam ser verificadas.

@@ -193,6 +193,54 @@ main{padding:24px 0 60px}
   .kpis{grid-template-columns:1fr 1fr;gap:8px}
   .kpi strong{font-size:23px}
 }
+
+/* v0.6 — admin console */
+:root{--bg:#111116;--panel:#1c1c23;--line:#ffffff1c;--text:#f7f5f7;--muted:#b6b2be;--pink:#f2a6bd;--pink2:#f2a6bd;--blue:#f2a6bd;--blue2:#f2a6bd}
+body{background:var(--bg)}
+.gate-card,.card,.kpi,.modal-box{background:var(--panel);border-radius:16px;box-shadow:none}
+.topbar{background:var(--bg)}
+.brand-icon{background:#34242c;color:var(--pink);border-color:#f2a6bd44}
+.card h2,.gate-card h1,.kpi strong{font-family:inherit;font-weight:700}
+.card>p,.gate-card p,.kpi small{font-size:13px;color:var(--muted)}
+.fg label{font-size:12px;letter-spacing:0;text-transform:none;color:var(--muted)}
+.input,.input option{background:#111116;color:var(--text);border-color:var(--line);font-size:14px}
+textarea.input{font:inherit;resize:vertical;min-height:72px}
+.btn-grad{background:var(--pink);color:#21131b;box-shadow:none;font-size:13px;min-height:43px}
+.btn-sec{font-size:13px;min-height:38px}
+.admin-nav{display:flex;gap:8px;margin-bottom:24px;border-bottom:1px solid var(--line)}
+.admin-nav button{background:transparent;color:var(--muted);border:0;border-bottom:2px solid transparent;padding:12px 16px;font-size:15px;font-weight:650}
+.admin-nav button.active{color:var(--pink);border-bottom-color:var(--pink)}
+.site-heading{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:14px}
+.site-heading h1{font-size:26px;margin:0 0 4px}.site-heading p{font-size:14px;color:var(--muted);margin:0}
+.site-notice{padding:12px 14px;border:1px solid var(--line);border-radius:10px;color:var(--muted);font-size:13px;margin-bottom:15px}
+#siteFields{border:0;padding:0;margin:0;min-width:0}
+.site-editor-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(270px,350px);gap:18px;align-items:start}
+.site-editor{display:grid;gap:14px;min-width:0}.site-card{padding:19px}
+.site-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.site-fields .fg{margin:0}.site-fields .fg:has(textarea){grid-column:1/-1}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 15px}
+.color-row{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px}
+.color-row input{width:54px;height:42px;border:1px solid var(--line);padding:3px;border-radius:9px;background:#111116;cursor:pointer}
+.asset-editor{display:grid;grid-template-columns:90px minmax(0,1fr);align-items:start;gap:12px;margin-top:12px}
+.asset-thumb{width:90px;height:72px;border-radius:10px;background:#111116 center/cover no-repeat;border:1px solid var(--line)}
+.asset-editor label,.asset-editor small{display:block;font-size:12px;color:var(--muted);margin:0 0 6px}
+.asset-editor input{margin:0 0 6px;padding:8px;font-size:12px}
+.site-preview-pane{position:sticky;top:92px;min-width:0}.site-preview-pane .card{padding:15px}
+.site-preview,.preview-login{--pv-bg:#101013;--pv-panel:#1a1a20;--pv-ink:#f7f5f7;--pv-accent:#f2a6bd;--pv-button-ink:#000;color:var(--pv-ink);background:var(--pv-bg);border:1px solid #8884;border-radius:12px;overflow:hidden}
+.pv-header{padding:12px;font-weight:750;font-size:16px}
+.pv-banner{height:90px;background:linear-gradient(135deg,var(--pv-panel),var(--pv-accent));background-size:cover;background-position:center}
+.pv-body{padding:0 12px 12px}.pv-avatar{width:53px;height:53px;border:3px solid var(--pv-bg);border-radius:50%;margin-top:-25px;position:relative;display:grid;place-items:center;font-size:22px;font-weight:750;background:var(--pv-accent) center/cover;color:var(--pv-button-ink)}
+.pv-avatar.has-image{color:transparent}.pv-body strong,.pv-body small{display:block;overflow-wrap:anywhere}.pv-body strong{font-size:17px;margin-top:7px}.pv-body small{opacity:.8;font-size:11px}.pv-body p{font-size:12px;line-height:1.5;overflow-wrap:anywhere;white-space:pre-wrap}
+.pv-contact{display:inline-block;border-radius:8px;padding:8px 12px;background:var(--pv-accent);color:var(--pv-button-ink);font-size:11px;font-weight:700;max-width:100%;overflow-wrap:anywhere}
+.pv-tabs{display:flex;justify-content:space-around;gap:6px;border-top:1px solid #8884;border-bottom:1px solid #8884;padding:10px 3px;font-size:11px}.pv-tabs b{color:var(--pv-accent)}
+.pv-card{padding:10px;background:var(--pv-panel);margin:10px;border-radius:8px}.pv-media{aspect-ratio:16/8;background:linear-gradient(145deg,var(--pv-bg),var(--pv-accent));border-radius:6px;margin-bottom:7px}.pv-card small{font-size:11px}
+.pv-footer{padding:9px 12px;font-size:10px;overflow-wrap:anywhere;opacity:.8}
+.preview-login{margin-top:12px;padding:12px;font-size:12px}.preview-login p{font-size:11px;overflow-wrap:anywhere;line-height:1.5}
+.contrast-msg{font-size:12px;margin-top:12px;color:var(--ok)}.contrast-msg.invalid{color:var(--warn)}
+.site-savebar{position:sticky;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--bg);border:1px solid var(--line);padding:12px;border-radius:12px;margin-top:14px;z-index:10}
+.site-savebar span{font-size:12px;color:var(--muted)}
+@media(max-width:900px){.site-editor-grid{grid-template-columns:1fr}.site-preview-pane{position:static}.site-preview-pane .card{max-width:450px;margin:auto}}
+@media(max-width:520px){.site-fields{grid-template-columns:1fr}.site-heading h1{font-size:23px}.site-heading p{font-size:12px}.site-card{padding:14px}.site-savebar{padding:9px}.site-savebar span{font-size:11px}}
 </style>
 </head>
 <body>
@@ -220,18 +268,23 @@ main{padding:24px 0 60px}
       <div class="brand">
         <div class="brand-icon">✦</div>
         <div>
-          <strong>GERENCIADOR DE ACESSOS</strong>
+          <strong>PRIVEHUB ADMIN</strong>
           <small id="databaseNameLabel">Banco JSON privado</small>
         </div>
       </div>
       <div class="top-btns">
-        <button type="button" class="btn-sec" onclick="loadAll()">↻ Atualizar</button>
+        <button type="button" class="btn-sec" onclick="refreshAdminPage()">↻ Atualizar</button>
         <button type="button" class="btn-sec btn-out" onclick="doLogout()">Sair</button>
       </div>
     </div>
   </header>
 
   <main class="wrap">
+    <nav class="admin-nav" aria-label="Seções do painel">
+      <button type="button" class="active" id="adminClientsTab" onclick="switchAdminPage('clients')" aria-current="page">Assinantes</button>
+      <button type="button" id="adminSiteTab" onclick="switchAdminPage('site')">Meu site</button>
+    </nav>
+    <div id="adminClientsPage">
     <section class="kpis">
       <div class="kpi">
         <span>Total de clientes</span>
@@ -337,6 +390,41 @@ main{padding:24px 0 60px}
         </div>
       </section>
     </div>
+    </div>
+    <section id="adminSitePage" class="hidden">
+      <div class="site-heading"><div><h1>Meu site</h1><p>Configure a experiência dos seus assinantes sem editar código.</p></div><button class="btn-sec" type="button" onclick="reloadSiteSettings()">↻ Recarregar</button></div>
+      <div id="siteNotice" class="site-notice" role="status" aria-live="polite">Carregue as configurações para começar.</div>
+      <form id="siteForm" onsubmit="saveSiteSettings(event)" oninput="siteDraftChanged()">
+        <fieldset id="siteFields" disabled>
+          <div class="site-editor-grid">
+            <div class="site-editor">
+              <section class="card site-card"><h2>Identidade</h2><p>Nome, perfil e textos públicos.</p><div class="site-fields"><div class="fg"><label for="site_brandName">Nome do site</label><input class="input" id="site_brandName" type="text" maxlength="60" required></div><div class="fg"><label for="site_brandSubtitle">Subtítulo da marca</label><input class="input" id="site_brandSubtitle" type="text" maxlength="90"></div><div class="fg"><label for="site_profileName">Nome do perfil</label><input class="input" id="site_profileName" type="text" maxlength="80" required></div><div class="fg"><label for="site_profileHandle">@ do perfil</label><input class="input" id="site_profileHandle" type="text" maxlength="60"></div><div class="fg"><label for="site_profileBio">Biografia</label><textarea class="input" id="site_profileBio" maxlength="500" rows="3"></textarea></div><div class="fg"><label for="site_loginMessage">Mensagem na tela de login</label><textarea class="input" id="site_loginMessage" maxlength="240" rows="3" required></textarea></div><div class="fg"><label for="site_footerText">Texto do rodapé</label><input class="input" id="site_footerText" type="text" maxlength="160"></div></div></section>
+              <section class="card site-card"><h2>Aparência</h2><p>Selecione um tema pronto ou personalize as cores. O contraste é validado antes de salvar.</p>
+                <div class="presets"><button class="btn-sec" type="button" onclick="applySitePreset('dark')">Escuro · rosa</button><button class="btn-sec" type="button" onclick="applySitePreset('light')">Claro · rosa</button><button class="btn-sec" type="button" onclick="applySitePreset('blue')">Escuro · azul</button></div>
+                <div class="site-fields"><div class="fg"><label for="site_theme">Tema</label><select class="input" id="site_theme"><option value="dark">Escuro</option><option value="light">Claro</option></select></div>
+                <div class="fg"><label for="site_accent">Destaque</label><div class="color-row"><input type="color" id="site_accent" value="#101013"><output id="site_accentValue"></output></div></div><div class="fg"><label for="site_background">Fundo</label><div class="color-row"><input type="color" id="site_background" value="#101013"><output id="site_backgroundValue"></output></div></div><div class="fg"><label for="site_surface">Superfícies</label><div class="color-row"><input type="color" id="site_surface" value="#101013"><output id="site_surfaceValue"></output></div></div></div>
+              </section>
+              <section class="card site-card"><h2>Imagens de marca</h2><p>Use somente imagens destinadas à identidade pública do site. Não envie mídias exclusivas de assinantes.</p><div class="asset-editor"><div class="asset-thumb" id="site_avatarThumb"></div><div><label for="site_avatar">Avatar</label><input class="input" id="site_avatar" type="file" accept="image/jpeg,image/png,image/webp" onchange="chooseBrandImage('avatar')"><small id="site_avatarStatus">Máximo 512 KiB</small><button class="btn-sec" type="button" onclick="removeBrandImage('avatar')">Remover imagem</button></div></div><div class="asset-editor"><div class="asset-thumb" id="site_bannerThumb"></div><div><label for="site_banner">Banner</label><input class="input" id="site_banner" type="file" accept="image/jpeg,image/png,image/webp" onchange="chooseBrandImage('banner')"><small id="site_bannerStatus">Máximo 1,5 MiB</small><button class="btn-sec" type="button" onclick="removeBrandImage('banner')">Remover imagem</button></div></div></section>
+              <section class="card site-card"><h2>Contato e suporte</h2><p>O botão usa o link HTTPS, senão WhatsApp, senão e-mail. Os canais extras aparecem na conta.</p><div class="site-fields"><div class="fg"><label for="site_contactLabel">Texto do botão de contato</label><input class="input" id="site_contactLabel" type="text" maxlength="60" required></div><div class="fg"><label for="site_supportEmail">E-mail de suporte (público)</label><input class="input" id="site_supportEmail" type="email" maxlength="254"></div><div class="fg"><label for="site_whatsapp">WhatsApp com DDI (só números)</label><input class="input" id="site_whatsapp" type="tel" maxlength="15"></div><div class="fg"><label for="site_contactUrl">Link de contato prioritário (HTTPS)</label><input class="input" id="site_contactUrl" type="url" maxlength="500"></div><div class="fg"><label for="site_recoveryText">Instruções para recuperar senha</label><textarea class="input" id="site_recoveryText" maxlength="500" rows="3" required></textarea></div></div></section>
+            </div>
+            <aside class="site-preview-pane">
+              <div class="card"><h2>Prévia ao vivo</h2><p>Simulação da identidade; não é o site publicado.</p>
+                <div class="site-preview" id="sitePreview">
+                  <div class="pv-header" id="pvBrand">PriveHub</div><div class="pv-banner" id="pvBanner"></div>
+                  <div class="pv-body"><div class="pv-avatar" id="pvAvatar">S</div><strong id="pvName">Studio Prive</strong><small id="pvHandle">@studioprive</small><p id="pvBio"></p><span class="pv-contact" id="pvContact">Contato</span></div>
+                  <div class="pv-tabs"><b>Publicações</b><span>Fotos</span><span>Vídeos</span></div>
+                  <div class="pv-card"><div class="pv-media"></div><small>Publicação de exemplo</small></div>
+                  <div class="pv-footer" id="pvFooter"></div>
+                </div>
+                <div class="preview-login" id="pvLogin"><strong>Tela de entrada</strong><p id="pvLoginMessage"></p><span class="pv-contact">Entrar</span></div>
+                <div id="siteContrast" class="contrast-msg" aria-live="polite"></div>
+              </div>
+            </aside>
+          </div>
+          <div class="site-savebar"><span id="siteDirtyLabel">Nenhuma alteração.</span><button type="submit" class="btn-grad" id="siteSaveBtn">Salvar e publicar</button></div>
+        </fieldset>
+      </form>
+    </section>
   </main>
 </div>
 
@@ -493,6 +581,7 @@ function doLogout() {
   sessionStorage.removeItem(STORAGE_KEY);
   TOKEN = null;
   CLIENTS = [];
+  resetSiteEditor();
   document.getElementById('cPassword').value='';
   document.getElementById('ePassword').value='';
   closeModal('editModal');closeModal('codeModal');
@@ -504,6 +593,7 @@ function doLogout() {
 function showApp() {
   document.getElementById('loginView').classList.add('hidden');
   document.getElementById('appView').classList.remove('hidden');
+  switchAdminPage('clients',true);
   loadAll();
 }
 
@@ -526,6 +616,142 @@ function loadAll() {
     })
     .withFailureHandler(ex => toast('Erro: ' + ex.message))
     .adminGetData(TOKEN);
+}
+
+const SITE_KEYS=["brandName","brandSubtitle","profileName","profileHandle","profileBio","loginMessage","footerText","contactLabel","supportEmail","whatsapp","contactUrl","recoveryText","theme","accent","background","surface"];
+let adminPage='clients',siteRevision=null,siteDirty=false,siteBusy=false,siteRequest=0;
+let siteImages={avatar:{action:'keep',preview:''},banner:{action:'keep',preview:''}};
+const el=id=>document.getElementById(id);
+function resetSiteEditor(){
+  siteRequest++;siteRevision=null;siteDirty=false;siteBusy=false;
+  siteImages={avatar:{action:'keep',preview:''},banner:{action:'keep',preview:''}};
+  el('siteForm').reset();el('siteFields').disabled=true;el('siteNotice').textContent='Carregue as configurações para começar.';
+}
+function switchAdminPage(page,force=false){
+  if(!force&&siteBusy){toast('Aguarde a conclusão da operação.');return;}
+  if(!force&&page!==adminPage&&siteDirty&&!confirm('Há alterações não salvas. Descartá-las?'))return;
+  if(page!==adminPage&&siteDirty)resetSiteEditor();
+  adminPage=page;
+  ['clients','site'].forEach(key=>{
+    el(key==='clients'?'adminClientsPage':'adminSitePage').classList.toggle('hidden',key!==page);
+    const button=el(key==='clients'?'adminClientsTab':'adminSiteTab');
+    button.classList.toggle('active',key===page);
+    if(key===page)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
+  });
+  if(page==='site'&&siteRevision===null)loadSiteSettings();
+}
+function refreshAdminPage(){if(adminPage==='site')reloadSiteSettings();else loadAll();}
+function reloadSiteSettings(){
+  if(siteBusy)return;
+  if(siteDirty&&!confirm('Descartar alterações e recarregar a versão salva?'))return;
+  loadSiteSettings();
+}
+function siteNotice(message){el('siteNotice').textContent=message;}
+function markSiteDirty(value){siteDirty=value;el('siteDirtyLabel').textContent=value?'Alterações não salvas.':'Nenhuma alteração pendente.';}
+function siteDraft(){return Object.fromEntries(SITE_KEYS.map(k=>[k,el('site_'+k).value]));}
+function siteDraftChanged(){if(siteRevision===null||siteBusy)return;markSiteDirty(true);renderSitePreview();}
+function loadSiteSettings(){
+  if(!TOKEN)return;
+  const token=TOKEN,request=++siteRequest;
+  siteBusy=true;el('siteFields').disabled=true;siteNotice('Carregando configurações...');
+  const current=()=>TOKEN===token&&request===siteRequest;
+  google.script.run.withSuccessHandler(res=>{
+    if(!current())return;
+    siteBusy=false;
+    if(!res?.success){siteNotice(res?.error||'Não foi possível carregar.');return;}
+    SITE_KEYS.forEach(k=>el('site_'+k).value=res.settings[k]||'');
+    siteRevision=res.revision;
+    siteImages={avatar:{action:'keep',preview:''},banner:{action:'keep',preview:''}};
+    ['avatar','banner'].forEach(kind=>{
+      el('site_'+kind).value='';
+      const exists=kind==='avatar'?res.hasAvatar:res.hasBanner;
+      el('site_'+kind+'Status').textContent=exists?'Imagem salva.':'Sem imagem personalizada.';
+      if(exists)google.script.run.withSuccessHandler(r=>{
+        if(!current()||siteImages[kind].action!=='keep')return;
+        if(r?.success&&validBrandPreview(r.dataUrl)){siteImages[kind].preview=r.dataUrl;renderSitePreview();}
+      }).adminGetSiteBrandImage(token,kind);
+    });
+    el('siteFields').disabled=false;markSiteDirty(false);renderSitePreview();siteNotice('Configuração publicada · revisão '+siteRevision);
+  }).withFailureHandler(()=>{
+    if(!current())return;siteBusy=false;siteNotice('Falha de conexão. Recarregue para tentar novamente.');
+  }).adminGetSiteSettings(token);
+}
+function validBrandPreview(value){return typeof value==='string'&&/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(value);}
+function setAssetPreview(id,data){
+  const node=el(id);node.style.backgroundImage=validBrandPreview(data)?'url("'+data+'")':'';
+  node.classList.toggle('has-image',validBrandPreview(data));
+}
+function chooseBrandImage(kind){
+  if(siteBusy||siteRevision===null)return;
+  const input=el('site_'+kind),file=input.files[0],limit=kind==='avatar'?512*1024:1536*1024;
+  if(!file)return;
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size<=0||file.size>limit){
+    input.value='';toast('Use JPG, PNG ou WebP dentro do limite informado.');return;
+  }
+  const token=TOKEN,request=siteRequest;
+  siteBusy=true;el('siteFields').disabled=true;siteNotice('Preparando imagem...');
+  const reader=new FileReader();
+  const finish=()=>{if(TOKEN!==token||request!==siteRequest)return false;siteBusy=false;el('siteFields').disabled=false;return true;};
+  reader.onload=()=>{
+    if(!finish())return;
+    if(!validBrandPreview(reader.result)){input.value='';siteNotice('Imagem inválida.');return;}
+    siteImages[kind]={action:'upload',mime:file.type,base64:reader.result.split(',')[1],preview:reader.result};
+    el('site_'+kind+'Status').textContent='Nova imagem: '+file.name;markSiteDirty(true);renderSitePreview();siteNotice('Imagem preparada. Salve para publicar.');
+  };
+  reader.onerror=()=>{if(finish())siteNotice('Não foi possível ler a imagem.');};
+  reader.readAsDataURL(file);
+}
+function removeBrandImage(kind){
+  if(siteBusy||siteRevision===null)return;
+  siteImages[kind]={action:'remove',preview:''};el('site_'+kind).value='';
+  el('site_'+kind+'Status').textContent='Será removida ao salvar.';siteDraftChanged();
+}
+function applySitePreset(name){
+  const presets={dark:['dark','#f2a6bd','#101013','#1a1a20'],light:['light','#a81c50','#ffffff','#f5f5f7'],blue:['dark','#80caff','#10151c','#1a2330']};
+  ['theme','accent','background','surface'].forEach((k,i)=>el('site_'+k).value=presets[name][i]);
+  siteDraftChanged();
+}
+function previewLum(hex){
+  return [1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4)).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
+}
+function previewContrast(a,b){const x=previewLum(a),y=previewLum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05);}
+function renderSitePreview(){
+  const d=siteDraft(),preview=el('sitePreview'),login=el('pvLogin'),text=d.theme==='light'?'#17171b':'#f7f5f7';
+  const values={'--pv-bg':d.background,'--pv-panel':d.surface,'--pv-ink':text,'--pv-accent':d.accent,
+    '--pv-button-ink':(previewLum(d.accent)+.05)/.05>=4.5?'#000':'#fff'};
+  [preview,login].forEach(node=>Object.entries(values).forEach(([k,v])=>node.style.setProperty(k,v)));
+  [['pvBrand',d.brandName],['pvName',d.profileName],['pvHandle',d.profileHandle],['pvBio',d.profileBio],
+    ['pvFooter',d.footerText],['pvContact',d.contactLabel],['pvLoginMessage',d.loginMessage],['pvAvatar',(d.profileName||'P').charAt(0).toUpperCase()]].forEach(([id,value])=>el(id).textContent=value);
+  el('pvContact').classList.toggle('hidden',!(d.contactUrl||d.whatsapp||d.supportEmail));
+  ['avatar','banner'].forEach(kind=>{setAssetPreview('pv'+kind.charAt(0).toUpperCase()+kind.slice(1),siteImages[kind].preview);setAssetPreview('site_'+kind+'Thumb',siteImages[kind].preview);});
+  ['accent','background','surface'].forEach(k=>el('site_'+k+'Value').textContent=d[k]);
+  const contrast=Math.min(previewContrast(text,d.background),previewContrast(text,d.surface),previewContrast(d.accent,d.background),previewContrast(d.accent,d.surface));
+  el('siteContrast').textContent=contrast>=4.5?'Contraste adequado: '+contrast.toFixed(1)+':1':'Contraste insuficiente: '+contrast.toFixed(1)+':1. Ajuste as cores (mínimo 4,5:1).';
+  el('siteContrast').classList.toggle('invalid',contrast<4.5);
+  el('siteSaveBtn').disabled=contrast<4.5;
+}
+function saveSiteSettings(event){
+  event.preventDefault();
+  if(siteBusy||siteRevision===null||!TOKEN)return;
+  const token=TOKEN,request=siteRequest;
+  const action=kind=>{const {preview,...value}=siteImages[kind];return value;};
+  const payload={settings:siteDraft(),avatar:action('avatar'),banner:action('banner')};
+  siteBusy=true;el('siteFields').disabled=true;siteNotice('Salvando configuração...');
+  const current=()=>TOKEN===token&&request===siteRequest;
+  google.script.run.withSuccessHandler(res=>{
+    if(!current())return;
+    siteBusy=false;el('siteFields').disabled=false;
+    if(!res?.success){siteNotice(res?.error||'Não foi possível salvar.');return;}
+    siteRevision=res.revision;
+    ['avatar','banner'].forEach(kind=>{
+      siteImages[kind]={action:'keep',preview:siteImages[kind].preview};
+      el('site_'+kind).value='';
+      el('site_'+kind+'Status').textContent=(kind==='avatar'?res.hasAvatar:res.hasBanner)?'Imagem salva.':'Sem imagem personalizada.';
+    });
+    markSiteDirty(false);siteNotice('Configuração publicada · revisão '+siteRevision+'. Atualize o site do cliente para conferir.');toast('Site atualizado!');
+  }).withFailureHandler(()=>{
+    if(!current())return;siteBusy=false;el('siteFields').disabled=false;siteNotice('Falha de conexão. Confira a versão publicada antes de tentar novamente.');
+  }).adminSaveSiteSettings(token,payload,siteRevision);
 }
 
 function createClient(e) {

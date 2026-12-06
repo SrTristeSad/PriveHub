@@ -879,11 +879,92 @@ function verifyPassword_(password,credentials) {
   return diff===0;
 }
 
+
+/** Site settings: explicit whitelist, no credentials or private media IDs in public payload. */
+function siteDefaults_() {
+  return {
+    brandName:'PriveHub',brandSubtitle:'Seu espaço exclusivo',
+    profileName:'Studio Prive',profileHandle:'@studioprive',
+    profileBio:'Meu espaço exclusivo, feito para quem gosta de estar mais perto.',
+    loginMessage:'Entre com seu e-mail e senha para acessar seu conteúdo exclusivo.',
+    footerText:'Conteúdo privado para membros.',
+    contactLabel:'Falar com o suporte',supportEmail:'',whatsapp:'',contactUrl:'',
+    recoveryText:'Entre em contato com o suporte informando seu e-mail cadastrado para redefinir sua senha.',
+    theme:'dark',accent:'#f2a6bd',background:'#101013',surface:'#1a1a20',
+    avatarId:'',bannerId:''
+  };
+}
+function siteLuminance_(hex) {
+  const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255)
+    .map(v=>v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4));
+  return rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722;
+}
+function siteContrast_(a,b){
+  const x=siteLuminance_(a),y=siteLuminance_(b);
+  return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);
+}
+function normalizeSiteSettings_(input) {
+  if(!input||typeof input!=='object'||Array.isArray(input))throw new Error('Configuração inválida.');
+  const result={};
+  const limits={brandName:60,brandSubtitle:90,profileName:80,profileHandle:60,profileBio:500,
+    loginMessage:240,footerText:160,contactLabel:60,supportEmail:254,whatsapp:15,contactUrl:500,recoveryText:500};
+  Object.keys(limits).forEach(key=>{
+    if(typeof input[key]!=='string')throw new Error('Campo inválido: '+key);
+    const value=input[key].trim();
+    if(value.length>limits[key]||/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(value))throw new Error('Campo inválido ou muito longo: '+key);
+    result[key]=value;
+  });
+  ['brandName','profileName','loginMessage','contactLabel','recoveryText'].forEach(key=>{
+    if(!result[key])throw new Error('Preencha: '+key);
+  });
+  result.supportEmail=normalizeEmail_(result.supportEmail);
+  if(result.supportEmail&&!/^[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z]{2,63}$/.test(result.supportEmail))throw new Error('E-mail de suporte inválido.');
+  if(result.whatsapp&&!/^[1-9]\d{7,14}$/.test(result.whatsapp))throw new Error('WhatsApp: informe apenas números, incluindo o DDI.');
+  // Deliberately accept HTTPS only, no embedded credentials, whitespace or backslashes.
+  if(result.contactUrl&&!/^https:\/\/[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?\.[A-Za-z]{2,63}(?::\d{1,5})?(?:[/?#][^\s\\<>"']*)?$/i.test(result.contactUrl))throw new Error('Link de contato inválido. Use HTTPS.');
+  if(!['dark','light'].includes(input.theme))throw new Error('Tema inválido.');
+  result.theme=input.theme;
+  ['accent','background','surface'].forEach(key=>{
+    if(typeof input[key]!=='string'||!/^#[0-9a-f]{6}$/i.test(input[key]))throw new Error('Cor inválida: '+key);
+    result[key]=input[key].toLowerCase();
+  });
+  const text=result.theme==='dark'?'#f7f5f7':'#17171b';
+  if(siteContrast_(text,result.background)<4.5||siteContrast_(text,result.surface)<4.5||
+     siteContrast_(result.accent,result.background)<4.5||siteContrast_(result.accent,result.surface)<4.5){
+    throw new Error('As cores precisam ter contraste mínimo de 4,5:1 com fundo e superfície. Escolha tons mais contrastantes.');
+  }
+  ['avatarId','bannerId'].forEach(key=>{
+    const value=input[key]||'';
+    if(typeof value!=='string'||(value&&!/^[A-Za-z0-9_-]{1,150}$/.test(value)))throw new Error('Imagem inválida.');
+    result[key]=value;
+  });
+  return result;
+}
+function siteSettingsFromDb_(db) {
+  return db.siteSettings===undefined?siteDefaults_():normalizeSiteSettings_(db.siteSettings);
+}
+function siteRevisionFromDb_(db) { return db.siteRevision===undefined?0:db.siteRevision; }
+function sitePublicView_(settings) {
+  const {avatarId,bannerId,...safe}=settings;
+  return {...safe,hasAvatar:!!avatarId,hasBanner:!!bannerId,
+    contactUrl:safe.contactUrl||(safe.whatsapp?'https://wa.me/'+safe.whatsapp:safe.supportEmail?'mailto:'+encodeURIComponent(safe.supportEmail).replace('%40','@'):'')};
+}
+const BRAND_IMAGE_LIMITS_={avatar:512*1024,banner:1536*1024};
+function imageSignatureMatches_(bytes,mime){
+  const b=i=>bytes[i]&255;
+  if(mime==='image/png')return bytes.length>=8&&[137,80,78,71,13,10,26,10].every((v,i)=>b(i)===v);
+  if(mime==='image/jpeg')return bytes.length>=4&&b(0)===255&&b(1)===216&&b(2)===255&&b(bytes.length-2)===255&&b(bytes.length-1)===217;
+  if(mime==='image/webp')return bytes.length>=12&&[82,73,70,70].every((v,i)=>b(i)===v)&&[87,69,66,80].every((v,i)=>b(i+8)===v);
+  return false;
+}
+
 function validateDatabase_(db) {
   if (!db || db.schemaVersion !== 2 || !Number.isSafeInteger(db.revision) || db.revision < 0 ||
       !Number.isSafeInteger(db.nextId) || db.nextId < 1 || !Array.isArray(db.clients)) {
     throw new Error('Banco JSON inválido ou versão incompatível. Configure/migre pelo administrador.');
   }
+  if(db.siteRevision!==undefined&&(!Number.isSafeInteger(db.siteRevision)||db.siteRevision<0))throw new Error('Revisão do site inválida.');
+  if(db.siteSettings!==undefined)normalizeSiteSettings_(db.siteSettings);
   const ids=new Set(), emails=new Set();
   db.clients.forEach(c=>{
     if(!c || !Number.isSafeInteger(c.id) || c.id<1 || c.id>=db.nextId || ids.has(c.id) ||
@@ -1200,4 +1281,75 @@ function adminDeleteClient(token,id,expectedEmail) {
       return {success:true};
     });
   } catch(err) { return {success:false,error:err.message}; }
+}
+
+
+/** Owner-only customization API. Uploaded images are intentionally public branding, not subscription media. */
+function adminGetSiteSettings(token){
+  try{
+    verifyToken_(token);
+    const db=readDatabase_(databaseFile_(PROPS.DATABASE_ID));
+    const settings=siteSettingsFromDb_(db);
+    // Keep raw file IDs internal, and keep blank contactUrl distinct from derived contact links.
+    const {avatarId,bannerId,...draft}=settings;
+    return {success:true,settings:draft,hasAvatar:!!avatarId,hasBanner:!!bannerId,revision:siteRevisionFromDb_(db)};
+  }catch(err){return {success:false,error:err.message};}
+}
+
+function saveBrandImage_(kind,upload){
+  if(!upload||typeof upload!=='object'||!['image/jpeg','image/png','image/webp'].includes(upload.mime)||
+     typeof upload.base64!=='string'||upload.base64.length>Math.ceil(BRAND_IMAGE_LIMITS_[kind]/3)*4||
+     !/^[A-Za-z0-9+/]+={0,2}$/.test(upload.base64))throw new Error('Imagem de marca inválida ou acima do limite.');
+  const bytes=Utilities.base64Decode(upload.base64);
+  if(bytes.length<=0||bytes.length>BRAND_IMAGE_LIMITS_[kind]||!imageSignatureMatches_(bytes,upload.mime))throw new Error('Imagem inválida ou acima do limite.');
+  const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[upload.mime];
+  const blob=Utilities.newBlob(bytes,upload.mime,'privehub-brand-'+kind+'-'+Utilities.getUuid()+'.'+ext);
+  const file=DriveApp.createFile(blob);
+  try{assertPrivateFile_(file);return file.getId();}catch(err){try{file.setTrashed(true);}catch(ignore){}throw err;}
+}
+
+function adminSaveSiteSettings(token,payload,expectedRevision){
+  const created=[];
+  try{
+    verifyToken_(token);
+    if(!payload||typeof payload!=='object'||!Number.isSafeInteger(expectedRevision)||expectedRevision<0)throw new Error('Configuração inválida.');
+    // File IDs supplied by a caller are ignored. Only the saved record or validated uploads may set them.
+    const draft=normalizeSiteSettings_({...payload.settings,avatarId:'',bannerId:''});
+    const result=mutateDatabase_(db=>{
+      const revision=siteRevisionFromDb_(db);
+      if(revision!==expectedRevision)throw new Error('A configuração foi alterada em outra sessão. Recarregue antes de salvar.');
+      const previous=siteSettingsFromDb_(db);
+      ['avatar','banner'].forEach(kind=>{
+        const action=payload[kind]||{action:'keep'};
+        if(!['keep','remove','upload'].includes(action.action))throw new Error('Ação de imagem inválida.');
+        let id=previous[kind+'Id'];
+        if(action.action==='remove')id='';
+        if(action.action==='upload'){id=saveBrandImage_(kind,action);created.push(id);}
+        draft[kind+'Id']=id;
+      });
+      db.siteSettings=draft;
+      db.siteRevision=revision+1;
+      return {success:true,revision:db.siteRevision,hasAvatar:!!draft.avatarId,hasBanner:!!draft.bannerId};
+    });
+    return result;
+  }catch(err){
+    // A failed write could be ambiguous; leave new private files rather than risk deleting a referenced asset.
+    return {success:false,error:err.message};
+  }
+}
+
+function adminGetSiteBrandImage(token,kind) {
+  try {
+    verifyToken_(token);
+    if(kind!=='avatar'&&kind!=='banner')throw new Error('Imagem inválida.');
+    const settings=siteSettingsFromDb_(readDatabase_(databaseFile_(PROPS.DATABASE_ID)));
+    const id=settings[kind+'Id'];
+    if(!id)return {success:true,dataUrl:''};
+    const file=assertPrivateFile_(DriveApp.getFileById(id));
+    const mime=file.getMimeType(),size=file.getSize();
+    if(size<=0||size>BRAND_IMAGE_LIMITS_[kind]||!['image/jpeg','image/png','image/webp'].includes(mime))throw new Error('Imagem inválida.');
+    const bytes=file.getBlob().getBytes();
+    if(bytes.length!==size||!imageSignatureMatches_(bytes,mime))throw new Error('Imagem inválida.');
+    return {success:true,dataUrl:'data:'+mime+';base64,'+Utilities.base64Encode(bytes)};
+  }catch(err){return {success:false,error:'Imagem indisponível.'};}
 }

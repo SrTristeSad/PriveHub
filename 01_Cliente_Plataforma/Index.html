@@ -727,6 +727,38 @@ main{padding:28px 0 48px;min-height:70vh}
 .native-control-row span{font-size:11px;white-space:nowrap;margin-right:auto}
 .native-control-row select{background:#17171d;color:#fff;border:1px solid #ffffff33;border-radius:6px;padding:5px;font-size:12px}
 @media(max-width:380px){.native-control-row{gap:1px}.native-control-row button{min-width:28px;font-size:12px}.native-control-row span{font-size:10px}}
+
+/* v0.6 — configurable site palette. Media viewers deliberately remain dark. */
+:root{--accent-ink:#000;--site-tint:#f2a6bd16}
+body,.gate{background:var(--bg);color:var(--text)}
+.gate-card,.account-card,.summary-card,.collection,.video-card,.recovery-box{background:var(--panel);color:var(--text);border-color:var(--line)}
+.topbar,.mobile-nav{background:var(--bg);border-color:var(--line)}
+.gate-mark,.brandmark,.avatar-badge,.plan-pill,.subscription,.nav button.active,.mobile-nav button.active{background:var(--site-tint);color:var(--pink);border-color:var(--pink)}
+.creator-avatar,.post-avatar{background-color:var(--pink);color:var(--accent-ink);background-size:cover;background-position:center}
+.creator-avatar.brand-image,.post-avatar.brand-image{color:transparent}
+.profile-banner{background:linear-gradient(135deg,var(--panel),var(--pink));background-size:cover;background-position:center}
+.gate-submit,.primary{background:var(--pink);color:var(--accent-ink)}
+.code-input,.search input,.sort,.sort option,.secondary,.back,.contact-btn,.info-row{background:var(--panel);color:var(--text);border-color:var(--line)}
+.code-input::placeholder,.field-label,.age-check,.toggle-vis,.link-subtle,.footer,.profile-handle,.profile-stats,.video-info small,.card-foot p,.library-head p,.detail-heading p,.account-card>p,.perk-list li{color:var(--muted)}
+.code-input:focus,.search input:focus{border-color:var(--pink);box-shadow:0 0 0 3px var(--site-tint)}
+.contact-btn:hover,.secondary:hover,.back:hover,.subscription:hover{border-color:var(--pink);background:var(--site-tint);color:var(--text)}
+.nav button:hover,.account:hover,.mobile-nav button:hover{background:var(--site-tint);color:var(--pink)}
+.gate-brand h1,.brandname,.account-text strong,.info-row strong,.account-card h3,.post-author strong,.post-title,.card-title h4,.video-info strong,.recovery-box h3{color:var(--text)}
+.gate-brand p,.recovery-box p{color:var(--muted)}
+.age-check{background:var(--panel);border-color:var(--line)}
+.gate-error{background:#8c243022;color:var(--text);border-color:#ba5364}
+.social-profile,.social-feed .collection{background:var(--bg)}
+.social-feed .collection:hover{background:var(--site-tint)}
+.cover,.video-cover,.photo-item{background:var(--panel);border-color:var(--line)}
+.cover-count,.duration,.post-play{color:#fff}
+.empty{background:var(--panel);color:var(--muted);border-color:var(--line)}
+.empty strong{color:var(--text)}
+.support-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}
+#profileContactLink{margin-top:12px}
+html[data-site-theme="light"]{color-scheme:light}
+html[data-site-theme="dark"]{color-scheme:dark}
+#photoModal,#videoModal{color-scheme:dark;color:#f7f5f7;--muted:#b2aeb9;--text:#f7f5f7}
+#videoModal .video-shell,#photoModal .gallery-shell{color:#f7f5f7}
 </style>
 </head>
 <body>
@@ -744,7 +776,7 @@ main{padding:28px 0 48px;min-height:70vh}
       </span>
       <div class="gate-kicker" id="gateBrandSub">SEU CANTINHO PRIVADO</div>
       <h1 id="gateBrandName">PriveHub</h1>
-      <p>Entre com seu e-mail e senha para acessar seu conteúdo exclusivo.</p>
+      <p id="loginMessage">Entre com seu e-mail e senha para acessar seu conteúdo exclusivo.</p>
     </div>
 
     <form class="gate-form" id="loginForm" onsubmit="handleLogin(event)">
@@ -786,7 +818,7 @@ main{padding:28px 0 48px;min-height:70vh}
 
     <div class="gate-links">
       <button type="button" class="link-subtle" onclick="openRecoveryModal()">Esqueceu sua senha?</button>
-      <a class="contact-btn" id="gateContactLink" href="#" target="_blank" rel="noopener noreferrer">
+      <a class="contact-btn hidden" id="gateContactLink" href="#" target="_blank" rel="noopener noreferrer">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
         </svg>
@@ -832,13 +864,14 @@ main{padding:28px 0 48px;min-height:70vh}
   <main class="wrap" id="inicio">
     <!-- HERO -->
     <section class="hero social-profile" id="hero" aria-label="Perfil da criadora">
-      <div class="profile-banner" aria-hidden="true"></div>
+      <div class="profile-banner" id="profileBanner" aria-hidden="true"></div>
       <div class="profile-body">
         <div class="profile-top"><span class="creator-avatar" id="creatorAvatar" aria-hidden="true">S</span><button type="button" class="subscription" onclick="openAccountView()">Assinatura ativa</button></div>
         <h1 id="heroTitle1">Studio Prive</h1>
         <div id="heroTitleHighlight" class="profile-handle">@studioprive</div>
         <p id="heroSubtitle">Meu espaço exclusivo, feito para quem gosta de estar mais perto.</p>
         <div class="profile-stats" id="profileStats" aria-live="polite"></div>
+        <a class="contact-btn hidden" id="profileContactLink" href="#" target="_blank" rel="noopener noreferrer">Contato</a>
         <span id="heroEyebrow" class="hidden"></span>
       </div>
     </section>
@@ -966,12 +999,13 @@ main{padding:28px 0 48px;min-height:70vh}
           <h3>Conteúdo incluído no seu nível</h3>
           <p>Seu acesso libera automaticamente todas as coleções abaixo:</p>
           <ul class="perk-list" id="accPerks"></ul>
-          <a class="contact-btn" id="accContactLink" href="#" target="_blank" rel="noopener noreferrer">
+          <a class="contact-btn hidden" id="accContactLink" href="#" target="_blank" rel="noopener noreferrer">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
             </svg>
             <span id="accContactLabel">Falar com o suporte</span>
           </a>
+          <div class="support-links" id="supportLinks"></div>
         </div>
       </div>
     </section>
@@ -979,7 +1013,7 @@ main{padding:28px 0 48px;min-height:70vh}
 
   <footer class="wrap footer">
     <span id="footerBrand">PRIVEHUB · Conteúdo privado para membros.</span>
-    <span><a id="footerContactLink" href="#" target="_blank" rel="noopener noreferrer">Suporte ao cliente · Ajuda com seu acesso</a></span>
+    <span><a class="hidden" id="footerContactLink" href="#" target="_blank" rel="noopener noreferrer">Suporte ao cliente · Ajuda com seu acesso</a></span>
   </footer>
 
   <!-- NAVEGAÇÃO MÓVEL -->
@@ -1068,7 +1102,7 @@ main{padding:28px 0 48px;min-height:70vh}
     <button class="close" onclick="closeRecoveryModal()" aria-label="Fechar">×</button>
     <h3>Esqueceu sua senha?</h3>
     <p id="recoveryBodyText">Entre em contato com o suporte informando seu e-mail cadastrado para redefinir sua senha.</p>
-    <a class="primary" id="recoveryContactBtn" href="#" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:8px">
+    <a class="primary hidden" id="recoveryContactBtn" href="#" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:8px">
       Solicitar ajuda com minha senha ↗
     </a>
   </div>
@@ -1227,16 +1261,71 @@ function showToast(msg) {
   el._timer = setTimeout(() => el.classList.remove('show'), 3200);
 }
 
+let brandAvatarData='',brandBannerData='',brandingRequest=0;
+function safeBrandData(value) {
+  return typeof value==='string'&&/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(value)?value:'';
+}
+function applyBrandImages(){
+  const avatar=document.getElementById('creatorAvatar');
+  const banner=document.getElementById('profileBanner');
+  avatar.style.backgroundImage=brandAvatarData?'url("'+brandAvatarData+'")':'';
+  avatar.classList.toggle('brand-image',!!brandAvatarData);
+  banner.style.backgroundImage=brandBannerData?'url("'+brandBannerData+'")':'';
+  document.querySelectorAll('.post-avatar').forEach(el=>{
+    el.style.backgroundImage=brandAvatarData?'url("'+brandAvatarData+'")':'';
+    el.classList.toggle('brand-image',!!brandAvatarData);
+  });
+}
+function loadBrandImages(cfg){
+  const request=++brandingRequest;
+  brandAvatarData='';brandBannerData='';applyBrandImages();
+  ['avatar','banner'].forEach(kind=>{
+    if(!cfg[kind==='avatar'?'hasAvatar':'hasBanner'])return;
+    google.script.run.withSuccessHandler(res=>{
+      if(request!==brandingRequest||!res?.success)return;
+      if(kind==='avatar')brandAvatarData=safeBrandData(res.dataUrl);
+      else brandBannerData=safeBrandData(res.dataUrl);
+      applyBrandImages();
+    }).getSiteBrandImage(kind);
+  });
+}
+function themeLum(hex){
+  const vals=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4));
+  return vals[0]*.2126+vals[1]*.7152+vals[2]*.0722;
+}
+function applyTheme(cfg){
+  const root=document.documentElement;
+  const light=cfg.theme==='light';
+  const valid=(v,f)=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)?v:f;
+  const accent=valid(cfg.accent,light?'#a81c50':'#f2a6bd'),bg=valid(cfg.background,light?'#ffffff':'#101013'),surface=valid(cfg.surface,light?'#f5f5f7':'#1a1a20');
+  const text=light?'#17171b':'#f7f5f7';
+  root.dataset.siteTheme=light?'light':'dark';
+  const values={'--bg':bg,'--bg2':surface,'--panel':surface,'--panel2':surface,'--text':text,'--muted':light?'#555560':'#b2aeb9',
+    '--pink':accent,'--pink2':accent,'--blue':accent,'--blue2':accent,'--line':light?'#00000020':'#ffffff22',
+    '--accent-ink':(themeLum(accent)+.05)/.05>=4.5?'#000000':'#ffffff','--site-tint':accent+'16'};
+  Object.entries(values).forEach(([k,v])=>root.style.setProperty(k,v));
+  const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=bg;
+}
+function safeContact(value){
+  if(typeof value!=='string')return '';
+  return /^(?:https:\/\/[A-Za-z0-9.-]+(?::\d{1,5})?(?:[/?#][^\s\\<>"']*)?|mailto:[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+)$/i.test(value)?value:'';
+}
+function setContactLink(id,url,label){
+  const el=document.getElementById(id);el.href=url||'#';el.classList.toggle('hidden',!url);
+  if(label)el.textContent=label;
+}
 function applyBranding(cfg) {
   if (!cfg) return;
   APP_META = cfg;
+  applyTheme(cfg);
+  document.getElementById('loginMessage').textContent=cfg.loginMessage||'Entre com seu e-mail e senha para acessar seu conteúdo exclusivo.';
 
   document.title = cfg.brandName || 'PriveHub';
   document.getElementById('gateBrandName').textContent = cfg.brandName || 'PriveHub';
   document.getElementById('gateBrandSub').textContent = cfg.brandSubtitle || 'SEU CANTINHO PRIVADO';
   document.getElementById('topBrandName').textContent = cfg.brandName || 'PRIVEHUB';
   document.getElementById('topBrandSub').textContent = cfg.brandSubtitle || 'SEU CANTINHO PRIVADO';
-  document.getElementById('footerBrand').textContent = (cfg.brandName || 'PRIVEHUB') + ' · Conteúdo privado para membros.';
+  document.getElementById('footerBrand').textContent = (cfg.brandName || 'PRIVEHUB') + (cfg.footerText ? ' · '+cfg.footerText : '');
 
   document.getElementById('heroEyebrow').textContent = cfg.heroEyebrow || 'UM ESPAÇO FEITO PARA VOCÊ';
   document.getElementById('heroTitle1').textContent = cfg.profileName || cfg.brandName || 'PriveHub';
@@ -1245,17 +1334,22 @@ function applyBranding(cfg) {
   document.getElementById('creatorAvatar').textContent = (cfg.profileName || cfg.brandName || 'P').charAt(0).toUpperCase();
   if(SESSION)renderCollections();
 
-  const contactUrl = cfg.contactUrl || '#';
-  const contactLabel = cfg.contactLabel || 'Falar com o suporte';
-  document.getElementById('gateContactLink').href = contactUrl;
-  document.getElementById('gateContactLabel').textContent = contactLabel;
-  document.getElementById('accContactLink').href = contactUrl;
-  document.getElementById('accContactLabel').textContent = contactLabel;
-  document.getElementById('footerContactLink').href = contactUrl;
-  document.getElementById('recoveryContactBtn').href = contactUrl;
-  if (cfg.recoveryText) {
-    document.getElementById('recoveryBodyText').textContent = cfg.recoveryText;
-  }
+  const contactUrl=safeContact(cfg.contactUrl);
+  const contactLabel=cfg.contactLabel||'Falar com o suporte';
+  ['gateContactLink','accContactLink','footerContactLink','recoveryContactBtn','profileContactLink'].forEach(id=>setContactLink(id,contactUrl));
+  document.getElementById('gateContactLabel').textContent=contactLabel;
+  document.getElementById('accContactLabel').textContent=contactLabel;
+  document.getElementById('profileContactLink').textContent=contactLabel;
+  document.getElementById('footerContactLink').textContent=contactLabel;
+  document.getElementById('recoveryBodyText').textContent=cfg.recoveryText||'Entre em contato com o suporte.';
+  const links=document.getElementById('supportLinks');links.replaceChildren();
+  const channels=[['WhatsApp',cfg.whatsapp&&/^[1-9]\d{7,14}$/.test(cfg.whatsapp)?'https://wa.me/'+cfg.whatsapp:''],
+    ['E-mail',cfg.supportEmail?'mailto:'+encodeURIComponent(cfg.supportEmail).replace('%40','@'):'']];
+  channels.forEach(([name,value])=>{
+    const url=safeContact(value);if(!url||url===contactUrl)return;
+    const link=document.createElement('a');link.className='contact-btn';link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=name;links.appendChild(link);
+  });
+  loadBrandImages(cfg);
 }
 
 function initApp() {
@@ -1524,6 +1618,7 @@ function loadLibraryFromServer() {
 }
 
 function refreshCatalog() {
+  google.script.run.withSuccessHandler(res=>{if(res?.success)applyBranding(res.config);}).getPublicConfig();
   IMAGE_CACHE.clear();
   loadLibraryFromServer();
   showToast('Atualizando coleções...');
@@ -1646,6 +1741,7 @@ function renderCollections(reset = true) {
     card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openCollection(item);}});
     grid.appendChild(card);
     renderedCards.push(card);
+    if(brandAvatarData){const avatar=card.querySelector('.post-avatar');if(avatar){avatar.style.backgroundImage='url("'+brandAvatarData+'")';avatar.classList.add('brand-image');}}
   });
   more.classList.toggle('hidden',filtered.length <= visibleLimit);
 }
