@@ -1,4 +1,4 @@
-# Primeiro teste real — PriveHub v0.7.1
+# Instalação e testes — PriveHub v0.10
 
 Use dados fictícios e mídias de teste sem conteúdo pessoal. Não abra o serviço para assinantes reais antes de validar os controles.
 
@@ -14,7 +14,11 @@ Crie outro projeto independente na mesma conta. Copie Code.gs e Index.html de gs
 
 Implante inicialmente como você, acesso somente você, para validar o funcionamento. Use apenas dados de teste. Quando a conta permitir, publique o cliente como você, acesso qualquer pessoa, para testar em janela anônima. Nunca use essa configuração no admin. O endereço /dev é exclusivo de editores e não comprova acesso público.
 
-## 3. Roteiro de aceitação
+## 3. Configuração inicial
+
+O painel é o único escritor do JSON privado. Nunca configure outro painel para escrever no mesmo banco. Preserve o ID do arquivo e as propriedades de estrutura de mídia. Para personalização, conteúdo, conta e backups, consulte [Manual do painel](02_Manual_Painel.md). Para transmissões externas, consulte [Live e chat](03_Live_Chat.md). Instalações antigas devem seguir [Migração](04_Migracao.md) antes de serem reabertas.
+
+## 4. Roteiro de aceitação
 
 - [ ] Admin: login correto; senha incorreta negada; acesso por outra conta Google negado.
 - [ ] Cliente: cadastre três contas fictícias, BASICO, PREMIUM e VIP.
@@ -28,9 +32,12 @@ Implante inicialmente como você, acesso somente você, para validar o funcionam
 - [ ] Meu site: salve cores, perfil e links de suporte; atualize a página do cliente.
 - [ ] Minha conta: altere a senha administrativa, verifique que sessões anteriores deixam de funcionar.
 - [ ] Confira tempos de autenticação, erros de execução e quotas.
+- [ ] Crie um rascunho, envie mídia, publique para um plano e arquive. Confira o acesso direto às mídias após arquivamento.
+- [ ] Teste backup manual, privacidade e acionador diário se ativado.
+- [ ] Execute os testes de live e chat do guia específico caso configure os provedores.
 - [ ] Remova os registros e arquivos fictícios quando terminar.
 
-## 4. Relato de falhas
+## 5. Relato de falhas
 
 Anote a etapa, dispositivo, navegador, comportamento esperado e erro exibido. Não envie senhas, tokens, IDs privados, dados de clientes ou logs completos. Consulte as execuções no Apps Script. O diagnóstico é somente leitura dos dados persistentes e usa uma entrada temporária no cache.
 

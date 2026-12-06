@@ -1,3 +1,0 @@
-PRIVEHUB CLIENTE — v0.2
-
-Configure primeiro o admin. No projeto Apps Script do cliente, copie Code.gs e Index.html (HTML chamado Index). Defina a propriedade de script PRIVEHUB_CLIENTS_JSON_ID_V1 com o ID do banco criado pelo admin. Execute instalarPlataforma no editor. Use a mesma conta e fuso horário nos dois projetos. Preserve as propriedades de estrutura existentes. Personalize APP_CONFIG. Implante como app da Web, executando como você, com acesso para qualquer pessoa. Organize as mídias nas pastas criadas. Nunca compartilhe o arquivo JSON. Teste login e acesso por plano antes de liberar.

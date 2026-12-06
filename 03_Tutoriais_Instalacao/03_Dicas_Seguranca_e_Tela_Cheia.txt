@@ -1,3 +1,0 @@
-SEGURANÇA — v0.2
-
-Mantenha o arquivo JSON privado, com proprietário igual à conta dos projetos e sem outros leitores/editores. Não publique dados ou credenciais no GitHub. Não edite manualmente durante o uso do painel. Faça backups privados. O wrapper opcional incorpora a URL /exec do cliente; substitua a URL de exemplo. O admin não deve ser incorporado. Vídeos públicos no Drive não têm proteção de acesso por plano fora do PriveHub. A confirmação 18+ não verifica idade. Teste a implantação real antes de uso.

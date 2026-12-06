@@ -1,3 +1,0 @@
-PRIVEHUB ADMIN — v0.2
-
-Copie Code.gs e Index.html da pasta gscript/02_Administracao_JSON em um projeto Apps Script separado. Execute configurarGerenciador no editor. Guarde a senha e copie o ID do arquivo JSON para a propriedade PRIVEHUB_CLIENTS_JSON_ID_V1 do projeto cliente. Publique como app da Web executando como você, acesso somente você. O painel é o único escritor do JSON. Não instale outro painel para gravar o mesmo arquivo. Para migração, consulte 04_Migracao_JSON.md. Faça backups privados e valide o funcionamento antes de uso real.
