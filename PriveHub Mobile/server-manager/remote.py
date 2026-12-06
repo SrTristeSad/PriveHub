@@ -7,6 +7,8 @@ import time
 from pathlib import Path
 
 import paramiko
+from monitor import COMMAND, parse_metrics
+from tunnel import AdminTunnel, ADMIN_URL
 
 ACTIONS = {
     "status": "/usr/local/bin/privehub check",
@@ -71,6 +73,7 @@ class Remote:
     def __init__(self):
         self.client = None
         self.user = None
+        self.tunnel = None
 
     def connect(self, host, port, user, pin, password=None, key=None, passphrase=None):
         port = validate(host, port, user, pin)
@@ -84,13 +87,17 @@ class Remote:
                            timeout=15, banner_timeout=15, auth_timeout=20)
             client.get_transport().set_keepalive(20)
             self.client, self.user = client, user
-            self.run("id -u", lambda _: None, elevated=True, timeout=20)
+            result = []
+            self.run("/usr/bin/id -u", result.append, elevated=True, timeout=20)
+            if "".join(result).strip() != "0":
+                raise RuntimeError("A conexão exige root ou sudo sem senha.")
         except Exception:
             client.close()
             self.client = self.user = None
             raise
 
     def close(self):
+        self.close_admin()
         if self.client:
             self.client.close()
         self.client = self.user = None
@@ -128,6 +135,23 @@ class Remote:
                 raise RuntimeError(f"Operação retornou código {code}. Consulte a saída; sudo sem senha é necessário para usuários não root.")
         finally:
             channel.close()
+
+    def metrics(self):
+        output = []
+        self.run(COMMAND, output.append, timeout=15)
+        return parse_metrics("".join(output))
+
+    def open_admin(self):
+        if not self.client:
+            raise RuntimeError("Conecte-se à VPS primeiro.")
+        self.close_admin()
+        self.tunnel = AdminTunnel(self.client.get_transport())
+        return ADMIN_URL
+
+    def close_admin(self):
+        if self.tunnel:
+            self.tunnel.close()
+            self.tunnel = None
 
     def action(self, name, emit):
         self.run(ACTIONS[name], emit, elevated=True, timeout=180)

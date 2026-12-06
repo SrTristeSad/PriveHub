@@ -2,6 +2,8 @@
 import queue
 import sys
 import threading
+import webbrowser
+from datetime import datetime
 from pathlib import Path
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox, simpledialog
@@ -15,8 +17,8 @@ class Manager(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title("PriveHub Server Manager")
-        self.geometry("900x720")
-        self.minsize(680, 620)
+        self.geometry("920x820")
+        self.minsize(720, 730)
         self.remote = Remote()
         self.events = queue.Queue(maxsize=256)
         self.busy = False
@@ -26,7 +28,7 @@ class Manager(tk.Tk):
         self.style.configure("Title.TLabel", font=("TkDefaultFont", 19, "bold"))
         self.style.configure("Action.TButton", padding=8)
         self.columnconfigure(0, weight=1)
-        self.rowconfigure(3, weight=1)
+        self.rowconfigure(4, weight=1)
         head = ttk.Frame(self, padding=(20, 16))
         head.grid(row=0, column=0, sticky="ew")
         ttk.Label(head, text="PriveHub Server Manager", style="Title.TLabel").pack(anchor="w")
@@ -84,6 +86,7 @@ class Manager(tk.Tk):
             ("Status", lambda: self.action("status")), ("Iniciar", lambda: self.action("start")),
             ("Parar", lambda: self.action("stop")), ("Reiniciar", lambda: self.action("restart")),
             ("Diagnóstico", lambda: self.action("doctor")),
+            ("Abrir painel", self.open_admin),
         ]):
             btn = ttk.Button(controls, text=label, command=fn, style="Action.TButton")
             btn.grid(row=i // 4, column=i % 4, sticky="ew", padx=3, pady=3)
@@ -96,11 +99,34 @@ class Manager(tk.Tk):
         btn = ttk.Button(controls, text="Ver logs", command=self.logs)
         btn.grid(row=2, column=1, sticky="ew", padx=3)
         self.buttons.append(btn)
+        btn = ttk.Button(controls, text="Fechar painel", command=self.close_admin)
+        btn.grid(row=2, column=2, sticky="ew", padx=3)
+        self.buttons.append(btn)
         ttk.Label(controls, text="HTTPS, LiveKit remoto e backup ainda não disponíveis.").grid(
             row=3, column=0, columnspan=4, sticky="w", pady=(5, 0))
 
-        output = ttk.LabelFrame(self, text="3. Atividade", padding=8)
-        output.grid(row=3, column=0, padx=20, sticky="nsew")
+        metrics = ttk.LabelFrame(self, text="3. Recursos da VPS", padding=10)
+        metrics.grid(row=3, column=0, padx=20, pady=(0, 10), sticky="ew")
+        self.metric_vars = {}
+        self.metric_labels = {}
+        for i, (key, label) in enumerate([("cpu", "CPU"), ("ram", "Memória"), ("disk", "Disco /opt")]):
+            col = ttk.Frame(metrics, padding=(5, 0))
+            col.grid(row=0, column=i, sticky="ew")
+            metrics.columnconfigure(i, weight=1)
+            v = tk.DoubleVar(value=0)
+            t = tk.StringVar(value=label + ": —")
+            self.metric_vars[key] = v
+            self.metric_labels[key] = t
+            ttk.Label(col, textvariable=t).pack(anchor="w")
+            ttk.Progressbar(col, variable=v, maximum=100).pack(fill="x", pady=3)
+        self.metric_time = tk.StringVar(value="Nenhuma leitura")
+        ttk.Label(metrics, textvariable=self.metric_time).grid(row=1, column=0, columnspan=2, sticky="w")
+        btn = ttk.Button(metrics, text="Atualizar recursos", command=self.metrics)
+        btn.grid(row=1, column=2, sticky="e")
+        self.buttons.append(btn)
+
+        output = ttk.LabelFrame(self, text="4. Atividade", padding=8)
+        output.grid(row=4, column=0, padx=20, sticky="nsew")
         output.columnconfigure(0, weight=1)
         output.rowconfigure(0, weight=1)
         self.log = tk.Text(output, wrap="word", height=8, state="disabled", font=("Consolas", 10))
@@ -109,9 +135,9 @@ class Manager(tk.Tk):
         scroll.grid(row=0, column=1, sticky="ns")
         self.log.configure(yscrollcommand=scroll.set)
         self.status = tk.StringVar(value="Desconectado")
-        ttk.Label(self, textvariable=self.status, padding=(20, 8)).grid(row=4, column=0, sticky="w")
+        ttk.Label(self, textvariable=self.status, padding=(20, 8)).grid(row=5, column=0, sticky="w")
         self.progress = ttk.Progressbar(self, mode="indeterminate")
-        self.progress.grid(row=5, column=0, padx=20, pady=(0, 12), sticky="ew")
+        self.progress.grid(row=6, column=0, padx=20, pady=(0, 12), sticky="ew")
         self.sync_controls()
         self.after(75, self.poll)
 
@@ -173,6 +199,11 @@ class Manager(tk.Tk):
                 break
             if kind == "output":
                 self.append(value)
+            elif kind == "metrics":
+                self.show_metrics(value)
+            elif kind == "browser":
+                if not webbrowser.open(value):
+                    self.append("Abra no navegador: " + value + "\n")
             else:
                 success, change = value
                 if change is not None:
@@ -199,7 +230,38 @@ class Manager(tk.Tk):
         self.remote.close()
         self.connected = False
         self.status.set("Desconectado")
+        self.clear_metrics()
         self.sync_controls()
+
+    def clear_metrics(self):
+        for key, label in [("cpu", "CPU"), ("ram", "Memória"), ("disk", "Disco /opt")]:
+            self.metric_vars[key].set(0)
+            self.metric_labels[key].set(label + ": —")
+        self.metric_time.set("Nenhuma leitura")
+
+    def show_metrics(self, data):
+        for key in self.metric_vars:
+            self.metric_vars[key].set(min(100, data[key]))
+        self.metric_labels["cpu"].set(f"CPU: {data['cpu']:.1f}%")
+        self.metric_labels["ram"].set(f"RAM: {data['ram']:.1f}% · {data['ram_used_kib']/1048576:.1f}/{data['ram_total_kib']/1048576:.1f} GiB")
+        self.metric_labels["disk"].set(f"Disco: {data['disk']}% · {data['disk_free_kib']/1048576:.1f} GiB livres")
+        self.metric_time.set("Leitura: " + datetime.now().strftime("%H:%M:%S") + " (horário local)")
+
+    def metrics(self):
+        self.clear_metrics()
+        self.submit("Consultando recursos", lambda emit: self.events.put(("metrics", self.remote.metrics())))
+
+    def open_admin(self):
+        if not messagebox.askyesno("Painel administrativo", "Abrir o painel desta VPS no navegador? Saia da conta e feche o painel antes de trocar de servidor."):
+            return
+        def work(emit):
+            url = self.remote.open_admin()
+            emit("Túnel privado ativo enquanto conectado. " + url + "\n")
+            self.events.put(("browser", url))
+        self.submit("Abrindo painel privado", work)
+
+    def close_admin(self):
+        self.submit("Fechando painel privado", lambda emit: self.remote.close_admin())
 
     def install(self):
         if messagebox.askyesno("Instalação", "Instalar a API de TESTE nesta VPS dedicada? Serão instalados Node.js e MariaDB. Não será aberta nenhuma porta pública da API."):
