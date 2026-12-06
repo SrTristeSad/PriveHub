@@ -1,12 +1,22 @@
 import {randomUUID} from 'node:crypto';
-import {server,json,body,fail,text,uuid,portEnv} from '../../shared/http.mjs';
+import {server,json,body,fail,text,uuid,portEnv,equalSecret,secretEnv} from '../../shared/http.mjs';
 import {poolFromEnv,rows,one,transaction} from '../../shared/db.mjs';
 import {adult,admin,creator} from '../../shared/policy.mjs';
 import {identify} from './identity.mjs';
 import {channel,channels} from './channels.mjs';
-import {validLevel,liveChannel,manage,viewPost,inspectPost,canEdit,canSubmit,canModerate} from './policy.mjs';
+import {validLevel,liveChannel,manage,viewPost,inspectPost,canEdit,canSubmit,canModerate,mediaAccess} from './policy.mjs';
 
 const db=poolFromEnv(),port=portEnv('PORT',8103);
+const mediaBase=new URL(process.env.MEDIA_URL??'http://127.0.0.1:8104');
+if(mediaBase.username||mediaBase.password||mediaBase.pathname!=='/'||mediaBase.search||mediaBase.hash||!['http:','https:'].includes(mediaBase.protocol)||(mediaBase.protocol==='http:'&&!['127.0.0.1','localhost','[::1]'].includes(mediaBase.hostname)))throw new Error('MEDIA_URL inválida.');
+async function verifyMedia(id,post,ownerId){
+  let response;
+  try{response=await fetch(new URL('/internal/media/check',mediaBase),{method:'POST',redirect:'error',signal:AbortSignal.timeout(5000),headers:{'Content-Type':'application/json','X-PriveHub-Media-Key':secretEnv('MEDIA_KEY')},body:JSON.stringify({id,postId:post.id,channelId:post.channel_id,ownerId})});}
+  catch{fail(503,'media_unavailable','Serviço de mídias indisponível.');}
+  if(response.status===404)denied();
+  if(!response.ok)fail(503,'media_unavailable','Serviço de mídias indisponível.');
+  const data=await response.json();if(data.exists!==true)denied();
+}
 const categories=['CONSENT','AGE','ABUSE','PRIVACY','OTHER'];
 const statuses=['DRAFT','PENDING','PUBLISHED','REJECTED','ARCHIVED','REMOVED'];
 const publicPost=p=>({id:p.id,channelId:p.channel_id,albumId:p.album_id,title:p.title,body:p.body_text,visibility:p.visibility,publishedAt:p.published_at});
@@ -62,6 +72,15 @@ async function publicFeed(a,url,res,channelId=null){
 server(async(req,res,url)=>{
   const method=req.method,path=url.pathname;
   if(method==='GET'&&path==='/health'){await one(db,'SELECT 1 AS ok');return json(res,200,{service:'content',status:'ok'});}
+  if(method==='POST'&&path==='/internal/media/authorize'){
+    if(!equalSecret(req.headers['x-privehub-media-key'],secretEnv('MEDIA_KEY')))fail(403,'forbidden','Acesso interno necessário.');
+    const actor=await identify(req),data=await body(req),pid=uuid(data.postId);
+    const post=await one(db,'SELECT * FROM posts WHERE id=?',[pid]);if(!post)denied();
+    const ch=await channel(post.channel_id);
+    const attached=data.action==='VIEW'?Boolean(await one(db,'SELECT media_id FROM post_media WHERE post_id=? AND media_id=?',[pid,uuid(data.mediaId)])):false;
+    if(!mediaAccess(actor,ch,post,data.action,attached))denied();
+    return json(res,200,{allowed:true,accountId:actor.id,channelId:post.channel_id});
+  }
   if(!path.startsWith('/v1/content/'))fail(404,'not_found','Rota inexistente.');
   const a=await identify(req);
   if(method==='GET'&&path==='/v1/content/feed')return publicFeed(a,url,res);
@@ -120,15 +139,33 @@ server(async(req,res,url)=>{
     }
     denied();
   }
-  const match=/^\/v1\/content\/posts\/([^/]+)(?:\/(submit|archive|moderation|like|report))?$/.exec(path);
+  const match=/^\/v1\/content\/posts\/([^/]+)(?:\/(submit|archive|moderation|like|report|media)(?:\/([^\/]+))?)?$/.exec(path);
   if(!match)fail(404,'not_found','Rota inexistente.');
-  const id=uuid(match[1]),action=match[2]??'';
+  const id=uuid(match[1]),action=match[2]??'',child=match[3];
+  if(child&&action!=='media')denied();
   const p=await one(db,'SELECT * FROM posts WHERE id=?',[id]);if(!p)denied();
   const c=await channel(p.channel_id);
   if(method==='GET'&&!action){
-    if(inspectPost(a,c,p))return json(res,200,{post:privatePost(p)});
-    if(!viewPost(a,c,p))denied();
-    return json(res,200,{post:publicPost(p)});
+    const inspect=inspectPost(a,c,p);
+    if(!inspect&&!viewPost(a,c,p))denied();
+    const media=await rows(db,'SELECT media_id FROM post_media WHERE post_id=? ORDER BY created_at,media_id',[id]);
+    return json(res,200,{post:inspect?privatePost(p):publicPost(p),media:media.map(x=>({id:x.media_id,url:'/v1/media/files/'+x.media_id}))});
+  }
+  if(action==='media'&&['POST','DELETE'].includes(method)){
+    if(!manage(a,c))denied();
+    const data=await body(req),rev=revision(data),mid=uuid(method==='POST'?data.mediaId:child);
+    if(method==='POST'&&child)denied();
+    if(method==='POST')await verifyMedia(mid,p,a.id);
+    const updated=await transaction(db,async tx=>{
+      const current=await locked(tx,id,rev);
+      if(!canEdit(current.status))fail(409,'invalid_state','Arquive antes de alterar as mídias.');
+      if(method==='POST')await rows(tx,'INSERT IGNORE INTO post_media(post_id,media_id) VALUES (?,?)',[id,mid]);
+      else await rows(tx,'DELETE FROM post_media WHERE post_id=? AND media_id=?',[id,mid]);
+      await rows(tx,"UPDATE posts SET status='DRAFT',revision=revision+1,published_at=NULL WHERE id=?",[id]);
+      await audit(tx,a,current,'DRAFT',method==='POST'?'attach_media':'detach_media');
+      return one(tx,'SELECT * FROM posts WHERE id=?',[id]);
+    });
+    return json(res,200,{post:privatePost(updated)});
   }
   if(method==='PATCH'&&!action){
     if(!manage(a,c))denied();const data=await body(req),rev=revision(data),f=fields(data,c);

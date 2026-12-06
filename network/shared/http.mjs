@@ -54,8 +54,8 @@ export async function body(req){
   if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))fail(400,'invalid_json','Objeto JSON necessário.');
   return parsed;
 }
-export function server(handler,port,host='127.0.0.1'){
-  const s=http.createServer({requestTimeout:15000,headersTimeout:10000,maxHeaderSize:8192},async(req,res)=>{
+export function server(handler,port,host='127.0.0.1',options={}){
+  const s=http.createServer({requestTimeout:15000,headersTimeout:10000,maxHeaderSize:8192,...options},async(req,res)=>{
     const requestId=randomUUID();res.setHeader('X-Request-Id',requestId);
     try{
       if(!req.url?.startsWith('/')||req.url.startsWith('//'))fail(400,'invalid_path','Caminho inválido.');

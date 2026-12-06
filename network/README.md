@@ -1,4 +1,4 @@
-# PriveHub Network — API v0.2
+# PriveHub Network — API v0.3
 
 Primeira etapa da edição multicanal. Independente de php/ e gscript/. Backend Node.js 22+ (JavaScript ESM), MySQL 8 / MariaDB 10.6, sem Docker obrigatório. O aplicativo React Native será consumidor do contrato HTTP; não está implementado nesta etapa.
 
@@ -10,6 +10,7 @@ Primeira etapa da edição multicanal. Independente de php/ e gscript/. Backend 
 | identity | 8101 | Contas, autenticação, sessões, revisão e auditoria | privehub_identity |
 | channels | 8102 | Canais, planos, seguidores e moderação | privehub_channels |
 | content | 8103 | Publicações, álbuns, revisão, curtidas e denúncias | privehub_content |
+| media | 8104 | Arquivos privados, upload e entrega por HTTP Range | privehub_media |
 
 Cada serviço é um processo independente, com .env próprio, scripts de inicialização e migração próprios e acesso SQL apenas ao seu banco. A pasta shared contém utilitários de transporte e regras puras; não é um serviço central, nem compartilha tabelas. Para deploy independente, inclua shared, package.json e dependências Node na unidade de entrega. Serviços internos aceitam conexões somente em 127.0.0.1 por padrão; não exponha as portas SQL ou internas à internet.
 
@@ -44,7 +45,7 @@ Repita o comando. INTERNAL_KEY deve ser igual em identity e channels; GATEWAY_KE
 
 Digite a senha de 12 a 128 bytes e termine a entrada (Ctrl+D no Linux/macOS, Ctrl+Z e Enter no Windows). O terminal pode ecoar a senha; use uma sessão privada ou redirecione de uma entrada protegida. Não use senha de exemplo. A API pública não cria contas administrativas.
 
-6. Abra quatro terminais, um em cada pasta de serviço (inclua content; veja a configuração abaixo). Execute npm start em cada um. A API local fica em http://127.0.0.1:8100. Consulte /health no gateway e as portas internas separadamente para diagnosticar o banco. Use HTTP local apenas para testes fictícios. Para acesso em celular ou produção, configure um proxy reverso TLS para o gateway, firewall e supervisão de processos. Não abra os serviços diretamente. Se o proxy local sobrescrever X-Forwarded-For com um único IP real, configure TRUST_LOCAL_PROXY=true no gateway; do contrário mantenha false. Sem isso, o rate limit pode agrupar usuários do mesmo proxy.
+6. Abra cinco terminais, um em cada pasta de serviço (inclua content e media; veja a configuração abaixo). Execute npm start em cada um. A API local fica em http://127.0.0.1:8100. Consulte /health no gateway e as portas internas separadamente para diagnosticar o banco. Use HTTP local apenas para testes fictícios. Para acesso em celular ou produção, configure um proxy reverso TLS para o gateway, firewall e supervisão de processos. Não abra os serviços diretamente. Se o proxy local sobrescrever X-Forwarded-For com um único IP real, configure TRUST_LOCAL_PROXY=true no gateway; do contrário mantenha false. Sem isso, o rate limit pode agrupar usuários do mesmo proxy.
 
 ## Adição do serviço Content (v0.2)
 
@@ -58,7 +59,7 @@ Copie services/content/.env.example para .env e preencha as credenciais. Gere um
 
 O Content consulta Identity para sessões e Channels para propriedade, situação do canal, verificação do criador e níveis ativos. Não lê os bancos dos demais serviços. Álbuns são agrupamentos de publicações de um canal, gerenciados pelo proprietário. O feed público pode ser filtrado por albumId e não expõe rascunhos, contagens ou títulos exclusivos. A listagem/renomeação de álbuns é privada nesta etapa.
 
-Cada publicação possui FREE (gratuita), PROMOTIONAL (divulgação gratuita, sem impulsionamento pago) ou EXCLUSIVE (nível mínimo ativo do próprio canal). O feed de adultos verificados retorna somente FREE e PROMOTIONAL publicados. EXCLUSIVE fica visível apenas ao proprietário autorizado ou administrador até a API de assinaturas existir. Nenhum nível informado pelo aplicativo é aceito como autorização. Não há upload de mídia ou pagamento ainda.
+Cada publicação possui FREE (gratuita), PROMOTIONAL (divulgação gratuita, sem impulsionamento pago) ou EXCLUSIVE (nível mínimo ativo do próprio canal). O feed de adultos verificados retorna somente FREE e PROMOTIONAL publicados. EXCLUSIVE fica visível apenas ao proprietário autorizado ou administrador até a API de assinaturas existir. Nenhum nível informado pelo aplicativo é aceito como autorização. O upload de mídia está disponível na v0.3; não há pagamento ainda.
 
 Fluxo: DRAFT → PENDING → PUBLISHED ou REJECTED; o criador pode arquivar e editar novamente, mas um post REMOVED não pode ser republicado. A revisão administrativa recebe uma razão, e o envio exige confirmação de direitos e referência opaca de consentimento. A referência não é prova por si só; o administrador deve verificar idade, identidade, consentimento e direitos fora da API antes de aprovar. Não use dados pessoais sensíveis como referência. Conteúdo real deve aguardar mecanismos operacionais de verificação, denúncia e remoção adequados. Denúncias de AGE/CONSENT recebem prioridade na fila; a remoção é administrativa, não automática. O mesmo usuário só registra uma denúncia por categoria e post; não há denúncia anônima nesta fase. Curtidas são idempotentes. Alterações de post exigem revision para impedir sobrescrita concorrente.
 
@@ -83,9 +84,47 @@ Fluxo: DRAFT → PENDING → PUBLISHED ou REJECTED; o criador pode arquivar e ed
 
 Teste com dados fictícios e contas distintas: não permita editar canal alheio, usar álbum de outro canal, publicar sem revisão, revelar post exclusivo por ID direto, mostrar canal suspenso, aprovar a própria publicação, reverter REMOVED ou resolver denúncias sem admin. A validação de permissão interserviços é por solicitação; não há garantia de atomicidade distribuída.
 
+## Adição do serviço Media (v0.3)
+
+Crie mais um banco e um usuário dedicado, sem acesso a outros bancos:
+
+    CREATE DATABASE privehub_media CHARACTER SET utf8mb4;
+    CREATE USER 'privehub_media'@'localhost' IDENTIFIED BY 'SUBSTITUA_POR_SENHA_UNICA_4';
+    GRANT ALL PRIVILEGES ON privehub_media.* TO 'privehub_media'@'localhost';
+
+Copie services/media/.env.example para .env e preencha as credenciais. Gere MEDIA_KEY com o mesmo comando de geração de segredo, independente das chaves existentes. Defina a mesma MEDIA_KEY em content e media. MEDIA_URL em content e gateway aponta para http://127.0.0.1:8104. CONTENT_URL em media aponta para a porta 8103. Execute npm run migrate em content novamente (adiciona a tabela post_media sem apagar dados) e em media. Inicie media e reinicie content/gateway.
+
+MEDIA_ROOT deve ficar fora de qualquer raiz pública e de aliases ou volumes servidos pelo proxy. A pasta padrão private-storage/ é criada automaticamente e ignorada pelo Git. Em Linux, use permissões 0700 na pasta e uma conta de serviço dedicada; no Windows, restrinja as ACLs. Não coloque arquivos reais no repositório. Para mover o servidor, copie os bancos e o diretório privado com consistência, preserve as chaves e proteja backups. Não configure um servidor de arquivos estáticos apontando para MEDIA_ROOT. As portas internas continuam privadas.
+
+### Upload e publicação
+
+1. Crie o post de rascunho em Content.
+2. Envie um arquivo por POST /v1/media/posts/:postId/files. Use Authorization: Bearer (token da sessão), Content-Type real do arquivo e Content-Length conhecido. O corpo é binário bruto, sem multipart, JSON ou base64.
+3. O servidor retorna file.id, MIME, tamanho, URL e attached:false. O arquivo ainda não está acessível pelo endereço de entrega. Liste os uploads existentes com GET /v1/media/posts/:postId/files?offset=0.
+4. Vincule o ID com POST /v1/content/posts/:postId/media e JSON { "mediaId": "UUID", "revision": 1 }. Use a revisão atual do post. O Content verifica propriedade e existência do arquivo no Media, depois vincula em transação com revisão otimista. Cada novo vínculo incrementa a revisão e mantém o post em DRAFT.
+5. Para desvincular, DELETE /v1/content/posts/:postId/media/:mediaId com JSON { "revision": 2 }. Só é permitido em estado editável; o arquivo físico permanece privado.
+6. Envie o rascunho à revisão administrativa. O administrador pode acessar os anexos do post pelo endpoint de detalhe. Uma vez em PENDING ou PUBLISHED, os vínculos não mudam. Para editar, arquive e reenvie para revisão.
+
+| Método | Rota | Função |
+|---|---|---|
+| POST / GET | /v1/media/posts/:postId/files | upload binário / listagem privada do criador |
+| POST | /v1/content/posts/:postId/media | vincular mídia ao rascunho |
+| DELETE | /v1/content/posts/:postId/media/:mediaId | desvincular |
+| GET / HEAD | /v1/media/files/:mediaId | entrega binária, Authorization obrigatório |
+
+GET /v1/content/posts/:id retorna media com os IDs e caminhos relativos dos anexos autorizados. A mídia exige Bearer em cada GET, HEAD ou Range; não envie o token na URL. Copiar o endereço não concede acesso. O app deverá incluir Authorization no player e nas requisições de imagem. A inspeção do tipo MIME pode usar HEAD. Um Range único (por exemplo bytes=0-1023) retorna 206, intervalo inválido 416, e um GET sem Range retorna 200. Arquivos exclusivos continuam bloqueados para assinantes enquanto a API Subscription não existir. Moderadores podem acessar anexos removidos para revisão; o criador não pode abrir os arquivos de posts removidos.
+
+### Limites e segurança
+
+- JPEG, PNG, WebP, MP4 e WebM (subconjunto de marcas/assinaturas de container). Validação inicial por assinatura binária, não pelo nome; extensão original não é armazenada. Não é decodificação integral, antivírus, transcodificação, análise de metadados ou validação de codec. Arquivos malformados ou com cabeçalho falsificado podem escapar dessa verificação. Use somente arquivos fictícios no desenvolvimento; antes de produção, implemente inspeção isolada e revisão real de mídia.
+- Streaming com contrapressão, nome aleatório, SHA-256 e registro de tamanho. MAX_UPLOAD_BYTES=0 não impõe um teto fixo de tamanho na aplicação; configure limite se necessário. MAX_CONCURRENT_UPLOADS=4 limita a quantidade de envios ativos por processo. TRANSFER_TIMEOUT_MS (padrão 30 minutos) limita tempo de requisição; proxy, rede, disco e sistema operacional também impõem limites. Não há retomada de upload, quota por criador, thumbnails, HLS ou CDN nesta versão.
+- O upload precisa declarar o comprimento correto. Não exponha o armazenamento diretamente; a autorização consulta Identity, Content e Channels. Suspensão, remoção, arquivamento e logout bloqueiam novas requisições, não necessariamente uma transferência já em andamento. Não é DRM.
+- Arquivos enviados mas não vinculados, desvinculados ou órfãos após falha de SQL permanecem privados. Não existe limpeza automática ou exclusão física pela API nesta versão; monitore espaço e defina processo seguro de retenção/remoção antes de produção. Nunca apague arquivos de evidência ou de posts ativos sem procedimento administrativo apropriado.
+- Configure proxy reverso HTTPS para streaming, sem servir a pasta privada. Ajuste buffering e limites de corpo/timeout de acordo com o host. O gateway repassa apenas as rotas binárias previstas e cabeçalhos selecionados; não repassa /internal.
+
 ## Contrato inicial
 
-Todas as respostas são JSON. Envie Content-Type: application/json nos corpos. Após login, use Authorization: Bearer <token>. O token é opaco, armazenado apenas como hash no banco, dura 12 horas e não contém privilégios embutidos. Logout revoga o token. Ainda não há refresh token, recuperação de senha, confirmação de e-mail ou MFA. Use armazenamento seguro de tokens nos futuros apps.
+As respostas das APIs são JSON, exceto a entrega binária de mídia. Envie Content-Type: application/json nos corpos. Após login, use Authorization: Bearer <token>. O token é opaco, armazenado apenas como hash no banco, dura 12 horas e não contém privilégios embutidos. Logout revoga o token. Ainda não há refresh token, recuperação de senha, confirmação de e-mail ou MFA. Use armazenamento seguro de tokens nos futuros apps.
 
 | Método | Rota | Acesso / corpo |
 |---|---|---|
@@ -115,7 +154,6 @@ Para teste da revisão, o campo field aceita age (VERIFIED, REJECTED, PENDING), 
 
 ## Próximas etapas (não implementadas)
 
-- Media API: armazenamento privado, upload seguro em streaming, fotos e vídeos, validação de formato e autorização para entrega; ainda não há anexos de mídia.
 - Subscription API: assinaturas por canal e autorização efetiva de mídia.
 - Wallet API: razão contábil imutável, transações idempotentes, saldo, repasses, sem cobrar valores reais até integrar provedor compatível.
 - Realtime API: LiveKit self-hosted, tokens de sala de curta duração, lives gratuitas/exclusivas e chamadas privadas aceitas pelas duas partes; cobrança por minuto no servidor, não no cliente.

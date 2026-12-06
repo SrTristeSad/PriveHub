@@ -19,3 +19,12 @@ export function canModerate(a,c,p,decision){
   if(decision==='REMOVE')return p.status!=='REMOVED';
   return false;
 }
+
+export function mediaAccess(a,c,p,action,attached=false,entitlement=null){
+  if(!p)return false;
+  const owner=p.channel_id===c?.id&&manage(a,c);
+  if(action==='UPLOAD')return owner&&canEdit(p.status);
+  if(action==='LIST')return owner&&p.status!=='REMOVED';
+  if(action==='VIEW')return attached===true&&(admin(a)||p.status!=='REMOVED'&&(owner||viewPost(a,c,p,entitlement)));
+  return false;
+}
