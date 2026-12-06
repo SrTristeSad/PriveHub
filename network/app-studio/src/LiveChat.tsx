@@ -1,3 +1,4 @@
+import {useLiveSignal} from './live-signal';
 import React,{useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {AppState,PanResponder,Pressable,ScrollView,StyleSheet,Text,TextInput,View,useWindowDimensions} from 'react-native';
 import {randomUUID} from 'expo-crypto';
@@ -8,7 +9,7 @@ import {overlay,opacity} from './live-model';
 import type {LiveComment,OverlayComment} from './live-model';
 type ChatState={enabled:boolean;muted:boolean;canSend:boolean;host:boolean;items:LiveComment[];mutes:{messageId:string;sender:string}[];serverTime:string;hasMore:boolean};
 type Action='REMOVE'|'MUTE'|'UNMUTE';
-export function LiveChat({api,roomId}:{api:Api;roomId:string}){
+export function LiveChat({api,token,roomId}:{api:Api;token:string;roomId:string}){
  const path='/v1/realtime/rooms/'+uuid(roomId)+'/chat';
  const [data,D]=useState<ChatState|null>(null),[older,Older]=useState<ChatState|null>(null),[error,E]=useState(''),[draft,F]=useState(''),[notice,N]=useState('');
  const [history,Hs]=useState(false),[pages,Pages]=useState<string[]>([]),[selected,Sel]=useState<LiveComment|null>(null),[report,R]=useState(false),[category,C]=useState('ABUSE'),[detail,Dt]=useState(''),[moderate,M]=useState(false);
@@ -33,11 +34,13 @@ export function LiveChat({api,roomId}:{api:Api;roomId:string}){
   finally{running.current=false;if(queued.current){queued.current=false;if(alive.current)void update();}}
  },[api,path]);
  useEffect(()=>{
-  alive.current=true;void poll();const timer=setInterval(poll,5000),fade=setInterval(()=>Now(Date.now()),250);
+  alive.current=true;void poll();const fade=setInterval(()=>Now(Date.now()),250);
   const sub=AppState.addEventListener('change',s=>{if(s!=='active'){epoch.current++;D(null);Older(null);buffer.current=[];V([]);F('');Sel(null);R(false);Dt('');intent.current=null;}else void poll();});
-  return()=>{alive.current=false;epoch.current++;queued.current=false;clearInterval(timer);clearInterval(fade);sub.remove();};
+  return()=>{alive.current=false;epoch.current++;queued.current=false;clearInterval(fade);sub.remove();};
  },[poll]);
  useEffect(()=>{epoch.current++;Older(null);Sel(null);R(false);void poll();},[cursor,poll]);
+ const socketConnected=useLiveSignal(roomId,token,poll);
+ useEffect(()=>{const timer=setInterval(poll,socketConnected?15000:5000);return()=>clearInterval(timer);},[poll,socketConnected]);
  const refresh=()=>{epoch.current++;void poll();};
  const openHistory=useCallback(()=>{Hs(true);Sel(null);R(false);},[]);
  const closeHistory=useCallback(()=>{Hs(false);Pages([]);Sel(null);R(false);M(false);},[]);
@@ -73,6 +76,7 @@ export function LiveChat({api,roomId}:{api:Api;roomId:string}){
   {active.map(x=><Pressable key={x.comment.id} onLongPress={()=>choose(x.comment)} style={{opacity:opacity(x.until,now)}}><Text numberOfLines={3} style={s.comment}><Text style={s.sender}>{x.comment.sender}: </Text>{x.comment.body}</Text></Pressable>)}
   <View style={s.grab} accessibilityElementsHidden importantForAccessibility="no"/>
  </View>}
+ {!socketConnected&&data&&<Text style={s.notice}>Reconectando chat · atualização periódica</Text>}
  {!!error&&<Text accessibilityRole="alert" style={s.notice}>{error}</Text>}{!!a.error&&<Text accessibilityRole="alert" style={s.notice}>{a.error}</Text>}{!!notice&&<Text style={s.notice}>{notice}</Text>}
  {data&&!data.canSend&&<Text style={s.notice}>{data.muted?'Você está silenciado.':'Comentários pausados.'}</Text>}
  <View style={s.composer}><TextInput accessibilityLabel="Comentar" placeholder="Comentar..." placeholderTextColor="#ccc" style={s.input} value={draft} onChangeText={F} maxLength={500} editable={!!data?.canSend&&!a.busy} returnKeyType="send" onSubmitEditing={()=>{if(draft.trim()&&data?.canSend&&!a.busy)void a.run(send);}}/><Pressable accessibilityRole="button" accessibilityLabel="Enviar comentário" disabled={!data?.canSend||a.busy||!draft.trim()} onPress={()=>void a.run(send)} style={[s.send,(!data?.canSend||a.busy||!draft.trim())&&{opacity:.45}]}><Text style={s.sendText}>➤</Text></Pressable></View>

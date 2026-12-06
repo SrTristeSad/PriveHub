@@ -42,7 +42,7 @@ function Main(){
  if(!session)return <><Login onLogin={s=>{live.current=s;S(s);C(null);M('');}}/>{!!message&&<Text style={[styles.error,{padding:16}]}>{message}</Text>}</>;
  const account=session.account;
  if(!eligible(account))return <Pending api={api} account={account} refresh={refresh} logout={logout}/>;
- if(media)return <RoomScreen key={media.info.id} api={api} info={media.info} mode={media.mode} onClose={()=>setMedia(null)}/>;
+ if(media)return <RoomScreen key={media.info.id} api={api} token={session.token} info={media.info} mode={media.mode} onClose={()=>setMedia(null)}/>;
  if(chat)return <Chat key={chat} api={api} id={chat} accountId={account.id} expectedRole="owner" onClose={closeChat}/>;
  const openChat=(id:string)=>{if(live.current?.token===token&&AppState.currentState==='active')setChat(uuid(id));};
  const tabs:{id:Tab;label:string}[]=[{id:'home',label:'Início'},{id:'posts',label:'Conteúdo'},{id:'plans',label:'Planos'},{id:'subscribers',label:'Assinantes'},{id:'realtime',label:'Lives'},{id:'messages',label:'Mensagens'},{id:'account',label:'Conta'}];

@@ -1,3 +1,4 @@
+import {attachLiveProxy} from './live-socket.mjs';
 import {isIP} from 'node:net';
 import {Readable} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
@@ -58,7 +59,7 @@ function ip(req){
   }
   return remote;
 }
-server(async(req,res,url)=>{
+const listener=server(async(req,res,url)=>{
   if(req.method==='GET'&&url.pathname==='/health')return json(res,200,{service:'gateway',status:'ok'});
   if(url.pathname.startsWith('/v1/media/'))return proxyMedia(req,res,url);
   req.setTimeout(15000,()=>req.destroy());
@@ -75,3 +76,5 @@ server(async(req,res,url)=>{
   let result;try{result=await response.json();}catch{fail(502,'invalid_response','Resposta inválida do serviço.');}
   return json(res,response.status,result);
 },port,'127.0.0.1',{requestTimeout:transferTimeout});
+
+attachLiveProxy(listener,routes.find(([prefix])=>prefix==='/v1/realtime')[1]);

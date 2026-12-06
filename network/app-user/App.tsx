@@ -52,7 +52,7 @@ function Main(){
  if(!session)return <Login message={message} onLogin={s=>{live.current=s;S(s);St([]);C(false);CE('');M('');}}/>;
  if(checking||checkError)return <Screen><H>Validando sessão</H><Feedback busy={checking} error={checkError}/><Button secondary label="Tentar novamente" disabled={checking} onPress={()=>void recheck()}/><Button secondary label="Sair" onPress={logout}/></Screen>;
  if(!eligible(session.account))return <Pending account={session.account} refresh={refresh} logout={logout}/>;
- if(media)return <RoomScreen key={media.info.id} api={api} info={media.info} mode={media.mode} onClose={()=>setMedia(null)}/>;
+ if(media)return <RoomScreen key={media.info.id} api={api} token={session.token} info={media.info} mode={media.mode} onClose={()=>setMedia(null)}/>;
  const openMedia=(info:MediaRoom,mode:RoomMode)=>{if(live.current?.token===token&&AppState.currentState==='active')setMedia({info,mode});};
  const route=stack.at(-1);
  if(route?.kind==='chat')return <Chat key={route.id} api={api} id={route.id} accountId={session.account.id} expectedRole="member" onClose={closeChat}/>;

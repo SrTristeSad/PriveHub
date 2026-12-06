@@ -1,4 +1,4 @@
-# PriveHub — app dos usuários v0.4 (Network v0.16)
+# PriveHub — app dos usuários v0.5 (Network v0.17)
 
 Aplicativo único para seguir e acessar vários canais. React Native 0.81.5, React 19.1, Expo SDK 54 e TypeScript, mantendo a base do Studio. A combinação expo-image, expo-video e expo-crypto segue as versões registradas no arquivo bundledNativeModules.json do SDK 54. Não há build APK/IPA nesta entrega.
 
@@ -72,3 +72,7 @@ Comentários de texto nas lives conectadas, com consulta HTTP a cada cinco segun
 ## Live em tela cheia (Network v0.16)
 
 Vídeo ocupa a área segura da tela; comentários flutuam sobre o vídeo, no máximo quatro, por oito segundos e desaparecem gradualmente nos últimos dois segundos. Deslize a área inferior dos comentários para cima para abrir o histórico, inclusive quando não há comentário visível. Não existe botão dedicado de histórico na tela normal. Deslize o cabeçalho do histórico para baixo ou toque em Fechar para retornar. Páginas de até 50 comentários; toque num comentário no histórico (ou pressione por mais tempo um comentário flutuante) para denunciar ou moderar. Comentários removidos não aparecem em nenhuma página pública. Criador pode pausar comentários e consultar/reativar silenciados no histórico. Botão Seguir só aparece ao espectador que ainda não segue, em live aberta (minimumLevel=0); não altera o comportamento de seguir pelo perfil de canal. Contador indica participantes conectados observados pelo SDK, incluindo criador, não audiência única. Chamadas privadas mantêm interface própria. Presentes, reações, compartilhamento e WebSocket não fazem parte desta entrega. Consulta HTTP continua a cada 5 s, sem garantia de entrega instantânea. Execute npm run test:live para regras puras em Node 22.6+. Requer Channels e Realtime v0.16; sem nova migração se já estiver na v0.15. Testar em Android/iOS: camadas de vídeo nativo, gestos, teclado, acessibilidade, fades, exclusividade, remoção de comentários e perda de conexão. Não homologado nativamente.
+
+## WebSocket das lives (Network v0.17)
+
+A sinalização autenticada do chat passa pelo Gateway; o socket recebe apenas ready/changed, sem texto de comentários. A cada aviso, o app reconsulta a API com as permissões atuais. Mantém sincronização a cada 15 s quando conectado e fallback a cada 5 s quando desconectado, com reconexão automática. Não muda o visual nem o histórico por gesto. Requer Gateway e Realtime v0.17 e instalação de ws no servidor. Nenhuma dependência nativa nova. Não foi homologado em dispositivos; teste com contas fictícias.

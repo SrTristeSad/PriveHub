@@ -16,7 +16,7 @@ const admitted=async(tx,id,a)=>Boolean(await one(tx,'SELECT account_id FROM room
 const settings=async(tx,id)=>Number((await one(tx,'SELECT enabled FROM live_chat_settings WHERE room_id=?',[id]))?.enabled??1)===1;
 const muted=async(tx,id,a)=>Boolean(await one(tx,'SELECT account_id FROM live_chat_mutes WHERE room_id=? AND account_id=?',[id,a.id]));
 async function audit(tx,id,a,action,mid=null){await rows(tx,'INSERT INTO live_chat_audit(room_id,actor_id,action,message_id,created_at) VALUES (?,?,?,?,UTC_TIMESTAMP())',[id,a.id,action,mid]);}
-export function chatHandler({db,clock,lockRoom,getChannel,right}){
+export function chatHandler({db,clock,lockRoom,getChannel,right,changed=()=>{}}){
  return async function handle(req,res,url,a){
   const method=req.method,path=url.pathname;
   if(path==='/v1/realtime/admin/chat-reports'&&method==='GET'){
@@ -37,7 +37,7 @@ export function chatHandler({db,clock,lockRoom,getChannel,right}){
     if(d.remove){await rows(tx,'UPDATE live_chat_messages SET removed_at=COALESCE(removed_at,UTC_TIMESTAMP()) WHERE id=?',[r.message_id]);await audit(tx,prior.room_id,a,'ADMIN_REMOVE',r.message_id);}
     await rows(tx,"UPDATE live_chat_reports SET status='RESOLVED',resolution=?,resolved_by=?,resolved_at=UTC_TIMESTAMP() WHERE id=?",[reason,a.id,reportId]);
     await audit(tx,prior.room_id,a,'REPORT_RESOLVE',r.message_id);
-   });json(res,200,{resolved:true});return true;
+   });if(d.remove)changed(prior.room_id);json(res,200,{resolved:true});return true;
   }
   const route=/^\/v1\/realtime\/rooms\/([^/]+)\/chat(?:\/(settings|moderation|report))?$/.exec(path);
   if(!route)return false;
@@ -95,6 +95,7 @@ export function chatHandler({db,clock,lockRoom,getChannel,right}){
    }
    missing();
   });
+  if(method==='POST'||method==='PATCH')changed(id);
   json(res,200,result);return true;
  };
 }

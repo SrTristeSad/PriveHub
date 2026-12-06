@@ -1,3 +1,5 @@
+import {attachChatSocket} from './chat-socket.mjs';
+import {chatAccess} from './chat-policy.mjs';
 import {chatHandler} from './chat.mjs';
 import {enqueueNotice,startNoticeWorker} from '../../shared/notification-outbox.mjs';
 import {randomUUID} from 'node:crypto';
@@ -50,6 +52,7 @@ async function end(id,actor,reason,status='ENDED'){
   if(!actor&&reason==='expired'&&fresh.expires_at>await clock(tx))return fresh;
   return endTx(tx,fresh,actor?.id??null,reason,status);
  });
+ if(r.kind==='LIVE'&&r.status!=='ACTIVE')chatSocket?.end(r.id);
  await cleanup(r);
  return one(db,'SELECT * FROM rooms WHERE id=?',[id]);
 }
@@ -135,8 +138,9 @@ async function liveFeed(a,url,res){
  }));
  return json(res,200,{items:visible.filter(Boolean),nextOffset:r.length>10?offset+10:null});
 }
-const handleChat=chatHandler({db,clock,lockRoom,getChannel,right});
-server(async(req,res,url)=>{
+let chatSocket;
+const handleChat=chatHandler({db,clock,lockRoom,getChannel,right,changed:id=>chatSocket?.changed(id)});
+const listener=server(async(req,res,url)=>{
  const method=req.method,path=url.pathname;
  if(method==='GET'&&path==='/health'){await one(db,'SELECT 1 AS ok');return json(res,200,{service:'realtime',status:'ok'});}
  if(!path.startsWith('/v1/realtime/'))missing();
@@ -220,6 +224,13 @@ server(async(req,res,url)=>{
  }
  missing();
 },port);
+chatSocket=attachChatSocket(listener,{authorize:async(id,token)=>{
+ const a=await identify({headers:{authorization:'Bearer '+token}});
+ const r=await one(db,'SELECT * FROM rooms WHERE id=?',[id]);if(r?.kind!=='LIVE')return null;
+ const c=await getChannel(r.channel_id),access=a.id===r.host_id?null:await right(a,c,Number(r.minimum_level));
+ const admitted=Boolean(await one(db,'SELECT account_id FROM room_access WHERE room_id=? AND account_id=?',[id,a.id]));
+ return chatAccess(a,c,r,await clock(db),access,admitted)?a.id:null;
+}});
 let running=false;
 async function checkRoom(r){
  try{

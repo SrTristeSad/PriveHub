@@ -10,6 +10,7 @@
     "manager": "node manager/manager.mjs"
   },
   "dependencies": {
-    "mysql2": "^3.11.0"
+    "mysql2": "^3.11.0",
+    "ws": "8.23.1"
   }
 }
