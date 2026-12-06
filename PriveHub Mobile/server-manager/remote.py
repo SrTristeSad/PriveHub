@@ -1,0 +1,164 @@
+"""SSH transport. No arbitrary commands are exposed to the graphical interface."""
+import base64
+import hashlib
+import re
+import shlex
+import time
+from pathlib import Path
+
+import paramiko
+
+ACTIONS = {
+    "status": "/usr/local/bin/privehub check",
+    "start": "/usr/local/bin/privehub start",
+    "stop": "/usr/local/bin/privehub stop",
+    "restart": "/usr/local/bin/privehub restart",
+    "doctor": "/usr/local/bin/privehub doctor",
+}
+SERVICES = ("gateway", "identity", "channels", "content", "media",
+            "subscriptions", "wallet", "realtime", "notifications", "messaging", "admin")
+
+
+def fingerprint(key):
+    return "SHA256:" + base64.b64encode(hashlib.sha256(key.asbytes()).digest()).decode().rstrip("=")
+
+
+def validate(host, port, user, pin):
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.:\-]{0,252}", host):
+        raise ValueError("Endereço IP ou nome DNS inválido.")
+    if not 1 <= int(port) <= 65535:
+        raise ValueError("Porta SSH inválida.")
+    if not re.fullmatch(r"[a-zA-Z_][a-zA-Z0-9_.-]{0,63}", user):
+        raise ValueError("Usuário SSH inválido.")
+    if not re.fullmatch(r"SHA256:[A-Za-z0-9+/]{43}", pin):
+        raise ValueError("Informe a impressão digital SHA256 da chave SSH da VPS.")
+    return int(port)
+
+
+class PinnedHost(paramiko.MissingHostKeyPolicy):
+    def __init__(self, expected):
+        self.expected = expected
+
+    def missing_host_key(self, client, hostname, key):
+        if fingerprint(key) != self.expected:
+            raise paramiko.SSHException("A chave SSH da VPS não corresponde à impressão digital informada. Conexão recusada.")
+
+
+def root_command(user, command):
+    return command if user == "root" else "sudo -n -- " + command
+
+
+def log_command(service):
+    if service not in SERVICES:
+        raise ValueError("Serviço desconhecido.")
+    return "/usr/local/bin/privehub logs " + service
+
+
+def admin_command(email):
+    if len(email) > 254 or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+        raise ValueError("E-mail inválido.")
+    return (
+        "/usr/sbin/runuser -u privehub -- /usr/bin/env -i "
+        "HOME=/var/lib/privehub PATH=/opt/privehub/node/bin:/usr/bin:/bin "
+        "/bin/bash -c " + shlex.quote(
+            'cd /opt/privehub/api/services/identity && '
+            'exec /opt/privehub/node/bin/node --env-file=.env create-admin.mjs "$1" Administrador'
+        ) + " bash " + shlex.quote(email)
+    )
+
+
+class Remote:
+    def __init__(self):
+        self.client = None
+        self.user = None
+
+    def connect(self, host, port, user, pin, password=None, key=None, passphrase=None):
+        port = validate(host, port, user, pin)
+        self.close()
+        client = paramiko.SSHClient()
+        client.set_missing_host_key_policy(PinnedHost(pin))
+        try:
+            client.connect(host, port=port, username=user,
+                           password=password, key_filename=key, passphrase=passphrase,
+                           allow_agent=False, look_for_keys=False,
+                           timeout=15, banner_timeout=15, auth_timeout=20)
+            client.get_transport().set_keepalive(20)
+            self.client, self.user = client, user
+            self.run("id -u", lambda _: None, elevated=True, timeout=20)
+        except Exception:
+            client.close()
+            self.client = self.user = None
+            raise
+
+    def close(self):
+        if self.client:
+            self.client.close()
+        self.client = self.user = None
+
+    def run(self, command, emit, *, elevated=False, timeout=180, data=None):
+        if not self.client:
+            raise RuntimeError("Conecte-se à VPS primeiro.")
+        transport = self.client.get_transport()
+        if not transport or not transport.is_active():
+            raise RuntimeError("Conexão SSH encerrada. Reconecte.")
+        channel = transport.open_session(timeout=15)
+        try:
+            channel.set_combine_stderr(True)
+            channel.exec_command(root_command(self.user, command) if elevated else command)
+            if data is not None:
+                channel.sendall(data)
+            channel.shutdown_write()
+            deadline = time.monotonic() + timeout
+            import codecs
+            decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
+            while True:
+                if channel.recv_ready():
+                    emit(decoder.decode(channel.recv(32768)))
+                elif channel.exit_status_ready():
+                    break
+                elif time.monotonic() > deadline:
+                    raise TimeoutError("Tempo limite de comunicação. Confira o estado da VPS antes de repetir.")
+                else:
+                    time.sleep(0.05)
+                if time.monotonic() > deadline:
+                    raise TimeoutError("Tempo limite de comunicação. Confira o estado da VPS antes de repetir.")
+            emit(decoder.decode(b"", final=True))
+            code = channel.recv_exit_status()
+            if code != 0:
+                raise RuntimeError(f"Operação retornou código {code}. Consulte a saída; sudo sem senha é necessário para usuários não root.")
+        finally:
+            channel.close()
+
+    def action(self, name, emit):
+        self.run(ACTIONS[name], emit, elevated=True, timeout=180)
+
+    def logs(self, service, emit):
+        self.run(log_command(service), emit, elevated=True)
+
+    def create_admin(self, email, password, emit):
+        if not 12 <= len(password.encode("utf-8")) <= 128 or any(c in password for c in "\r\n\0"):
+            raise ValueError("A senha deve ter de 12 a 128 bytes, sem quebras de linha.")
+        self.run(admin_command(email), emit, elevated=True, data=(password + "\n").encode("utf-8"))
+
+    def install(self, payload, emit):
+        payload = Path(payload)
+        if not payload.is_file():
+            raise FileNotFoundError("Pacote da API ausente. Use o executável distribuído ou gere o pacote de desenvolvimento.")
+        out = []
+        self.run("mktemp -d /tmp/privehub.XXXXXXXX", out.append)
+        stage = "".join(out).strip()
+        if not re.fullmatch(r"/tmp/privehub\.[A-Za-z0-9]{8}", stage):
+            raise RuntimeError("Diretório temporário inesperado.")
+        quoted = shlex.quote(stage)
+        try:
+            emit("Enviando pacote da API...\n")
+            with self.client.open_sftp() as sftp:
+                sftp.put(str(payload), stage + "/api.tar.gz", confirm=True)
+            self.run("tar -xzf " + quoted + "/api.tar.gz -C " + quoted, emit, timeout=120)
+            emit("Iniciando instalação privada na VPS...\n")
+            self.run("/bin/bash " + quoted + "/install.sh", emit, elevated=True, timeout=3600)
+        finally:
+            try:
+                self.run("/bin/rm -rf -- " + quoted, lambda _: None, timeout=30)
+            except Exception:
+                emit("\nNão foi possível limpar o pacote temporário; confira a VPS.\n")

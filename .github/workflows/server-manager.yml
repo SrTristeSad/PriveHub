@@ -1,0 +1,46 @@
+name: Server Manager
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'PriveHub Mobile/server-manager/**'
+      - 'PriveHub Mobile/api/**'
+      - '.github/workflows/server-manager.yml'
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: 'PriveHub Mobile/server-manager'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt pyinstaller
+      - run: python -m compileall -q app.py remote.py build_payload.py
+      - run: python -m unittest discover -s tests
+      - run: python build_payload.py
+      - run: python -m PyInstaller --noconfirm --clean --onefile --windowed --name PriveHub-Server-Manager --add-data "api.tar.gz;." app.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PriveHub-Server-Manager-Windows
+          path: 'PriveHub Mobile/server-manager/dist/PriveHub-Server-Manager.exe'
+          if-no-files-found: error
+  linux:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: 'PriveHub Mobile/server-manager'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt
+      - run: python -m compileall -q app.py remote.py build_payload.py
+      - run: python -m unittest discover -s tests
+      - run: python build_payload.py
+      - run: bash -n ../api/install.sh ../api/deploy/privehub
