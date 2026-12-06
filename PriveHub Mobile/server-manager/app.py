@@ -102,8 +102,12 @@ class Manager(tk.Tk):
         btn = ttk.Button(controls, text="Fechar painel", command=self.close_admin)
         btn.grid(row=2, column=2, sticky="ew", padx=3)
         self.buttons.append(btn)
-        ttk.Label(controls, text="HTTPS, LiveKit remoto e backup ainda não disponíveis.").grid(
-            row=3, column=0, columnspan=4, sticky="w", pady=(5, 0))
+        for i, (label, fn) in enumerate([("Criar backup", self.backup), ("Restaurar backup", self.restore)]):
+            btn = ttk.Button(controls, text=label, command=fn, style="Action.TButton")
+            btn.grid(row=3, column=i, sticky="ew", padx=3, pady=3)
+            self.buttons.append(btn)
+        ttk.Label(controls, text="Backup privado · HTTPS e LiveKit remoto ainda não disponíveis.").grid(
+            row=4, column=0, columnspan=4, sticky="w", pady=(5, 0))
 
         metrics = ttk.LabelFrame(self, text="3. Recursos da VPS", padding=10)
         metrics.grid(row=3, column=0, padx=20, pady=(0, 10), sticky="ew")
@@ -262,6 +266,23 @@ class Manager(tk.Tk):
 
     def close_admin(self):
         self.submit("Fechando painel privado", lambda emit: self.remote.close_admin())
+
+    def backup(self):
+        if not messagebox.askyesno("Criar backup", "As APIs serão pausadas durante a cópia. Encerre lives e chamadas. O arquivo NÃO é criptografado e contém dados privados. Deseja continuar?"):
+            return
+        destination = filedialog.asksaveasfilename(title="Salvar backup privado",
+            initialfile="privehub-" + datetime.now().strftime("%Y%m%d-%H%M%S") + ".tar.gz",
+            defaultextension=".tar.gz", filetypes=[("Backup PriveHub", "*.tar.gz")])
+        if destination:
+            self.submit("Criando backup", lambda emit: self.remote.backup(PAYLOAD, destination, emit))
+
+    def restore(self):
+        source = filedialog.askopenfilename(title="Escolher backup próprio e confiável",
+            filetypes=[("Backup PriveHub", "*.tar.gz")])
+        if not source:
+            return
+        if messagebox.askyesno("Restaurar em VPS vazia", "Use somente uma VPS nova, já instalada com esta versão, sem criar administrador nem usar os serviços. A restauração verifica os dados existentes e recusa sobrescrita. Em falha parcial, a VPS ficará bloqueada. Continuar?"):
+            self.submit("Restaurando backup", lambda emit: self.remote.restore(PAYLOAD, source, emit))
 
     def install(self):
         if messagebox.askyesno("Instalação", "Instalar a API de TESTE nesta VPS dedicada? Serão instalados Node.js e MariaDB. Não será aberta nenhuma porta pública da API."):

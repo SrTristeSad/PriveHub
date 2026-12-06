@@ -495,3 +495,7 @@ Consultas somente leitura na Wallet, em modo TEST. Não há migração SQL nesta
 ## Instalação em VPS (v0.22)
 
 Em VPS dedicada Debian/Ubuntu com systemd, execute `sudo bash install.sh` a partir de `PriveHub Mobile/api`. Consulte [o manual](deploy/README.md). Instalação privada TEST, sem publicação na internet, LiveKit remoto ou atualização automática. O Manager local permanece disponível.
+
+### Backup pelo Server Manager
+
+O Server Manager v0.3 inclui backup lógico e restauração em VPS vazia, com o helper deploy/backup.py e proteção contra inicialização após restauração parcial. Veja [manual do Server Manager](../server-manager/README.md). Dados privados sem criptografia no arquivo; não use com dados reais até homologação.

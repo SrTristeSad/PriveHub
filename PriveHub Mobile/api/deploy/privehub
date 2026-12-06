@@ -24,6 +24,7 @@ case "$cmd" in
  status) [[ $# == 1 ]] || exit 2; systemctl --no-pager --full status "${units[@]}" || true; check;;
  start|stop|restart)
   need_root; [[ $# == 1 ]] || exit 2
+  if [[ $cmd != stop && -e /opt/privehub/.restore-incomplete ]]; then echo 'Restauracao incompleta; inicializacao bloqueada.' >&2; exit 1; fi
   systemctl "$cmd" privehub.target
   if [[ $cmd != stop ]]; then systemctl start "${units[@]}"; fi;;
  logs)
@@ -32,6 +33,7 @@ case "$cmd" in
  doctor) need_root; [[ $# == 1 ]] || exit 2; (cd "$APP"; as_service "$NODE" manager/manager.mjs doctor);;
  admin)
   need_root; [[ $# == 1 && -t 0 ]] || { echo 'Use um terminal interativo.' >&2; exit 2; }
+  [[ ! -e /opt/privehub/.restore-incomplete ]] || { echo 'Restauracao incompleta.' >&2; exit 1; }
   read -rp 'E-mail administrativo: ' email
   read -rsp 'Senha (min. 12 bytes): ' password; echo
   read -rsp 'Confirme a senha: ' confirm; echo

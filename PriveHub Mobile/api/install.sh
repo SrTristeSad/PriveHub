@@ -18,6 +18,7 @@ case "$ID" in ubuntu|debian) ;; *) die 'Use Debian ou Ubuntu.';; esac
 [[ -f "$SOURCE/manager/manager.mjs" && -f "$SOURCE/deploy/privehub" ]] || die 'Checkout incompleto.'
 exec 9>/run/lock/privehub-install.lock
 flock -n 9 || die 'Outra instalacao em andamento.'
+[[ ! -e "$BASE/.restore-incomplete" ]] || die 'Restauracao incompleta: nao inicie ou reinstale esta VPS.'
 if [[ -e "$BASE" ]]; then
  [[ -d "$BASE" && ! -L "$BASE" && -f "$BASE/.managed" && ! -L "$BASE/.managed" ]] || die 'Diretorio de outra instalacao.'
 else
@@ -31,7 +32,7 @@ fi
 step 'Dependencias da VPS'
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
-apt-get install -y ca-certificates curl xz-utils mariadb-server mariadb-client rsync util-linux
+apt-get install -y ca-certificates curl xz-utils mariadb-server mariadb-client rsync util-linux python3
 systemctl enable --now mariadb.service
 if ! getent passwd privehub >/dev/null; then
  useradd --system --user-group --home-dir /var/lib/privehub --shell /usr/sbin/nologin privehub

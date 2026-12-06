@@ -4,6 +4,8 @@ import hashlib
 import re
 import shlex
 import time
+import tarfile
+from contextlib import contextmanager
 from pathlib import Path
 
 import paramiko
@@ -163,6 +165,78 @@ class Remote:
         if not 12 <= len(password.encode("utf-8")) <= 128 or any(c in password for c in "\r\n\0"):
             raise ValueError("A senha deve ter de 12 a 128 bytes, sem quebras de linha.")
         self.run(admin_command(email), emit, elevated=True, data=(password + "\n").encode("utf-8"))
+
+    @contextmanager
+    def maintenance_stage(self, payload, emit):
+        # Ship the reviewed helper even to a v0.22 origin; no API code update required.
+        with tarfile.open(payload, "r:gz") as archive:
+            member = archive.getmember("deploy/backup.py")
+            if not member.isfile() or member.size > 256 * 1024:
+                raise ValueError("Pacote do gerenciador inválido.")
+            helper = archive.extractfile(member).read()
+        out = []
+        self.run("mktemp -d /tmp/privehub.XXXXXXXX", out.append)
+        stage = "".join(out).strip()
+        if not re.fullmatch(r"/tmp/privehub\.[A-Za-z0-9]{8}", stage):
+            raise RuntimeError("Diretório temporário inesperado.")
+        try:
+            with self.client.open_sftp() as sftp:
+                with sftp.file(stage + "/backup.py", "wb") as dst:
+                    dst.write(helper)
+            yield stage
+        finally:
+            try:
+                self.run("/bin/rm -rf -- " + shlex.quote(stage), lambda _: None, timeout=30)
+            except Exception:
+                emit("\nNão foi possível limpar arquivos temporários privados na VPS.\n")
+
+    def backup(self, payload, destination, emit):
+        destination = Path(destination)
+        with self.maintenance_stage(payload, emit) as stage:
+            transport = self.client.get_transport()
+            channel = transport.open_session(timeout=15)
+            created = False
+            try:
+                # stderr is progress; stdout is the binary archive, never shown as text.
+                with destination.open("xb") as out:
+                    created = True
+                    command = "/usr/bin/python3 " + shlex.quote(stage + "/backup.py") + " backup"
+                    channel.exec_command(root_command(self.user, command))
+                    channel.shutdown_write()
+                    deadline = time.monotonic() + 6 * 3600
+                    transferred = 0
+                    while True:
+                        ready = channel.recv_ready() or channel.recv_stderr_ready()
+                        if channel.recv_ready():
+                            data = channel.recv(65536)
+                            out.write(data)
+                            transferred += len(data)
+                        if channel.recv_stderr_ready():
+                            emit(channel.recv_stderr(32768).decode("utf-8", "replace"))
+                        if not ready and channel.exit_status_ready():
+                            break
+                        if time.monotonic() > deadline:
+                            raise TimeoutError("Backup excedeu o limite de comunicação.")
+                        if not ready:
+                            time.sleep(0.05)
+                    if channel.recv_exit_status() != 0 or transferred == 0:
+                        raise RuntimeError("Backup não concluído; confira a VPS.")
+                emit(f"\nBackup salvo: {transferred / (1024**2):.1f} MiB.\n")
+            except Exception:
+                if created:
+                    destination.unlink(missing_ok=True)
+                raise
+            finally:
+                channel.close()
+
+    def restore(self, payload, source, emit):
+        with self.maintenance_stage(payload, emit) as stage:
+            emit("Enviando backup à VPS de destino...\n")
+            with self.client.open_sftp() as sftp:
+                sftp.put(str(source), stage + "/restore.tar.gz", confirm=True)
+            cmd = "/usr/bin/python3 " + shlex.quote(stage + "/backup.py") + " restore " + shlex.quote(stage + "/restore.tar.gz")
+            self.run(cmd, emit, elevated=True, timeout=6 * 3600)
+            self.action("status", emit)
 
     def install(self, payload, emit):
         payload = Path(payload)
