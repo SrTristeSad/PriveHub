@@ -1,0 +1,51 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {eligiblePlan,freeEligible,grantEligible,canListChannel,effective,entitlement,effectiveStatus} from '../services/subscriptions/policy.mjs';
+import {viewPost,mediaAccess} from '../services/content/policy.mjs';
+const member={id:'m',role:'USER',status:'ACTIVE',ageStatus:'VERIFIED',creatorStatus:'NONE'};
+const owner={...member,id:'o',creatorStatus:'VERIFIED'};
+const moderator={...member,id:'admin',role:'ADMIN'};
+const c={id:'c',ownerId:'o',status:'ACTIVE',creatorVerified:true};
+const plan={id:'p',channelId:'c',status:'ACTIVE',currency:'BRL',priceCents:0,level:2};
+const now='2026-12-06 12:00:00';
+const row={account_id:'m',channel_id:'c',status:'ACTIVE',level_rank:2,starts_at:'2026-12-01 00:00:00',expires_at:'2026-12-31 00:00:00',cancelled_at:null};
+const post={channel_id:'c',status:'PUBLISHED',visibility:'EXCLUSIVE',minimum_level:2};
+test('free only from authoritative zero-price active plan',()=>{
+ assert.equal(freeEligible(member,c,plan),true);
+ assert.equal(freeEligible(member,c,{...plan,priceCents:100}),false);
+ assert.equal(freeEligible(member,c,{...plan,channelId:'other'}),false);
+ assert.equal(freeEligible(member,c,{...plan,status:'ARCHIVED'}),false);
+ assert.equal(freeEligible(owner,c,plan),false);
+ assert.equal(freeEligible({...member,ageStatus:'PENDING'},c,plan),false);
+ assert.equal(eligiblePlan(member,{...c,status:'SUSPENDED'},plan),false);
+});
+test('administrative courtesy and creator isolation',()=>{
+ assert.equal(grantEligible(moderator,member,c,plan),true);
+ assert.equal(grantEligible(member,owner,c,plan),false);
+ assert.equal(grantEligible(moderator,moderator,c,plan),false);
+ assert.equal(grantEligible({...moderator,id:'o'},member,c,plan),false);
+ assert.equal(canListChannel(owner,c),true);
+ assert.equal(canListChannel({...owner,id:'other'},c),false);
+});
+test('expiration and cancellation use the period boundary',()=>{
+ assert.equal(effective(row,now),true);
+ assert.equal(effective({...row,cancelled_at:now},now),true);
+ assert.equal(effective(row,row.expires_at),false);
+ assert.equal(effective({...row,starts_at:'2026-12-07 00:00:00'},now),false);
+ assert.equal(effective({...row,status:'REVOKED'},now),false);
+ assert.equal(effectiveStatus(row,row.expires_at),'EXPIRED');
+});
+test('entitlement scoped by account and channel',()=>{
+ const right=entitlement(row,'m','c',now);
+ assert.equal(right.level,2);
+ assert.equal(entitlement(row,'other','c',now),null);
+ assert.equal(entitlement(row,'m','other',now),null);
+ assert.equal(entitlement(row,'m','c',row.expires_at),null);
+ assert.equal(viewPost(member,c,post,right),true);
+ assert.equal(viewPost(member,c,{...post,minimum_level:3},right),false);
+ assert.equal(viewPost(member,{...c,id:'other'},{...post,channel_id:'other'},right),false);
+ assert.equal(mediaAccess(member,c,post,'VIEW',true,right),true);
+ assert.equal(mediaAccess(member,c,post,'VIEW',false,right),false);
+ assert.equal(mediaAccess(member,{...c,status:'SUSPENDED'},post,'VIEW',true,right),false);
+ assert.equal(mediaAccess(member,c,post,'VIEW',true,null),false);
+});

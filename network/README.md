@@ -1,4 +1,4 @@
-# PriveHub Network — API v0.3
+# PriveHub Network — API v0.4
 
 Primeira etapa da edição multicanal. Independente de php/ e gscript/. Backend Node.js 22+ (JavaScript ESM), MySQL 8 / MariaDB 10.6, sem Docker obrigatório. O aplicativo React Native será consumidor do contrato HTTP; não está implementado nesta etapa.
 
@@ -11,6 +11,7 @@ Primeira etapa da edição multicanal. Independente de php/ e gscript/. Backend 
 | channels | 8102 | Canais, planos, seguidores e moderação | privehub_channels |
 | content | 8103 | Publicações, álbuns, revisão, curtidas e denúncias | privehub_content |
 | media | 8104 | Arquivos privados, upload e entrega por HTTP Range | privehub_media |
+| subscriptions | 8105 | Assinaturas por canal, períodos, concessões e autorização | privehub_subscriptions |
 
 Cada serviço é um processo independente, com .env próprio, scripts de inicialização e migração próprios e acesso SQL apenas ao seu banco. A pasta shared contém utilitários de transporte e regras puras; não é um serviço central, nem compartilha tabelas. Para deploy independente, inclua shared, package.json e dependências Node na unidade de entrega. Serviços internos aceitam conexões somente em 127.0.0.1 por padrão; não exponha as portas SQL ou internas à internet.
 
@@ -45,7 +46,7 @@ Repita o comando. INTERNAL_KEY deve ser igual em identity e channels; GATEWAY_KE
 
 Digite a senha de 12 a 128 bytes e termine a entrada (Ctrl+D no Linux/macOS, Ctrl+Z e Enter no Windows). O terminal pode ecoar a senha; use uma sessão privada ou redirecione de uma entrada protegida. Não use senha de exemplo. A API pública não cria contas administrativas.
 
-6. Abra cinco terminais, um em cada pasta de serviço (inclua content e media; veja a configuração abaixo). Execute npm start em cada um. A API local fica em http://127.0.0.1:8100. Consulte /health no gateway e as portas internas separadamente para diagnosticar o banco. Use HTTP local apenas para testes fictícios. Para acesso em celular ou produção, configure um proxy reverso TLS para o gateway, firewall e supervisão de processos. Não abra os serviços diretamente. Se o proxy local sobrescrever X-Forwarded-For com um único IP real, configure TRUST_LOCAL_PROXY=true no gateway; do contrário mantenha false. Sem isso, o rate limit pode agrupar usuários do mesmo proxy.
+6. Abra seis terminais, um em cada pasta de serviço (inclua content, media e subscriptions; veja a configuração abaixo). Execute npm start em cada um. A API local fica em http://127.0.0.1:8100. Consulte /health no gateway e as portas internas separadamente para diagnosticar o banco. Use HTTP local apenas para testes fictícios. Para acesso em celular ou produção, configure um proxy reverso TLS para o gateway, firewall e supervisão de processos. Não abra os serviços diretamente. Se o proxy local sobrescrever X-Forwarded-For com um único IP real, configure TRUST_LOCAL_PROXY=true no gateway; do contrário mantenha false. Sem isso, o rate limit pode agrupar usuários do mesmo proxy.
 
 ## Adição do serviço Content (v0.2)
 
@@ -59,7 +60,7 @@ Copie services/content/.env.example para .env e preencha as credenciais. Gere um
 
 O Content consulta Identity para sessões e Channels para propriedade, situação do canal, verificação do criador e níveis ativos. Não lê os bancos dos demais serviços. Álbuns são agrupamentos de publicações de um canal, gerenciados pelo proprietário. O feed público pode ser filtrado por albumId e não expõe rascunhos, contagens ou títulos exclusivos. A listagem/renomeação de álbuns é privada nesta etapa.
 
-Cada publicação possui FREE (gratuita), PROMOTIONAL (divulgação gratuita, sem impulsionamento pago) ou EXCLUSIVE (nível mínimo ativo do próprio canal). O feed de adultos verificados retorna somente FREE e PROMOTIONAL publicados. EXCLUSIVE fica visível apenas ao proprietário autorizado ou administrador até a API de assinaturas existir. Nenhum nível informado pelo aplicativo é aceito como autorização. O upload de mídia está disponível na v0.3; não há pagamento ainda.
+Cada publicação possui FREE (gratuita), PROMOTIONAL (divulgação gratuita, sem impulsionamento pago) ou EXCLUSIVE (nível mínimo ativo do próprio canal). O feed de adultos verificados retorna FREE, PROMOTIONAL e EXCLUSIVE publicados quando existe assinatura vigente do próprio canal com nível suficiente. Proprietário autorizado e administrador também podem inspecionar posts diretamente. Nenhum nível informado pelo aplicativo é aceito como autorização. O upload de mídia está disponível na v0.3; não há pagamento ainda.
 
 Fluxo: DRAFT → PENDING → PUBLISHED ou REJECTED; o criador pode arquivar e editar novamente, mas um post REMOVED não pode ser republicado. A revisão administrativa recebe uma razão, e o envio exige confirmação de direitos e referência opaca de consentimento. A referência não é prova por si só; o administrador deve verificar idade, identidade, consentimento e direitos fora da API antes de aprovar. Não use dados pessoais sensíveis como referência. Conteúdo real deve aguardar mecanismos operacionais de verificação, denúncia e remoção adequados. Denúncias de AGE/CONSENT recebem prioridade na fila; a remoção é administrativa, não automática. O mesmo usuário só registra uma denúncia por categoria e post; não há denúncia anônima nesta fase. Curtidas são idempotentes. Alterações de post exigem revision para impedir sobrescrita concorrente.
 
@@ -112,7 +113,7 @@ MEDIA_ROOT deve ficar fora de qualquer raiz pública e de aliases ou volumes ser
 | DELETE | /v1/content/posts/:postId/media/:mediaId | desvincular |
 | GET / HEAD | /v1/media/files/:mediaId | entrega binária, Authorization obrigatório |
 
-GET /v1/content/posts/:id retorna media com os IDs e caminhos relativos dos anexos autorizados. A mídia exige Bearer em cada GET, HEAD ou Range; não envie o token na URL. Copiar o endereço não concede acesso. O app deverá incluir Authorization no player e nas requisições de imagem. A inspeção do tipo MIME pode usar HEAD. Um Range único (por exemplo bytes=0-1023) retorna 206, intervalo inválido 416, e um GET sem Range retorna 200. Arquivos exclusivos continuam bloqueados para assinantes enquanto a API Subscription não existir. Moderadores podem acessar anexos removidos para revisão; o criador não pode abrir os arquivos de posts removidos.
+GET /v1/content/posts/:id retorna media com os IDs e caminhos relativos dos anexos autorizados. A mídia exige Bearer em cada GET, HEAD ou Range; não envie o token na URL. Copiar o endereço não concede acesso. O app deverá incluir Authorization no player e nas requisições de imagem. A inspeção do tipo MIME pode usar HEAD. Um Range único (por exemplo bytes=0-1023) retorna 206, intervalo inválido 416, e um GET sem Range retorna 200. Arquivos exclusivos exigem assinatura vigente e nível suficiente do canal, validados pelo Content a cada nova requisição. Moderadores podem acessar anexos removidos para revisão; o criador não pode abrir os arquivos de posts removidos.
 
 ### Limites e segurança
 
@@ -121,6 +122,38 @@ GET /v1/content/posts/:id retorna media com os IDs e caminhos relativos dos anex
 - O upload precisa declarar o comprimento correto. Não exponha o armazenamento diretamente; a autorização consulta Identity, Content e Channels. Suspensão, remoção, arquivamento e logout bloqueiam novas requisições, não necessariamente uma transferência já em andamento. Não é DRM.
 - Arquivos enviados mas não vinculados, desvinculados ou órfãos após falha de SQL permanecem privados. Não existe limpeza automática ou exclusão física pela API nesta versão; monitore espaço e defina processo seguro de retenção/remoção antes de produção. Nunca apague arquivos de evidência ou de posts ativos sem procedimento administrativo apropriado.
 - Configure proxy reverso HTTPS para streaming, sem servir a pasta privada. Ajuste buffering e limites de corpo/timeout de acordo com o host. O gateway repassa apenas as rotas binárias previstas e cabeçalhos selecionados; não repassa /internal.
+
+## Adição do serviço Subscriptions (v0.4)
+
+Crie um banco e usuário dedicados:
+
+    CREATE DATABASE privehub_subscriptions CHARACTER SET utf8mb4;
+    CREATE USER 'privehub_subscriptions'@'localhost' IDENTIFIED BY 'SUBSTITUA_POR_SENHA_UNICA_5';
+    GRANT ALL PRIVILEGES ON privehub_subscriptions.* TO 'privehub_subscriptions'@'localhost';
+
+Copie services/subscriptions/.env.example para .env. Configure banco, IDENTITY_URL, CHANNELS_URL e INTERNAL_KEY existente. Gere dois novos segredos diferentes: SUBSCRIPTION_CHANNEL_KEY, compartilhado apenas entre subscriptions e channels; SUBSCRIPTION_CONTENT_KEY, compartilhado entre subscriptions e content. Configure ambos os arquivos .env correspondentes, SUBSCRIPTIONS_URL no content e gateway (http://127.0.0.1:8105). Execute npm run migrate no novo serviço, inicie-o e reinicie channels, content e gateway. Não exponha portas internas.
+
+### Ciclo de acesso
+
+- Cada usuário tem uma assinatura por canal, sem limite de canais definido no aplicativo. O nível pertence ao canal e o preço, nome e moeda do plano são fotografados no início do período. O nível é cumulativo dentro daquele canal. Planos arquivados não recebem novas assinaturas; períodos já concedidos mantêm seus níveis até vencer ou ser revogados, desde que conta e canal permaneçam autorizados.
+- A assinatura de plano de preço zero é voluntária e dura 30 dias. Depois de expirar, pode ser iniciada novamente com novo requestId. A assinatura gratuita revogada não pode ser reativada pelo membro. Não há renovação automática, mudança de plano durante período ativo ou cobrança real.
+- Cortesia administrativa por 1 a 365 dias exige conta adulta verificada, plano e canal ativos e motivo. Não é compra, não gera saldo, repasse, comissão ou comprovante de pagamento. Um administrador não pode conceder a si mesmo ou em seu próprio canal. O criador não pode conceder acesso diretamente.
+- Cancelamento registra a intenção de não renovar, preservando o acesso até a expiração (não há renovação automática nesta fase). Revogação administrativa bloqueia imediatamente novas consultas; a assinatura vencida não depende de tarefa agendada. Horários são UTC, comparados com o relógio do banco. Revogação de acesso não interrompe necessariamente bytes já em transmissão.
+- Operações usam requestId (UUID por intenção) com registro de auditoria e trava SQL; replays não criam períodos adicionais. Cancelamento e revogação exigem a revisão atual. Replays retornam o estado mais recente, não uma cópia histórica. Após alteração de plano/canal, uma repetição pode ser rejeitada pela validação de elegibilidade.
+- A API Content consulta direitos reais por canal em cada solicitação de post exclusivo, inclusive mídia, curtida e denúncia. O gateway não aceita rotas internas. Se Subscription estiver indisponível, consultas que dependem de assinatura falham sem conceder acesso. Posts de terceiros, removidos, canal suspenso e contas sem verificação não são liberados. O feed tem paginação sobre candidatos, podendo retornar páginas curtas/vazias com nextOffset, sem serializar conteúdo oculto; scope=free restringe o feed a conteúdo gratuito/promocional. A checagem interserviços não é uma transação distribuída.
+
+| Método | Rota | Acesso / corpo |
+|---|---|---|
+| GET | /v1/subscriptions/mine?offset=0 | usuário; próprias assinaturas |
+| POST | /v1/subscriptions/free | usuário; channelId, planId, requestId |
+| GET | /v1/subscriptions/:id | titular |
+| POST | /v1/subscriptions/:id/cancel | titular; requestId, revision |
+| GET | /v1/subscriptions/channels/:channelId | criador proprietário; lista do próprio canal |
+| GET | /v1/subscriptions/admin?channelId=... | admin; filtro opcional |
+| POST | /v1/subscriptions/admin/grant | admin; accountId, channelId, planId, days, reason, requestId |
+| POST | /v1/subscriptions/admin/:id/revoke | admin; reason, requestId, revision |
+
+Teste com dados fictícios: assine gratuitamente dois canais, compare níveis, confirme isolamento entre canais, recuse plano pago no endpoint gratuito, verifique expiração, revogação, cancelamento, tentativa de repetição, acesso direto a mídias, suspensão de conta/canal e indisponibilidade do serviço. Não conceda cortesia sem autorização administrativa. Não utilize dados de clientes ou valores reais até a homologação.
 
 ## Contrato inicial
 
@@ -148,13 +181,12 @@ As respostas das APIs são JSON, exceto a entrega binária de mídia. Envie Cont
 | GET | /v1/channels/admin | admin |
 | POST | /v1/channels/:id/moderation | admin; status, reason |
 
-Os preços de planos são em centavos de BRL, não são cobranças reais. Os níveis são independentes por canal, inteiros de 1 a 10, e não podem ser alterados depois de criar o plano; preço e descrição são editáveis. Assinaturas pagas e permissões de conteúdo serão implementadas em serviço próprio, não inferidas do seguimento de um canal.
+Os preços de planos são em centavos de BRL, não são cobranças reais. Os níveis são independentes por canal, inteiros de 1 a 10, e não podem ser alterados depois de criar o plano; preço e descrição são editáveis. Assinaturas e permissões de conteúdo são gerenciadas pelo serviço Subscription, sem inferir acesso pelo seguimento de um canal. A cobrança real ainda não foi implementada.
 
 Para teste da revisão, o campo field aceita age (VERIFIED, REJECTED, PENDING), creator (VERIFIED, REJECTED, PENDING, NONE) ou account (ACTIVE, SUSPENDED). reference deve ser uma referência opaca de um procedimento de revisão real (em desenvolvimento, use referências de dados fictícios). A API registra auditoria; não recebe documentos. Uma declaração 18+ não é prova de maioridade. Em produção, só aprove com verificação real apropriada. Não armazene imagens de documentos ou informações íntimas nessa referência. A perda da verificação adulta também retira a aprovação de criador e revoga sessões. Revisar a própria conta e alterar contas administrativas pela API não é permitido.
 
 ## Próximas etapas (não implementadas)
 
-- Subscription API: assinaturas por canal e autorização efetiva de mídia.
 - Wallet API: razão contábil imutável, transações idempotentes, saldo, repasses, sem cobrar valores reais até integrar provedor compatível.
 - Realtime API: LiveKit self-hosted, tokens de sala de curta duração, lives gratuitas/exclusivas e chamadas privadas aceitas pelas duas partes; cobrança por minuto no servidor, não no cliente.
 - Admin web e dois apps React Native: PriveHub e PriveHub Studio.

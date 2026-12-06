@@ -4,6 +4,7 @@ import {poolFromEnv,rows,one,transaction} from '../../shared/db.mjs';
 import {adult,admin,creator} from '../../shared/policy.mjs';
 import {identify} from './identity.mjs';
 import {channel,channels} from './channels.mjs';
+import {entitlements,entitlementFor} from './subscriptions.mjs';
 import {validLevel,liveChannel,manage,viewPost,inspectPost,canEdit,canSubmit,canModerate,mediaAccess} from './policy.mjs';
 
 const db=poolFromEnv(),port=portEnv('PORT',8103);
@@ -58,16 +59,18 @@ async function locked(tx,id,rev){
 async function audit(tx,actor,p,next,reason){
   await rows(tx,'INSERT INTO post_audit(actor_id,post_id,old_status,new_status,reason) VALUES (?,?,?,?,?)',[actor.id,p.id,p.status,next,reason]);
 }
-async function publicFeed(a,url,res,channelId=null){
+async function publicFeed(req,a,url,res,channelId=null){
   adultOnly(a);const offset=page(url),albumId=url.searchParams.has('albumId')?uuid(url.searchParams.get('albumId')):null;
-  // Subscription integration is intentionally not active: EXCLUSIVE posts never enter the public feed.
-  let filter="status='PUBLISHED' AND visibility IN ('FREE','PROMOTIONAL')";const args=[];
+  // Only authorized posts are serialized; short pages are possible after entitlement filtering.
+  let filter="status='PUBLISHED'";const args=[];
+  if(url.searchParams.get('scope')==='free')filter+=" AND visibility IN ('FREE','PROMOTIONAL')";
   if(channelId){filter+=' AND channel_id=?';args.push(channelId);}
   if(albumId){filter+=' AND album_id=?';args.push(albumId);}
   if(url.searchParams.get('promotional')==='true')filter+=" AND visibility='PROMOTIONAL'";
   const r=await rows(db,'SELECT * FROM posts WHERE '+filter+' ORDER BY published_at DESC,id DESC LIMIT 31 OFFSET '+offset,args);
-  const batch=r.slice(0,30),map=await channels(batch.map(p=>p.channel_id));
-  return json(res,200,{items:batch.filter(p=>viewPost(a,map.get(p.channel_id),p)).map(publicPost),nextOffset:r.length>30?offset+30:null});
+  const batch=r.slice(0,30);
+  const [map,rights]=await Promise.all([channels(batch.map(p=>p.channel_id)),entitlements(req,batch.filter(p=>p.visibility==='EXCLUSIVE').map(p=>p.channel_id))]);
+  return json(res,200,{items:batch.filter(p=>viewPost(a,map.get(p.channel_id),p,rights.get(p.channel_id))).map(publicPost),nextOffset:r.length>30?offset+30:null});
 }
 server(async(req,res,url)=>{
   const method=req.method,path=url.pathname;
@@ -78,12 +81,13 @@ server(async(req,res,url)=>{
     const post=await one(db,'SELECT * FROM posts WHERE id=?',[pid]);if(!post)denied();
     const ch=await channel(post.channel_id);
     const attached=data.action==='VIEW'?Boolean(await one(db,'SELECT media_id FROM post_media WHERE post_id=? AND media_id=?',[pid,uuid(data.mediaId)])):false;
-    if(!mediaAccess(actor,ch,post,data.action,attached))denied();
+    const right=data.action==='VIEW'&&attached&&!inspectPost(actor,ch,post)?await entitlementFor(req,actor,ch,post):null;
+    if(!mediaAccess(actor,ch,post,data.action,attached,right))denied();
     return json(res,200,{allowed:true,accountId:actor.id,channelId:post.channel_id});
   }
   if(!path.startsWith('/v1/content/'))fail(404,'not_found','Rota inexistente.');
   const a=await identify(req);
-  if(method==='GET'&&path==='/v1/content/feed')return publicFeed(a,url,res);
+  if(method==='GET'&&path==='/v1/content/feed')return publicFeed(req,a,url,res);
   if(method==='GET'&&path==='/v1/content/admin/review'){
     adminOnly(a);const offset=page(url);
     const r=await rows(db,"SELECT * FROM posts WHERE status='PENDING' ORDER BY created_at,id LIMIT 31 OFFSET "+offset);
@@ -103,7 +107,7 @@ server(async(req,res,url)=>{
   const byChannel=/^\/v1\/content\/channels\/([^/]+)\/(albums|posts|manage)(?:\/([^/]+))?$/.exec(path);
   if(byChannel){
     const cid=uuid(byChannel[1]),kind=byChannel[2],child=byChannel[3];
-    if(kind==='posts'&&method==='GET'&&!child)return publicFeed(a,url,res,cid);
+    if(kind==='posts'&&method==='GET'&&!child)return publicFeed(req,a,url,res,cid);
     if(kind==='manage'&&method==='GET'&&!child){
       await owned(a,cid);const offset=page(url),status=url.searchParams.get('status');
       if(status&&!statuses.includes(status))fail(400,'invalid_status','Situação inválida.');
@@ -147,7 +151,7 @@ server(async(req,res,url)=>{
   const c=await channel(p.channel_id);
   if(method==='GET'&&!action){
     const inspect=inspectPost(a,c,p);
-    if(!inspect&&!viewPost(a,c,p))denied();
+    if(!inspect&&!viewPost(a,c,p,await entitlementFor(req,a,c,p)))denied();
     const media=await rows(db,'SELECT media_id FROM post_media WHERE post_id=? ORDER BY created_at,media_id',[id]);
     return json(res,200,{post:inspect?privatePost(p):publicPost(p),media:media.map(x=>({id:x.media_id,url:'/v1/media/files/'+x.media_id}))});
   }
@@ -201,19 +205,19 @@ server(async(req,res,url)=>{
     });return json(res,200,{post:privatePost(result)});
   }
   if(action==='like'&&['POST','DELETE'].includes(method)){
-    adultOnly(a);if(!viewPost(a,c,p))denied();
+    adultOnly(a);const right=await entitlementFor(req,a,c,p);if(!viewPost(a,c,p,right))denied();
     if(method==='DELETE'){await rows(db,'DELETE FROM likes WHERE post_id=? AND account_id=?',[id,a.id]);return json(res,200,{liked:false});}
     await transaction(db,async tx=>{
-      const fresh=await one(tx,'SELECT * FROM posts WHERE id=? FOR UPDATE',[id]);if(!viewPost(a,c,fresh))denied();
+      const fresh=await one(tx,'SELECT * FROM posts WHERE id=? FOR UPDATE',[id]);if(!viewPost(a,c,fresh,right))denied();
       await rows(tx,'INSERT IGNORE INTO likes(post_id,account_id) VALUES (?,?)',[id,a.id]);
     });return json(res,200,{liked:true});
   }
   if(method==='POST'&&action==='report'){
-    adultOnly(a);if(!viewPost(a,c,p))denied();
+    adultOnly(a);const right=await entitlementFor(req,a,c,p);if(!viewPost(a,c,p,right))denied();
     const data=await body(req);if(!categories.includes(data.category))fail(400,'invalid_category','Categoria inválida.');
     const detail=multiline(data.detail??'',1000);
     await transaction(db,async tx=>{
-      const fresh=await one(tx,'SELECT * FROM posts WHERE id=? FOR UPDATE',[id]);if(!viewPost(a,c,fresh))denied();
+      const fresh=await one(tx,'SELECT * FROM posts WHERE id=? FOR UPDATE',[id]);if(!viewPost(a,c,fresh,right))denied();
       await rows(tx,'INSERT INTO reports(id,post_id,reporter_id,category,detail) VALUES (?,?,?,?,?) ON DUPLICATE KEY UPDATE id=id',[randomUUID(),id,a.id,data.category,detail]);
     });return json(res,202,{accepted:true});
   }

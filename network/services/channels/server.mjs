@@ -41,6 +41,17 @@ async function publicPlans(id){
 server(async(req,res,url)=>{
   const method=req.method,path=url.pathname;
   if(method==='GET'&&path==='/health'){await one(db,'SELECT 1 AS ok');return json(res,200,{service:'channels',status:'ok'});}
+  if(method==='POST'&&path==='/internal/subscriptions/channel'){
+    const key=process.env.SUBSCRIPTION_CHANNEL_KEY;
+    if(!key||!/^[a-f0-9]{64}$/i.test(key)||!equalSecret(req.headers['x-privehub-subscription-key'],key))fail(403,'forbidden','Acesso interno necessário.');
+    const data=await body(req),id=uuid(data.channelId),pid=data.planId==null?null:uuid(data.planId);
+    const c=await one(db,'SELECT * FROM channels WHERE id=?',[id]);
+    if(!c)fail(404,'not_found','Canal indisponível.');
+    const owner=(await accounts([c.owner_id]))[0];
+    const plan=pid?await one(db,'SELECT * FROM plans WHERE id=? AND channel_id=?',[pid,id]):null;
+    if(pid&&!plan)fail(404,'not_found','Plano indisponível.');
+    return json(res,200,{channel:{id:c.id,ownerId:c.owner_id,status:c.status,creatorVerified:creator(owner)},plan:plan?planView(plan):null});
+  }
   if(method==='POST'&&path==='/internal/content/channels'){
     const key=process.env.CONTENT_KEY;
     if(!key||!/^[a-f0-9]{64}$/i.test(key)||!equalSecret(req.headers['x-privehub-content-key'],key))fail(403,'forbidden','Acesso interno necessário.');
