@@ -295,6 +295,7 @@ textarea.input{font:inherit;resize:vertical;min-height:72px}
       <button type="button" class="active" id="adminClientsTab" onclick="switchAdminPage('clients')" aria-current="page">Assinantes</button>
       <button type="button" id="adminSiteTab" onclick="switchAdminPage('site')">Meu site</button>
       <button type="button" id="adminPostsTab" onclick="switchAdminPage('posts')">Publicações</button>
+      <button type="button" id="adminBackupTab" onclick="switchAdminPage('backup')">Backups</button>
       <button type="button" id="adminAccountTab" onclick="switchAdminPage('account')">Minha conta</button>
     </nav>
     <div id="adminClientsPage">
@@ -468,6 +469,18 @@ textarea.input{font:inherit;resize:vertical;min-height:72px}
           </form>
         </section>
       </div>
+    </section>
+    <section id="adminBackupPage" class="hidden">
+      <div class="site-heading"><div><h1>Backups</h1><p>Proteja o banco JSON com cópias privadas no Google Drive.</p></div></div>
+      <section class="card" style="max-width:640px">
+        <h2>Cópias de segurança</h2><p>Inclui assinantes, configurações e registros de publicações. Não inclui arquivos de mídia nem a conta administrativa.</p>
+        <div class="fg"><label>Backup automático</label><strong id="backupEnabled">Carregando...</strong></div>
+        <div class="fg"><label>Último backup confirmado</label><strong id="backupLast">—</strong></div>
+        <div class="fg"><label>Revisão do banco</label><strong id="backupRevision">—</strong></div>
+        <p id="backupError" role="status"></p>
+        <div class="top-btns"><button class="btn-grad" id="backupNowBtn" type="button" onclick="backupAction('now')" disabled>Criar backup agora</button><button class="btn-sec" id="backupToggleBtn" type="button" onclick="backupAction('toggle')" disabled>Ativar automático</button></div>
+        <p style="margin-top:16px">As cópias são mantidas no Drive até você removê-las manualmente. Não compartilhe os arquivos.</p>
+      </section>
     </section>
     <section id="adminAccountPage" class="hidden">
       <div class="site-heading"><div><h1>Minha conta</h1><p>Gerencie suas credenciais administrativas.</p></div></div>
@@ -646,6 +659,7 @@ function doLogout() {
   resetSiteEditor();
   accountBusy=false;accountRequest++;clearAccountForm();
   postRequest++;postBusy=false;postRows=[];activePost=null;newPost();
+  backupRequest++;backupBusy=false;backupEnabled=null;
   document.getElementById('cPassword').value='';
   document.getElementById('ePassword').value='';
   closeModal('editModal');closeModal('codeModal');
@@ -692,12 +706,12 @@ function resetSiteEditor(){
   el('siteForm').reset();el('siteFields').disabled=true;el('siteNotice').textContent='Carregue as configurações para começar.';
 }
 function switchAdminPage(page,force=false){
-  if(!force&&(siteBusy||accountBusy||postBusy)){toast('Aguarde a conclusão da operação.');return;}
+  if(!force&&(siteBusy||accountBusy||postBusy||backupBusy)){toast('Aguarde a conclusão da operação.');return;}
   if(!force&&page!==adminPage&&siteDirty&&!confirm('Há alterações não salvas. Descartá-las?'))return;
   if(page!==adminPage&&siteDirty)resetSiteEditor();
   if(adminPage==='account'&&page!=='account')clearAccountForm();
   adminPage=page;
-  ['clients','site','account','posts'].forEach(key=>{
+  ['clients','site','account','posts','backup'].forEach(key=>{
     const name=key.charAt(0).toUpperCase()+key.slice(1);
     el('admin'+name+'Page').classList.toggle('hidden',key!==page);
     const button=el('admin'+name+'Tab');
@@ -707,8 +721,9 @@ function switchAdminPage(page,force=false){
   if(page==='site'&&siteRevision===null)loadSiteSettings();
   if(page==='account')loadAdminAccount();
   if(page==='posts')loadPosts();
+  if(page==='backup')loadBackup();
 }
-function refreshAdminPage(){if(adminPage==='site')reloadSiteSettings();else if(adminPage==='account')loadAdminAccount();else if(adminPage==='posts')loadPosts();else loadAll();}
+function refreshAdminPage(){if(adminPage==='site')reloadSiteSettings();else if(adminPage==='account')loadAdminAccount();else if(adminPage==='posts')loadPosts();else if(adminPage==='backup')loadBackup();else loadAll();}
 function reloadSiteSettings(){
   if(siteBusy)return;
   if(siteDirty&&!confirm('Descartar alterações e recarregar a versão salva?'))return;
@@ -948,6 +963,34 @@ function removePostFile(id){
   postCall('adminRemovePublicationMedia',[activePost.folderId,activePost.revision,id],syncPost);
 }
 
+let backupRequest=0,backupBusy=false,backupEnabled=null;
+function renderBackup(res){
+  backupEnabled=res.enabled;
+  el('backupEnabled').textContent=res.enabled?'Ativo · diário':'Desativado';
+  el('backupLast').textContent=res.lastSuccess?new Date(res.lastSuccess).toLocaleString('pt-BR'):'Nenhum confirmado';
+  el('backupRevision').textContent=res.lastRevision??'—';
+  el('backupError').textContent=res.lastError?'Último backup automático falhou. Consulte as execuções.':'';
+  el('backupToggleBtn').textContent=res.enabled?'Desativar automático':'Ativar automático';
+}
+function backupCall(method,args){
+  if(!TOKEN||backupBusy)return;
+  const token=TOKEN,request=++backupRequest;backupBusy=true;
+  el('backupNowBtn').disabled=true;el('backupToggleBtn').disabled=true;
+  el('backupError').textContent='Processando...';
+  const current=()=>TOKEN===token&&request===backupRequest;
+  const finish=()=>{backupBusy=false;el('backupNowBtn').disabled=backupEnabled===null;el('backupToggleBtn').disabled=backupEnabled===null;};
+  google.script.run.withSuccessHandler(res=>{
+    if(!current())return;
+    if(res?.success)renderBackup(res);else el('backupError').textContent=res?.error||'Operação não confirmada.';
+    finish();
+  }).withFailureHandler(()=>{if(current()){el('backupError').textContent='Falha de conexão. Recarregue antes de repetir.';finish();}})[method](token,...args);
+}
+function loadBackup(){backupCall('adminBackupStatus',[]);}
+function backupAction(action){
+  if(backupEnabled===null||backupBusy)return;
+  if(action==='now')backupCall('adminBackupNow',[]);
+  else if(confirm(backupEnabled?'Desativar backups diários?':'Ativar cópias privadas diárias? Elas serão mantidas no Drive.'))backupCall('adminSetAutomaticBackup',[!backupEnabled]);
+}
 function createClient(e) {
   e.preventDefault();
   const btn = document.getElementById('createBtn');

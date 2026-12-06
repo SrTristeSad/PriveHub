@@ -1,12 +1,22 @@
 # PriveHub — Plataforma de conteúdo exclusivo
 
-**v0.8 — Gerenciador de publicações**
+**v0.9 — Backups, desempenho e segurança**
 
 Dois Web Apps independentes em Google Apps Script, sem VPS e sem Google Sheets:
 - **Cliente:** login por e-mail e senha, catálogo de fotos e vídeos por plano e validação de sessões.
 - **Admin:** cadastro, edição, renovação, bloqueio e exclusão de clientes.
 
 O painel é o único escritor do arquivo `privehub-clientes.json`. O cliente lê o mesmo arquivo, identificado pelo ID do Drive, a cada autorização. A edição usa um lock no projeto administrativo para serializar gravações. Não execute vários projetos administrativos gravando o mesmo arquivo.
+
+## Atualização v0.9
+
+A aba Backups permite criar uma cópia privada do JSON manualmente ou ativar um acionador diário do Apps Script. O acionador precisa de autorização do proprietário, e não está ativado por padrão. A cópia inclui assinantes (hashes de senha), configurações e registros de publicações; NÃO inclui arquivos de mídia, credenciais administrativas nem propriedades do script. As cópias ficam privadas no Drive, sem exclusão automática. Controle o espaço e mantenha cópias externas protegidas. Não há restauração automática; a restauração manual pode reverter permissões e precisa ser planejada com as implantações desativadas.
+
+Carregamento: até três requisições de imagem simultâneas, prioridade para fotos ampliadas, cache LRU de até 60 entradas e 24 Mi caracteres base64, e miniaturas versionadas pela data de alteração do arquivo. A atualização do catálogo invalida solicitações e fecha mídia ativa. O cliente não entrega imagens acima de 4 MiB (miniaturas menores ainda podem funcionar) e mantém o limite de 8 MiB do player próprio.
+
+Segurança: mídia compartilhada é recusada nos endpoints próprios, listagens novas omitem arquivos não privados, e a tela padrão não permite enquadramento externo via ALLOWALL. O Wrapper opcional antigo não é compatível com o padrão mais restritivo. A alternativa Drive para vídeos grandes continua sujeita às permissões do Drive, e bytes já entregues ao navegador não podem ser revogados. Cache de catálogo legado pode mostrar metadados antigos por alguns minutos; os endpoints revalidam o acesso. Não transforme arquivos privados em públicos para fazer vídeos grandes funcionarem.
+
+Atualize os dois projetos, reautorize o admin se solicitado, execute os diagnósticos e valide o acionador e o backup real. Não é necessário migrar o JSON.
 
 ## Atualização v0.8 — Publicações
 
@@ -126,6 +136,7 @@ node tests/site-settings.test.js
 node tests/admin-account.test.js
 node tests/install-diagnostics.test.js
 node tests/publications.test.js
+node tests/backups-performance.test.js
 ```
 
 Os testes simulam os serviços do Google; a implantação real no Apps Script, suas permissões e quotas ainda precisam ser verificadas.

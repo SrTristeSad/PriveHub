@@ -1587,3 +1587,87 @@ function adminRemovePublicationMedia(token,id,revision,fileId){
     });
   }catch(err){return {success:false,error:err.message};}
 }
+
+
+/** JSON backups only. No media bytes or administrative Script Properties copied. */
+const BACKUP_ROOT_='PRIVEHUB_BACKUP_FOLDER_V1';
+const BACKUP_STATE_='PRIVEHUB_BACKUP_STATE_V1';
+const BACKUP_OWNER_='PRIVEHUB_BACKUP_OWNER_V1';
+const BACKUP_HANDLER_='backupDiarioPriveHub_';
+function backupState_(){
+  const raw=PropertiesService.getScriptProperties().getProperty(BACKUP_STATE_);
+  return raw?JSON.parse(raw):{};
+}
+function backupFolder_(create){
+  const props=PropertiesService.getScriptProperties(),id=props.getProperty(BACKUP_ROOT_);
+  if(id)return assertPrivateFile_(DriveApp.getFolderById(id));
+  if(!create)return null;
+  const folder=assertPrivateFile_(DriveApp.createFolder('PriveHub Backups '+Utilities.getUuid().slice(0,8)));
+  props.setProperty(BACKUP_ROOT_,folder.getId());return folder;
+}
+function backupTriggers_(){
+  return ScriptApp.getProjectTriggers().filter(t=>t.getHandlerFunction()===BACKUP_HANDLER_);
+}
+function backupInfo_(){
+  const state=backupState_();
+  return {enabled:backupTriggers_().length>0,lastSuccess:state.lastSuccess||null,lastRevision:state.lastRevision??null,lastError:state.lastError||null};
+}
+function writeBackup_(automatic){
+  const props=PropertiesService.getScriptProperties(),state=backupState_(),now=new Date();
+  const day=Utilities.formatDate(now,Session.getScriptTimeZone(),'yyyy-MM-dd');
+  if(automatic&&state.lastAutoDay===day)return {success:true,skipped:true,...backupInfo_()};
+  const db=readDatabase_(databaseFile_(PROPS.DATABASE_ID));
+  const folder=backupFolder_(true);
+  const name='privehub-db-'+now.toISOString().replace(/[:.]/g,'-')+'-r'+db.revision+'-'+Utilities.getUuid()+'.json';
+  const file=assertPrivateFile_(folder.createFile(name,JSON.stringify(db,null,2),'application/json'));
+  readDatabase_(file); // verify snapshot before reporting success
+  const next={...state,lastSuccess:now.toISOString(),lastRevision:db.revision,lastError:null};
+  if(automatic)next.lastAutoDay=day;
+  props.setProperty(BACKUP_STATE_,JSON.stringify(next));
+  return {success:true,...backupInfo_()};
+}
+function adminBackupStatus(token){
+  try{verifyToken_(token);return {success:true,...backupInfo_()};}
+  catch(e){return {success:false,error:'Não foi possível consultar os backups.'};}
+}
+function adminBackupNow(token){
+  try{
+    verifyToken_(token);
+    const lock=LockService.getScriptLock();lock.waitLock(30000);
+    try{verifyToken_(token);return writeBackup_(false);}finally{lock.releaseLock();}
+  }catch(e){return {success:false,error:'Backup não confirmado. Verifique o Drive e as execuções.'};}
+}
+function adminSetAutomaticBackup(token,enabled){
+  try{
+    verifyToken_(token);if(typeof enabled!=='boolean')throw Error('Invalid input');
+    const lock=LockService.getScriptLock();lock.waitLock(30000);
+    try{
+      verifyToken_(token);
+      const props=PropertiesService.getScriptProperties(),triggers=backupTriggers_();
+      if(enabled){
+        backupFolder_(true);
+        props.setProperty(BACKUP_OWNER_,normalizeEmail_(Session.getEffectiveUser().getEmail()));
+        if(!triggers.length)ScriptApp.newTrigger(BACKUP_HANDLER_).timeBased().everyDays(1).create();
+      }else{
+        props.deleteProperty(BACKUP_OWNER_);
+        triggers.forEach(t=>ScriptApp.deleteTrigger(t));
+      }
+      return {success:true,...backupInfo_()};
+    }finally{lock.releaseLock();}
+  }catch(e){return {success:false,error:'Não foi possível configurar o acionador. Confira as autorizações no Apps Script.'};}
+}
+/** Private trigger handler; runs as the account that created the installable trigger. */
+function backupDiarioPriveHub_(){
+  const props=PropertiesService.getScriptProperties();
+  const effective=normalizeEmail_(Session.getEffectiveUser().getEmail());
+  if(!effective||props.getProperty(BACKUP_OWNER_)!==effective)return;
+  const lock=LockService.getScriptLock();lock.waitLock(30000);
+  try{
+    if(props.getProperty(BACKUP_OWNER_)!==effective||!backupTriggers_().length)return;
+    try{return writeBackup_(true);}
+    catch(e){
+      props.setProperty(BACKUP_STATE_,JSON.stringify({...backupState_(),lastError:new Date().toISOString()}));
+      throw new Error('Falha no backup diário do PriveHub.');
+    }
+  }finally{lock.releaseLock();}
+}

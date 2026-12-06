@@ -6,12 +6,13 @@ function testNativeMedia(code) {
   let blobReads=0, allow=true;
   const folder=(id)=>({getId:()=>id,getParents:()=>iterator([])});
   function iterator(items){let i=0;return{hasNext:()=>i<items.length,next:()=>items[i++]};}
-  const file=(id)=>({getMimeType:()=>id==='wrong'?'video/quicktime':id==='photo'?'image/jpeg':'video/mp4',getName:()=>id+'.mp4',getSize:()=>sizes[id]||4,isTrashed:()=>id==='trashed',getParents:()=>iterator([folder(id==='restricted'?'vipVideo':id==='photo'?'basicPhoto':'basicVideo')]),getBlob:()=>({getBytes:()=>{blobReads++;return [1,2,3,4];}})});
-  const DriveApp={getFileById:id=>file(id)};
+  const owner={getEmail:()=> 'owner@example.test'};
+  const file=(id)=>({getOwner:()=>owner,getSharingAccess:()=> 'PRIVATE',getEditors:()=>[],getViewers:()=>[],getMimeType:()=>id==='wrong'?'video/quicktime':id==='photo'?'image/jpeg':'video/mp4',getName:()=>id+'.mp4',getSize:()=>sizes[id]||4,isTrashed:()=>id==='trashed',getParents:()=>iterator([folder(id==='restricted'?'vipVideo':id==='photo'?'basicPhoto':'basicVideo')]),getBlob:()=>({getBytes:()=>{blobReads++;return [1,2,3,4];}})});
+  const DriveApp={Access:{PRIVATE:'PRIVATE'},getFileById:id=>file(id)};
   const Utilities={base64Encode:()=> 'AQIDBA=='};
   const api=new Function('DriveApp','Utilities',code+'\nvalidateSession_=()=>{if(!globalValid())throw Error("session");return {plan:"BASICO"}};getStructureIds_=()=>({levels:{BASICO:{fotosId:"basicPhoto",videosId:"basicVideo"},VIP:{fotosId:"vipPhoto",videosId:"vipVideo"}}});return getNativeVideoData;');
   // Use an explicit injected session predicate rather than real Google services.
-  const get=new Function('DriveApp','Utilities','globalValid',code+'\nvalidateSession_=()=>{if(!globalValid())throw Error("session");return {plan:"BASICO"}};getStructureIds_=()=>({levels:{BASICO:{fotosId:"basicPhoto",videosId:"basicVideo"},VIP:{fotosId:"vipPhoto",videosId:"vipVideo"}}});return getNativeVideoData;')(DriveApp,Utilities,()=>allow);
+  const get=new Function('DriveApp','Utilities','globalValid','Session',code+'\nvalidateSession_=()=>{if(!globalValid())throw Error("session");return {plan:"BASICO"}};getStructureIds_=()=>({levels:{BASICO:{fotosId:"basicPhoto",videosId:"basicVideo"},VIP:{fotosId:"vipPhoto",videosId:"vipVideo"}}});return getNativeVideoData;')(DriveApp,Utilities,()=>allow,{getEffectiveUser:()=>owner});
   const tests=[];function ok(label,value){if(!value)throw Error(label);tests.push(label);}
   ok('authorized native video',get('token','ok').base64==='AQIDBA=='&&blobReads===1);
   ok('size limit before blob read',get('token','big').reason==='UNSUPPORTED'&&blobReads===1);

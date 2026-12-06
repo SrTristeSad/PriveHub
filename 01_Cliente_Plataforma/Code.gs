@@ -57,7 +57,6 @@ const PROP_KEYS = {
 function doGet(e) {
   return HtmlService.createHtmlOutputFromFile('Index')
     .setTitle(APP_CONFIG.APP_TITLE)
-    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, maximum-scale=5');
 }
 
@@ -1355,7 +1354,7 @@ function loginWithEmail(emailInput,password,isAdultConfirmed) {
  * Valida a sessão no servidor e confere em tempo real se o cliente continua ativo e dentro da validade
  */
 function validateSession_(token) {
-  if (!token || typeof token !== 'string') {
+  if (typeof token !== 'string'||!/^[a-f0-9-]{73}$/i.test(token)) {
     throw new Error('Sessão inválida ou expirada. Faça login novamente.');
   }
 
@@ -1432,7 +1431,7 @@ function getImagesFromFolder_(folder) {
   const list = [];
   while (files.hasNext()) {
     const f = files.next();
-    if (!f.isTrashed() && isImageFile_(f)) {
+    if (!f.isTrashed() && isImageFile_(f) && isPrivateMedia_(f)) {
       list.push({
         id: f.getId(),
         name: f.getName(),
@@ -1459,7 +1458,7 @@ function getVideosFromFolder_(folder) {
 
   while (files.hasNext()) {
     const f = files.next();
-    if (f.isTrashed()) continue;
+    if (f.isTrashed()||!isPrivateMedia_(f)) continue;
     if (isVideoFile_(f)) {
       videos.push({
         id: f.getId(),
@@ -1771,10 +1770,11 @@ function getImageData(token, fileId, mode) {
     const client = validateSession_(token);
     const structure = getStructureIds_();
     const allowedLevels = getAllowedLevels_(client.plan);
+    if(!['thumb','full'].includes(mode)||typeof fileId!=='string'||!/^[A-Za-z0-9_-]{1,150}$/.test(fileId))throw new Error('Imagem inválida.');
     const isThumb = mode === 'thumb';
 
     const cache = CacheService.getScriptCache();
-    const file = DriveApp.getFileById(fileId);
+    const file = assertPrivateFile_(DriveApp.getFileById(fileId));
     if (file.isTrashed() || !isImageFile_(file)) {
       throw new Error('Imagem indisponível.');
     }
@@ -1783,8 +1783,9 @@ function getImageData(token, fileId, mode) {
       throw new Error('Acesso não autorizado a esta imagem.');
     }
 
+    const thumbKey='IMG_THUMB_V2_'+fileId+'_'+file.getLastUpdated().getTime();
     if (isThumb) {
-      const cachedThumb = cache.get('IMG_THUMB_V1_' + fileId);
+      const cachedThumb = cache.get(thumbKey);
       if (cachedThumb) {
         return { success: true, dataUrl: cachedThumb };
       }
@@ -1799,23 +1800,19 @@ function getImageData(token, fileId, mode) {
       }
     }
     if (!blob) {
+      if(file.getSize()>4*1024*1024)throw new Error('Imagem acima do limite de 4 MiB.');
       blob = file.getBlob();
     }
 
     let mime = blob.getContentType();
-    if (!mime || !mime.startsWith('image/')) {
-      const lower = file.getName().toLowerCase();
-      if (lower.endsWith('.png')) mime = 'image/png';
-      else if (lower.endsWith('.webp')) mime = 'image/webp';
-      else if (lower.endsWith('.gif')) mime = 'image/gif';
-      else mime = 'image/jpeg';
-    }
-
-    const dataUrl = 'data:' + mime + ';base64,' + Utilities.base64Encode(blob.getBytes());
+    if(!IMAGE_MIMES.includes(mime))throw new Error('Formato de imagem incompatível.');
+    const bytes=blob.getBytes();
+    if(!bytes.length||bytes.length>4*1024*1024)throw new Error('Imagem acima do limite de 4 MiB.');
+    const dataUrl='data:'+mime+';base64,'+Utilities.base64Encode(bytes);
 
     if (isThumb && dataUrl.length < 95000) {
       try {
-        cache.put('IMG_THUMB_V1_' + fileId, dataUrl, 900);
+        cache.put(thumbKey, dataUrl, 900);
       } catch (e) {}
     }
 
@@ -1839,7 +1836,7 @@ function getNativeVideoData(token, fileId) {
     if (typeof fileId !== 'string' || !/^[A-Za-z0-9_-]{1,150}$/.test(fileId)) {
       throw new Error('Arquivo inválido.');
     }
-    const file = DriveApp.getFileById(fileId);
+    const file = assertPrivateFile_(DriveApp.getFileById(fileId));
     const structure = getStructureIds_();
     const levels = getAllowedLevels_(client.plan);
     // A video must be in the allowed video tree, not a photo folder.
@@ -1943,3 +1940,5 @@ function mediaAccess_(file,structure,levels,posts,type,allowVideoCover){
   }
   return isFileAllowedForPlan_(file,structure,levels);
 }
+
+function isPrivateMedia_(file){try{assertPrivateFile_(file);return true;}catch(e){return false;}}

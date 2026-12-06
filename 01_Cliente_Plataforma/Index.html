@@ -1166,7 +1166,15 @@ const IMAGE_CACHE = new Map();
 const IMAGE_INFLIGHT = new Map();
 const IMAGE_QUEUE = [];
 let activeImageRequests = 0;
-const MAX_CONCURRENT_IMAGES = 5;
+const MAX_CONCURRENT_IMAGES = 3;
+const MAX_IMAGE_CACHE_CHARS=24*1024*1024;
+function rememberImage(key,value){
+  IMAGE_CACHE.delete(key);if(value.length>MAX_IMAGE_CACHE_CHARS)return;
+  IMAGE_CACHE.set(key,value);
+  let size=0;for(const item of IMAGE_CACHE.values())size+=item.length;
+  while(IMAGE_CACHE.size>60||size>MAX_IMAGE_CACHE_CHARS){const first=IMAGE_CACHE.keys().next().value;size-=IMAGE_CACHE.get(first).length;IMAGE_CACHE.delete(first);}
+}
+function cachedImage(key){const value=IMAGE_CACHE.get(key);if(value!==undefined){IMAGE_CACHE.delete(key);IMAGE_CACHE.set(key,value);}return value;}
 
 function pumpImageQueue() {
   while (activeImageRequests < MAX_CONCURRENT_IMAGES && IMAGE_QUEUE.length > 0) {
@@ -1180,8 +1188,7 @@ function pumpImageQueue() {
         if (task.generation !== sessionGeneration) { task.reject(new Error('Sessão encerrada')); pumpImageQueue(); return; }
         IMAGE_INFLIGHT.delete(task.cacheKey);
         if (res && res.success && res.dataUrl) {
-          IMAGE_CACHE.set(task.cacheKey, res.dataUrl);
-          if (IMAGE_CACHE.size > 60) IMAGE_CACHE.delete(IMAGE_CACHE.keys().next().value);
+          rememberImage(task.cacheKey,res.dataUrl);
           task.resolve(res.dataUrl);
         } else {
           task.reject(new Error((res && res.error) || 'Falha ao carregar imagem'));
@@ -1204,14 +1211,15 @@ function fetchDriveImage(fileId, mode) {
   }
   const cacheKey = mode + ':' + fileId;
   if (IMAGE_CACHE.has(cacheKey)) {
-    return Promise.resolve(IMAGE_CACHE.get(cacheKey));
+    return Promise.resolve(cachedImage(cacheKey));
   }
   if (IMAGE_INFLIGHT.has(cacheKey)) {
     return IMAGE_INFLIGHT.get(cacheKey);
   }
 
   const promise = new Promise((resolve, reject) => {
-    IMAGE_QUEUE.push({ cacheKey, fileId, mode, resolve, reject, generation:sessionGeneration });
+    const task={ cacheKey, fileId, mode, resolve, reject, generation:sessionGeneration };
+    if(mode==='full')IMAGE_QUEUE.unshift(task);else IMAGE_QUEUE.push(task);
     pumpImageQueue();
   });
 
@@ -1243,7 +1251,7 @@ function observeDriveImage(imgEl, fileId, mode) {
   if (!fileId) return;
   const cacheKey = (mode || 'thumb') + ':' + fileId;
   if (IMAGE_CACHE.has(cacheKey)) {
-    imgEl.src = IMAGE_CACHE.get(cacheKey);
+    imgEl.src = cachedImage(cacheKey);
     imgEl.classList.add('loaded');
     return;
   }
@@ -1624,6 +1632,12 @@ function loadLibraryFromServer() {
 }
 
 function refreshCatalog() {
+  sessionGeneration++;
+  IMAGE_INFLIGHT.clear();
+  IMAGE_QUEUE.splice(0).forEach(task=>task.reject(new Error('Catálogo atualizado')));
+  lazyObserver.disconnect();
+  if(currentCollection)backToCollections(false);
+  closePhoto();closeVideo();
   google.script.run.withSuccessHandler(res=>{if(res?.success)applyBranding(res.config);}).getPublicConfig();
   IMAGE_CACHE.clear();
   loadLibraryFromServer();
