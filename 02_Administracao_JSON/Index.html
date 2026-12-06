@@ -252,6 +252,8 @@ textarea.input{font:inherit;resize:vertical;min-height:72px}
 #postUploadBtn{margin:8px 0}
 .post-file-row{display:flex;align-items:center;gap:10px;justify-content:space-between;border-top:1px solid var(--line);padding:10px 0;font-size:12px;overflow-wrap:anywhere}
 @media(max-width:760px){.post-admin-grid{grid-template-columns:1fr}}
+
+.admin-live-messages{height:390px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg)}.admin-live-message{padding:8px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.admin-live-message strong{color:var(--pink);font-size:12px}.admin-live-message p{font-size:14px;white-space:pre-wrap;margin:4px 0}.admin-live-message .btn-sec{font-size:11px;padding:4px 8px}.admin-live-compose{display:flex;gap:8px;margin-top:10px}.admin-live-compose input{min-width:0;flex:1}#adminLiveMuted{margin-top:10px}
 </style>
 </head>
 <body>
@@ -295,6 +297,7 @@ textarea.input{font:inherit;resize:vertical;min-height:72px}
       <button type="button" class="active" id="adminClientsTab" onclick="switchAdminPage('clients')" aria-current="page">Assinantes</button>
       <button type="button" id="adminSiteTab" onclick="switchAdminPage('site')">Meu site</button>
       <button type="button" id="adminPostsTab" onclick="switchAdminPage('posts')">Publicações</button>
+      <button type="button" id="adminLiveTab" onclick="switchAdminPage('live')">Lives</button>
       <button type="button" id="adminBackupTab" onclick="switchAdminPage('backup')">Backups</button>
       <button type="button" id="adminAccountTab" onclick="switchAdminPage('account')">Minha conta</button>
     </nav>
@@ -482,6 +485,36 @@ textarea.input{font:inherit;resize:vertical;min-height:72px}
         <p style="margin-top:16px">As cópias são mantidas no Drive até você removê-las manualmente. Não compartilhe os arquivos.</p>
       </section>
     </section>
+    <section id="adminLivePage" class="hidden">
+      <div class="site-heading"><div><h1>PriveHub Live</h1><p>Agende uma transmissão, escolha o provedor e receba mensagens da sala.</p></div></div>
+      <div id="adminLiveNotice" class="site-notice" role="status"></div>
+      <div class="post-admin-grid">
+        <section class="card"><h2>Transmissão</h2><p>Uma live atual por vez. Inicie a transmissão no provedor antes de marcar como ao vivo.</p>
+          <form id="adminLiveForm" onsubmit="saveAdminLive(event)">
+          <fieldset id="adminLiveFields" disabled style="border:0;padding:0;margin:0;min-width:0">
+            <div class="fg"><label for="liveAdminTitle">Título</label><input class="input" id="liveAdminTitle" required maxlength="120"></div>
+            <div class="fg"><label for="liveAdminDescription">Descrição</label><textarea class="input" id="liveAdminDescription" maxlength="1000" rows="3"></textarea></div>
+            <div class="fg"><label for="liveAdminLevel">Plano mínimo</label><select class="input" id="liveAdminLevel"><option value="BASICO">Básico</option><option value="PREMIUM">Premium</option><option value="VIP">VIP</option></select></div>
+            <div class="fg"><label for="liveAdminProvider">Provedor</label><select class="input" id="liveAdminProvider" onchange="updateProviderHint()"><option value="DACAST">Dacast</option><option value="SVP">StreamingVideoProvider</option></select></div>
+            <p id="liveProviderHint" class="post-hint"></p>
+            <div class="fg"><label for="liveAdminUrl">URL oficial do player (sem tokens)</label><input class="input" id="liveAdminUrl" type="url" required></div>
+            <div class="fg" id="liveContentField"><label for="liveAdminContentId">Content ID Dacast</label><input class="input" id="liveAdminContentId" maxlength="200"></div>
+            <div class="fg"><label for="liveAdminStart">Início (horário local deste navegador)</label><input class="input" id="liveAdminStart" type="datetime-local" required></div>
+            <div class="fg"><label for="liveAdminEnd">Encerramento (horário local)</label><input class="input" id="liveAdminEnd" type="datetime-local" required></div>
+            <div class="fg"><label><input type="checkbox" id="liveAdminProtected"> Proteção de reprodução configurada e testada no provedor</label></div>
+            <div class="fg"><label><input type="checkbox" id="liveAdminSlow"> Modo lento (15 segundos)</label></div>
+            <div class="fg"><label for="liveAdminStatus">Situação</label><select class="input" id="liveAdminStatus"><option value="SCHEDULED">Agendada</option><option value="LIVE">Ao vivo (confirmar início)</option><option value="ENDED">Encerrar / cancelar</option></select></div>
+            <button type="submit" class="btn-grad">Salvar live</button>
+            <button type="button" class="btn-sec" onclick="newAdminLive()">Nova agenda</button>
+          </fieldset></form>
+        </section>
+        <section class="card"><h2>Receber chat</h2><p id="adminLiveChatConfig">Chat externo Ably</p><div id="adminLiveMessages" class="admin-live-messages" aria-label="Mensagens recebidas"></div>
+          <p id="adminLiveChatNotice" role="status"></p>
+          <form onsubmit="sendAdminLiveMessage(event)" class="admin-live-compose"><input class="input" id="adminLiveMessage" maxlength="500" placeholder="Responder como criadora"><button id="adminLiveSend" class="btn-grad" type="submit" disabled>Enviar</button></form>
+          <div id="adminLiveMuted"></div>
+        </section>
+      </div>
+    </section>
     <section id="adminAccountPage" class="hidden">
       <div class="site-heading"><div><h1>Minha conta</h1><p>Gerencie suas credenciais administrativas.</p></div></div>
       <div class="card" style="max-width:560px">
@@ -660,6 +693,7 @@ function doLogout() {
   accountBusy=false;accountRequest++;clearAccountForm();
   postRequest++;postBusy=false;postRows=[];activePost=null;newPost();
   backupRequest++;backupBusy=false;backupEnabled=null;
+  stopAdminLive();
   document.getElementById('cPassword').value='';
   document.getElementById('ePassword').value='';
   closeModal('editModal');closeModal('codeModal');
@@ -706,12 +740,13 @@ function resetSiteEditor(){
   el('siteForm').reset();el('siteFields').disabled=true;el('siteNotice').textContent='Carregue as configurações para começar.';
 }
 function switchAdminPage(page,force=false){
-  if(!force&&(siteBusy||accountBusy||postBusy||backupBusy)){toast('Aguarde a conclusão da operação.');return;}
+  if(!force&&(siteBusy||accountBusy||postBusy||backupBusy||adminLiveBusy)){toast('Aguarde a conclusão da operação.');return;}
   if(!force&&page!==adminPage&&siteDirty&&!confirm('Há alterações não salvas. Descartá-las?'))return;
   if(page!==adminPage&&siteDirty)resetSiteEditor();
   if(adminPage==='account'&&page!=='account')clearAccountForm();
+  if(adminPage==='live'&&page!=='live')stopAdminLive();
   adminPage=page;
-  ['clients','site','account','posts','backup'].forEach(key=>{
+  ['clients','site','account','posts','backup','live'].forEach(key=>{
     const name=key.charAt(0).toUpperCase()+key.slice(1);
     el('admin'+name+'Page').classList.toggle('hidden',key!==page);
     const button=el('admin'+name+'Tab');
@@ -722,8 +757,9 @@ function switchAdminPage(page,force=false){
   if(page==='account')loadAdminAccount();
   if(page==='posts')loadPosts();
   if(page==='backup')loadBackup();
+  if(page==='live')loadAdminLive();
 }
-function refreshAdminPage(){if(adminPage==='site')reloadSiteSettings();else if(adminPage==='account')loadAdminAccount();else if(adminPage==='posts')loadPosts();else if(adminPage==='backup')loadBackup();else loadAll();}
+function refreshAdminPage(){if(adminPage==='site')reloadSiteSettings();else if(adminPage==='account')loadAdminAccount();else if(adminPage==='posts')loadPosts();else if(adminPage==='backup')loadBackup();else if(adminPage==='live')loadAdminLive();else loadAll();}
 function reloadSiteSettings(){
   if(siteBusy)return;
   if(siteDirty&&!confirm('Descartar alterações e recarregar a versão salva?'))return;
@@ -990,6 +1026,95 @@ function backupAction(action){
   if(backupEnabled===null||backupBusy)return;
   if(action==='now')backupCall('adminBackupNow',[]);
   else if(confirm(backupEnabled?'Desativar backups diários?':'Ativar cópias privadas diárias? Elas serão mantidas no Drive.'))backupCall('adminSetAutomaticBackup',[!backupEnabled]);
+}
+let adminLive=null,adminLiveRevision=0,adminLiveBusy=false,adminLiveVersion=0,adminLiveTimer=null,adminLiveSendBusy=false,adminLiveChatConfigured=false;
+function stopAdminLive(){
+  adminLiveVersion++;clearTimeout(adminLiveTimer);adminLiveBusy=false;adminLiveSendBusy=false;adminLive=null;
+  el('adminLiveMessages').replaceChildren();el('adminLiveMuted').replaceChildren();el('adminLiveMessage').value='';
+  el('adminLiveForm').reset();el('adminLiveFields').disabled=true;el('adminLiveSend').disabled=true;
+}
+function updateProviderHint(){
+  const dacast=el('liveAdminProvider').value==='DACAST';
+  el('liveContentField').classList.toggle('hidden',!dacast);
+  el('liveAdminContentId').required=dacast;
+  el('liveProviderHint').textContent=dacast?'Use o iframe oficial e o Content ID; configure a chave de assinatura no projeto cliente.':'Use o Share Link oficial. Configure senha individual e proteção de acesso no SVP. O link sozinho não garante privacidade.';
+}
+function localDateInput(ms){const d=new Date(ms);return new Date(ms-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}
+function newAdminLive(){
+  if(adminLiveBusy||adminLive&&adminLive.status!=='ENDED'&&adminLive.endAt>Date.now()){el('adminLiveNotice').textContent='Encerre a live atual antes de criar outra.';return;}
+  el('adminLiveForm').reset();el('liveAdminStart').value=localDateInput(Date.now()+60000);el('liveAdminEnd').value=localDateInput(Date.now()+3660000);
+  el('liveAdminStatus').value='SCHEDULED';updateProviderHint();
+}
+function fillAdminLive(l){
+  adminLive=l;adminLiveRevision=l?.revision||0;
+  if(!l){newAdminLive();return;}
+  el('liveAdminTitle').value=l.title;el('liveAdminDescription').value=l.description;el('liveAdminLevel').value=l.level;el('liveAdminProvider').value=l.provider;
+  el('liveAdminUrl').value=l.embedUrl;el('liveAdminContentId').value=l.contentId;el('liveAdminStart').value=localDateInput(l.startAt);el('liveAdminEnd').value=localDateInput(l.endAt);
+  el('liveAdminProtected').checked=l.protectedPlayback;el('liveAdminSlow').checked=l.slowMode;el('liveAdminStatus').value=l.status;updateProviderHint();renderAdminMuted();
+}
+function renderAdminMuted(){
+  const root=el('adminLiveMuted');root.replaceChildren();
+  if(!adminLive?.muted?.length)return;
+  const title=document.createElement('p');title.textContent='Silenciados';root.appendChild(title);
+  adminLive.muted.forEach(id=>{const b=document.createElement('button');b.type='button';b.className='btn-sec';b.textContent='Liberar membro '+id;b.onclick=()=>muteAdminLive(id,false);root.appendChild(b);});
+}
+function loadAdminLive(){
+  if(!TOKEN||adminLiveBusy)return;
+  clearTimeout(adminLiveTimer);const token=TOKEN,version=++adminLiveVersion;adminLiveBusy=true;el('adminLiveFields').disabled=true;
+  const current=()=>TOKEN===token&&adminLiveVersion===version&&adminPage==='live';
+  const finish=res=>{if(!current())return;adminLiveBusy=false;
+    if(!res?.success){el('adminLiveNotice').textContent=res?.error||'Não foi possível carregar.';return;}
+    adminLiveChatConfigured=res.chatConfigured;el('adminLiveChatConfig').textContent=res.chatConfigured?'Ably configurado · atualização a cada 8 segundos':'Configure PRIVEHUB_ABLY_KEY nos dois projetos.';
+    fillAdminLive(res.live);el('adminLiveFields').disabled=false;el('adminLiveNotice').textContent=res.phase==='LIVE'?'Ao vivo (estado manual)':res.phase==='SCHEDULED'?'Agendada':'Nenhuma live ativa';pollAdminLiveChat();
+  };
+  google.script.run.withSuccessHandler(finish).withFailureHandler(()=>finish(null)).adminGetLive(token);
+}
+function saveAdminLive(event){
+  event.preventDefault();if(!TOKEN||adminLiveBusy)return;
+  const status=el('liveAdminStatus').value;
+  if(status==='LIVE'&&!confirm('A transmissão já está acontecendo no provedor?'))return;
+  if(status==='ENDED'&&!confirm('Encerrar e ocultar a live dos assinantes?'))return;
+  const payload={title:el('liveAdminTitle').value,description:el('liveAdminDescription').value,level:el('liveAdminLevel').value,provider:el('liveAdminProvider').value,embedUrl:el('liveAdminUrl').value,contentId:el('liveAdminContentId').value,startAt:adminLive&&el('liveAdminStart').value===localDateInput(adminLive.startAt)?adminLive.startAt:new Date(el('liveAdminStart').value).getTime(),endAt:new Date(el('liveAdminEnd').value).getTime(),protectedPlayback:el('liveAdminProtected').checked,slowMode:el('liveAdminSlow').checked,status};
+  const token=TOKEN,version=adminLiveVersion;adminLiveBusy=true;el('adminLiveFields').disabled=true;
+  const finish=res=>{if(TOKEN!==token||version!==adminLiveVersion)return;adminLiveBusy=false;el('adminLiveFields').disabled=false;
+    if(!res?.success){el('adminLiveNotice').textContent=res?.error||'Não foi possível salvar.';return;}
+    loadAdminLive();
+  };
+  google.script.run.withSuccessHandler(finish).withFailureHandler(()=>finish(null)).adminSaveLive(token,payload,adminLiveRevision);
+}
+function pollAdminLiveChat(){
+  clearTimeout(adminLiveTimer);
+  const l=adminLive;if(!TOKEN||adminPage!=='live'||!l||!adminLiveChatConfigured)return;
+  const active=l.status==='LIVE'&&Date.now()>=l.startAt&&Date.now()<l.endAt;
+  el('adminLiveSend').disabled=!active||adminLiveSendBusy;
+  if(l.status==='SCHEDULED'){el('adminLiveChatNotice').textContent='Chat disponível ao iniciar a live.';return;}
+  const token=TOKEN,version=adminLiveVersion;
+  const finish=res=>{if(TOKEN!==token||version!==adminLiveVersion||adminPage!=='live')return;
+    if(res?.success){
+      const root=el('adminLiveMessages'),bottom=root.scrollHeight-root.scrollTop-root.clientHeight<80;root.replaceChildren();
+      (res.messages||[]).forEach(m=>{const row=document.createElement('div');row.className='admin-live-message';const strong=document.createElement('strong');strong.textContent=m.name+(m.role==='ADMIN'?' · Criadora':'');const msg=document.createElement('p');msg.textContent=m.text;row.appendChild(strong);row.appendChild(msg);
+        if(active&&m.role==='MEMBER'){const b=document.createElement('button');b.type='button';b.className='btn-sec';const muted=adminLive.muted.includes(m.memberId);b.textContent=muted?'Liberar':'Silenciar';b.onclick=()=>muteAdminLive(m.memberId,!muted);row.appendChild(b);}root.appendChild(row);
+      });if(bottom||!root.scrollTop)root.scrollTop=root.scrollHeight;el('adminLiveChatNotice').textContent='';
+    }else el('adminLiveChatNotice').textContent=res?.error||'Chat indisponível.';
+    if(active)adminLiveTimer=setTimeout(pollAdminLiveChat,8000);
+  };
+  google.script.run.withSuccessHandler(finish).withFailureHandler(()=>finish(null)).adminLiveChat(token,l.id);
+}
+function sendAdminLiveMessage(e){
+  e.preventDefault();if(!TOKEN||!adminLive||adminLiveSendBusy)return;
+  const text=el('adminLiveMessage').value.trim();if(!text)return;
+  const token=TOKEN,version=adminLiveVersion;adminLiveSendBusy=true;el('adminLiveSend').disabled=true;
+  const finish=res=>{if(TOKEN!==token||version!==adminLiveVersion)return;adminLiveSendBusy=false;el('adminLiveSend').disabled=false;
+    if(res?.success){if(el('adminLiveMessage').value.trim()===text)el('adminLiveMessage').value='';}else el('adminLiveChatNotice').textContent=res?.error||'Falha de conexão.';
+  };
+  google.script.run.withSuccessHandler(finish).withFailureHandler(()=>finish(null)).adminSendLiveChat(token,adminLive.id,text);
+}
+function muteAdminLive(id,muted){
+  if(!TOKEN||!adminLive||adminLiveBusy)return;const token=TOKEN,version=adminLiveVersion;adminLiveBusy=true;
+  const finish=res=>{if(TOKEN!==token||version!==adminLiveVersion)return;adminLiveBusy=false;
+    if(res?.success){adminLive=res.live;adminLiveRevision=res.live.revision;renderAdminMuted();}else el('adminLiveChatNotice').textContent=res?.error||'Falha de conexão.';
+  };
+  google.script.run.withSuccessHandler(finish).withFailureHandler(()=>finish(null)).adminMuteLiveMember(token,adminLive.id,id,muted);
 }
 function createClient(e) {
   e.preventDefault();

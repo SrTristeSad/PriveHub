@@ -1,12 +1,18 @@
 # PriveHub — Plataforma de conteúdo exclusivo
 
-**v0.9 — Backups, desempenho e segurança**
+**v0.10 — PriveHub Live e chat**
 
 Dois Web Apps independentes em Google Apps Script, sem VPS e sem Google Sheets:
 - **Cliente:** login por e-mail e senha, catálogo de fotos e vídeos por plano e validação de sessões.
 - **Admin:** cadastro, edição, renovação, bloqueio e exclusão de clientes.
 
 O painel é o único escritor do arquivo `privehub-clientes.json`. O cliente lê o mesmo arquivo, identificado pelo ID do Drive, a cada autorização. A edição usa um lock no projeto administrativo para serializar gravações. Não execute vários projetos administrativos gravando o mesmo arquivo.
+
+## Atualização v0.10 — Live
+
+Uma agenda atual por vez, título, descrição, plano mínimo, início e fim. Aba Ao vivo aparece somente para assinantes autorizados quando existe uma live agendada ou em andamento. Encerrar ou atingir o fim oculta a sala na próxima consulta. Início manual após começar o encoder. Dacast usa iframe com assinatura USS; StreamingVideoProvider usa Share Link oficial com proteção individual configurada no provedor (não há emissão individual de senhas SVP pelo PriveHub). Ably REST permite chat com recepção/resposta no admin, modo lento e silenciamento. Atualização do chat por polling de 8 segundos; sem WebSocket, contagem de espectadores ou mensagens privadas.
+
+Configure chaves exclusivamente nas propriedades dos projetos. Os provedores ainda não foram contratados nem testados com credenciais reais. Veja [instalação, configuração de proteção e roteiro de aceitação](03_Tutoriais_Instalacao/11_Live_Chat.md). Atualize os dois projetos; o schema 2 permanece.
 
 ## Atualização v0.9
 
@@ -137,6 +143,7 @@ node tests/admin-account.test.js
 node tests/install-diagnostics.test.js
 node tests/publications.test.js
 node tests/backups-performance.test.js
+node tests/live.test.js
 ```
 
 Os testes simulam os serviços do Google; a implantação real no Apps Script, suas permissões e quotas ainda precisam ser verificadas.

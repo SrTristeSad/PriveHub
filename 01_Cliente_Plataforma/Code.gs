@@ -1086,6 +1086,72 @@ function publicationFolder_(post){
   return assertPrivateFile_(DriveApp.getFolderById(post.folderId));
 }
 
+
+/** One current event. Provider credentials never enter the shared database. */
+function liveEmbedValid_(provider,url){
+  return typeof url==='string'&&(provider==='DACAST'?/^https:\/\/iframe\.dacast\.com\/live\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+\/?$/.test(url):provider==='SVP'&&/^https:\/\/www\.(?:webvideocore\.net|streamingvideoprovider\.com)\/share\/[A-Za-z0-9_-]+\/?$/.test(url));
+}
+function liveRecord_(db){
+  const l=db.live;
+  if(l===undefined||l===null)return null;
+  if(!l||typeof l!=='object'||!/^[a-f0-9-]{36}$/i.test(l.id)||!Number.isSafeInteger(l.revision)||l.revision<1||
+    !['SCHEDULED','LIVE','ENDED'].includes(l.status)||!['BASICO','PREMIUM','VIP'].includes(l.level)||
+    typeof l.title!=='string'||!l.title.trim()||l.title.length>120||typeof l.description!=='string'||l.description.length>1000||
+    !Number.isSafeInteger(l.startAt)||!Number.isSafeInteger(l.endAt)||l.endAt<=l.startAt||l.endAt-l.startAt>86400000||
+    !liveEmbedValid_(l.provider,l.embedUrl)||typeof l.contentId!=='string'||l.contentId.length>200||
+    (l.provider==='DACAST'&&(!/^[A-Za-z0-9_-]{1,200}$/.test(l.contentId)||l.contentId!==l.embedUrl.replace(/\/$/,'').split('/').slice(-2).join('-live-')))||
+    typeof l.protectedPlayback!=='boolean'||!Array.isArray(l.muted)||l.muted.length>1000||
+    l.muted.some(id=>!Number.isSafeInteger(id)||id<1)||typeof l.slowMode!=='boolean')throw Error('Registro de live inválido.');
+  return l;
+}
+function livePhase_(l,now){
+  if(!l||l.status==='ENDED'||now>=l.endAt)return 'HIDDEN';
+  if(l.status==='LIVE'&&now>=l.startAt)return 'LIVE';
+  return 'SCHEDULED';
+}
+function livePublic_(l,now){
+  const phase=livePhase_(l,now);
+  if(phase==='HIDDEN')return null;
+  return {id:l.id,title:l.title,description:l.description,startAt:l.startAt,endAt:l.endAt,phase};
+}
+function liveChatKey_(){
+  const key=PropertiesService.getScriptProperties().getProperty('PRIVEHUB_ABLY_KEY');
+  if(!key||!/^[A-Za-z0-9_.-]+:[A-Za-z0-9_-]+$/.test(key))throw Error('Chat não configurado.');
+  return key;
+}
+function liveChatFetch_(id,method,body){
+  const key=liveChatKey_();
+  const url='https://main.realtime.ably.net/channels/'+encodeURIComponent('privehub-live-'+id)+'/messages'+(method==='get'?'?limit=50&direction=backwards':'');
+  const opts={method,headers:{Authorization:'Basic '+Utilities.base64Encode(key)},muteHttpExceptions:true,followRedirects:false};
+  if(body){opts.contentType='application/json';opts.payload=JSON.stringify(body);}
+  const response=UrlFetchApp.fetch(url,opts);
+  if(response.getResponseCode()<200||response.getResponseCode()>=300)throw Error('Serviço de chat indisponível.');
+  return method==='get'?JSON.parse(response.getContentText()):null;
+}
+function liveChatHistory_(l,admin){
+  const raw=liveChatFetch_(l.id,'get');
+  if(!Array.isArray(raw))throw Error('Resposta de chat inválida.');
+  return raw.slice(0,50).reverse().filter(m=>m.name==='chat').map(m=>{
+    let d;try{d=typeof m.data==='string'?JSON.parse(m.data):m.data;}catch(e){return null;}
+    if(!d||typeof d.text!=='string'||d.text.length>500||typeof d.name!=='string'||d.name.length>80||
+       !['ADMIN','MEMBER'].includes(d.role)||!Number.isSafeInteger(d.memberId))return null;
+    const result={id:String(m.id||''),name:d.name,text:d.text,role:d.role,timestamp:Number(m.timestamp)||0};
+    if(admin)result.memberId=d.memberId;
+    return result;
+  }).filter(Boolean);
+}
+function liveChatSend_(l,memberId,name,role,text){
+  if(typeof text!=='string'||!text.trim()||text.trim().length>500)throw Error('Mensagem de 1 a 500 caracteres.');
+  if(role==='MEMBER'&&l.muted.includes(memberId))throw Error('Você está silenciado nesta live.');
+  const cache=CacheService.getScriptCache(),key='LIVE_RATE_'+l.id+'_'+memberId;
+  const lock=LockService.getScriptLock();if(!lock.tryLock(1000))throw Error('Tente novamente.');
+  try{
+    if(cache.get(key))throw Error('Aguarde antes de enviar outra mensagem.');
+    cache.put(key,'1',role==='MEMBER'&&l.slowMode?15:3);
+  }finally{lock.releaseLock();}
+  liveChatFetch_(l.id,'post',{name:'chat',data:JSON.stringify({memberId,name:String(name).slice(0,80),role,text:text.trim()})});
+}
+
 function validateDatabase_(db) {
   if (!db || db.schemaVersion !== 2 || !Number.isSafeInteger(db.revision) || db.revision < 0 ||
       !Number.isSafeInteger(db.nextId) || db.nextId < 1 || !Array.isArray(db.clients)) {
@@ -1094,6 +1160,7 @@ function validateDatabase_(db) {
   if(db.siteRevision!==undefined&&(!Number.isSafeInteger(db.siteRevision)||db.siteRevision<0))throw new Error('Revisão do site inválida.');
   if(db.siteSettings!==undefined)normalizeSiteSettings_(db.siteSettings);
   publicationList_(db);
+  liveRecord_(db);
   const ids=new Set(), emails=new Set();
   db.clients.forEach(c=>{
     if(!c || !Number.isSafeInteger(c.id) || c.id<1 || c.id>=db.nextId || ids.has(c.id) ||
@@ -1231,6 +1298,7 @@ function loadClientsMap_() {
     if(r.email===null) return;
     map[r.email] = {
       publications:publicationList_(db),
+      live:liveRecord_(db),
       id: r.id, email: r.email, credentials:r.credentials, authVersion:r.authVersion, name: r.nome, plan: r.plano,
       createdAtYMD: r.dataCriacao, createdAtBR: formatDateBR_(created),
       expiresAtYMD: r.dataValidade, expiresAtBR: formatDateBR_(expires),
@@ -1942,3 +2010,41 @@ function mediaAccess_(file,structure,levels,posts,type,allowVideoCover){
 }
 
 function isPrivateMedia_(file){try{assertPrivateFile_(file);return true;}catch(e){return false;}}
+
+function authorizedLive_(client,id,playing){
+  const l=client.live,now=Date.now();
+  if(!l||l.id!==id||!getAllowedLevels_(client.plan).includes(l.level)||livePhase_(l,now)==='HIDDEN'||
+    (playing&&livePhase_(l,now)!=='LIVE'))throw Error('Live indisponível.');
+  return l;
+}
+function getLiveAvailability(token){
+  try{const client=validateSession_(token),l=client.live;return {success:true,live:l&&getAllowedLevels_(client.plan).includes(l.level)?livePublic_(l,Date.now()):null};}
+  catch(e){return {success:false,error:'Live indisponível.'};}
+}
+function livePlaybackUrl_(l,now){
+  if(!l.protectedPlayback)throw Error('Proteção de playback não configurada.');
+  if(l.provider==='SVP')return l.embedUrl; // Provider password/access controls are independently required.
+  const secret=PropertiesService.getScriptProperties().getProperty('PRIVEHUB_DACAST_SIGNING_KEY');
+  if(!secret)throw Error('Assinatura Dacast não configurada.');
+  const expiry=Math.min(l.endAt,now+120000);
+  const stamp=Utilities.formatDate(new Date(expiry),'UTC','yyyyMMddHHmmss');
+  const digest=Utilities.computeDigest(Utilities.DigestAlgorithm.MD5,l.contentId+':'+secret+':'+stamp,Utilities.Charset.UTF_8);
+  const hex=digest.map(b=>('0'+(b&255).toString(16)).slice(-2)).join('');
+  return l.embedUrl.replace(/\/$/,'')+'/?uss_token=2.'+stamp+'.'+hex;
+}
+function getLiveRoom(token,id){
+  try{
+    const l=authorizedLive_(validateSession_(token),id,true);
+    return {success:true,url:livePlaybackUrl_(l,Date.now()),provider:l.provider};
+  }catch(e){return {success:false,error:'Transmissão indisponível ou proteção não configurada.'};}
+}
+function getLiveChat(token,id){
+  try{const l=authorizedLive_(validateSession_(token),id,true);return {success:true,messages:liveChatHistory_(l,false)};}
+  catch(e){return {success:false,error:'Chat indisponível.'};}
+}
+function sendLiveChat(token,id,text){
+  try{const client=validateSession_(token),l=authorizedLive_(client,id,true);
+    const display=String(client.name||'Membro').trim().split(/\s+/)[0].replace(/@.*/,'')||'Membro';
+    liveChatSend_(l,client.id,display,'MEMBER',text);return {success:true};
+  }catch(e){return {success:false,error:'Não foi possível enviar. Verifique seu acesso, silenciamento ou aguarde alguns segundos.'};}
+}

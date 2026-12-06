@@ -981,6 +981,72 @@ function publicationFolder_(post){
   return assertPrivateFile_(DriveApp.getFolderById(post.folderId));
 }
 
+
+/** One current event. Provider credentials never enter the shared database. */
+function liveEmbedValid_(provider,url){
+  return typeof url==='string'&&(provider==='DACAST'?/^https:\/\/iframe\.dacast\.com\/live\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+\/?$/.test(url):provider==='SVP'&&/^https:\/\/www\.(?:webvideocore\.net|streamingvideoprovider\.com)\/share\/[A-Za-z0-9_-]+\/?$/.test(url));
+}
+function liveRecord_(db){
+  const l=db.live;
+  if(l===undefined||l===null)return null;
+  if(!l||typeof l!=='object'||!/^[a-f0-9-]{36}$/i.test(l.id)||!Number.isSafeInteger(l.revision)||l.revision<1||
+    !['SCHEDULED','LIVE','ENDED'].includes(l.status)||!['BASICO','PREMIUM','VIP'].includes(l.level)||
+    typeof l.title!=='string'||!l.title.trim()||l.title.length>120||typeof l.description!=='string'||l.description.length>1000||
+    !Number.isSafeInteger(l.startAt)||!Number.isSafeInteger(l.endAt)||l.endAt<=l.startAt||l.endAt-l.startAt>86400000||
+    !liveEmbedValid_(l.provider,l.embedUrl)||typeof l.contentId!=='string'||l.contentId.length>200||
+    (l.provider==='DACAST'&&(!/^[A-Za-z0-9_-]{1,200}$/.test(l.contentId)||l.contentId!==l.embedUrl.replace(/\/$/,'').split('/').slice(-2).join('-live-')))||
+    typeof l.protectedPlayback!=='boolean'||!Array.isArray(l.muted)||l.muted.length>1000||
+    l.muted.some(id=>!Number.isSafeInteger(id)||id<1)||typeof l.slowMode!=='boolean')throw Error('Registro de live inválido.');
+  return l;
+}
+function livePhase_(l,now){
+  if(!l||l.status==='ENDED'||now>=l.endAt)return 'HIDDEN';
+  if(l.status==='LIVE'&&now>=l.startAt)return 'LIVE';
+  return 'SCHEDULED';
+}
+function livePublic_(l,now){
+  const phase=livePhase_(l,now);
+  if(phase==='HIDDEN')return null;
+  return {id:l.id,title:l.title,description:l.description,startAt:l.startAt,endAt:l.endAt,phase};
+}
+function liveChatKey_(){
+  const key=PropertiesService.getScriptProperties().getProperty('PRIVEHUB_ABLY_KEY');
+  if(!key||!/^[A-Za-z0-9_.-]+:[A-Za-z0-9_-]+$/.test(key))throw Error('Chat não configurado.');
+  return key;
+}
+function liveChatFetch_(id,method,body){
+  const key=liveChatKey_();
+  const url='https://main.realtime.ably.net/channels/'+encodeURIComponent('privehub-live-'+id)+'/messages'+(method==='get'?'?limit=50&direction=backwards':'');
+  const opts={method,headers:{Authorization:'Basic '+Utilities.base64Encode(key)},muteHttpExceptions:true,followRedirects:false};
+  if(body){opts.contentType='application/json';opts.payload=JSON.stringify(body);}
+  const response=UrlFetchApp.fetch(url,opts);
+  if(response.getResponseCode()<200||response.getResponseCode()>=300)throw Error('Serviço de chat indisponível.');
+  return method==='get'?JSON.parse(response.getContentText()):null;
+}
+function liveChatHistory_(l,admin){
+  const raw=liveChatFetch_(l.id,'get');
+  if(!Array.isArray(raw))throw Error('Resposta de chat inválida.');
+  return raw.slice(0,50).reverse().filter(m=>m.name==='chat').map(m=>{
+    let d;try{d=typeof m.data==='string'?JSON.parse(m.data):m.data;}catch(e){return null;}
+    if(!d||typeof d.text!=='string'||d.text.length>500||typeof d.name!=='string'||d.name.length>80||
+       !['ADMIN','MEMBER'].includes(d.role)||!Number.isSafeInteger(d.memberId))return null;
+    const result={id:String(m.id||''),name:d.name,text:d.text,role:d.role,timestamp:Number(m.timestamp)||0};
+    if(admin)result.memberId=d.memberId;
+    return result;
+  }).filter(Boolean);
+}
+function liveChatSend_(l,memberId,name,role,text){
+  if(typeof text!=='string'||!text.trim()||text.trim().length>500)throw Error('Mensagem de 1 a 500 caracteres.');
+  if(role==='MEMBER'&&l.muted.includes(memberId))throw Error('Você está silenciado nesta live.');
+  const cache=CacheService.getScriptCache(),key='LIVE_RATE_'+l.id+'_'+memberId;
+  const lock=LockService.getScriptLock();if(!lock.tryLock(1000))throw Error('Tente novamente.');
+  try{
+    if(cache.get(key))throw Error('Aguarde antes de enviar outra mensagem.');
+    cache.put(key,'1',role==='MEMBER'&&l.slowMode?15:3);
+  }finally{lock.releaseLock();}
+  liveChatFetch_(l.id,'post',{name:'chat',data:JSON.stringify({memberId,name:String(name).slice(0,80),role,text:text.trim()})});
+}
+
 function validateDatabase_(db) {
   if (!db || db.schemaVersion !== 2 || !Number.isSafeInteger(db.revision) || db.revision < 0 ||
       !Number.isSafeInteger(db.nextId) || db.nextId < 1 || !Array.isArray(db.clients)) {
@@ -989,6 +1055,7 @@ function validateDatabase_(db) {
   if(db.siteRevision!==undefined&&(!Number.isSafeInteger(db.siteRevision)||db.siteRevision<0))throw new Error('Revisão do site inválida.');
   if(db.siteSettings!==undefined)normalizeSiteSettings_(db.siteSettings);
   publicationList_(db);
+  liveRecord_(db);
   const ids=new Set(), emails=new Set();
   db.clients.forEach(c=>{
     if(!c || !Number.isSafeInteger(c.id) || c.id<1 || c.id>=db.nextId || ids.has(c.id) ||
@@ -1670,4 +1737,60 @@ function backupDiarioPriveHub_(){
       throw new Error('Falha no backup diário do PriveHub.');
     }
   }finally{lock.releaseLock();}
+}
+
+function adminGetLive(token){
+  try{verifyToken_(token);const l=liveRecord_(readDatabase_(databaseFile_(PROPS.DATABASE_ID)));
+    return {success:true,live:l,phase:livePhase_(l,Date.now()),chatConfigured:!!PropertiesService.getScriptProperties().getProperty('PRIVEHUB_ABLY_KEY')};
+  }catch(e){return {success:false,error:'Não foi possível carregar a live.'};}
+}
+function adminSaveLive(token,payload,expectedRevision){
+  try{
+    verifyToken_(token);
+    return mutateDatabase_(db=>{
+      verifyToken_(token);
+      const previous=liveRecord_(db),now=Date.now();
+      if((previous?.revision||0)!==expectedRevision)throw Error('Live alterada. Recarregue.');
+      if(!payload||!['SCHEDULED','LIVE','ENDED'].includes(payload.status))throw Error('Situação inválida.');
+      if(payload.status==='ENDED'){
+        if(!previous)throw Error('Nenhuma live.');
+        db.live={...previous,status:'ENDED',revision:previous.revision+1};return {success:true,live:db.live};
+      }
+      const fresh=!previous||livePhase_(previous,now)==='HIDDEN';
+      if(fresh&&payload.status!=='SCHEDULED')throw Error('Agende primeiro.');
+      if(payload.endAt<=now)throw Error('Informe um encerramento futuro.');
+      if(payload.status==='LIVE'&&(payload.startAt>now||payload.protectedPlayback!==true))throw Error('Confirme a proteção e o horário antes de iniciar.');
+      if(!fresh&&previous.status==='LIVE'&&(payload.startAt!==previous.startAt||payload.status!=='LIVE'))throw Error('Encerre a live antes de reagendar.');
+      if(!fresh&&previous.status==='LIVE'&&(payload.provider!==previous.provider||payload.embedUrl!==previous.embedUrl||payload.contentId!==previous.contentId||payload.level!==previous.level))throw Error('Encerre a live antes de alterar provedor ou plano.');
+      const l={id:fresh?Utilities.getUuid():previous.id,revision:(previous?.revision||0)+1,
+        title:String(payload.title||'').trim(),description:String(payload.description||'').trim(),
+        level:payload.level,provider:payload.provider,embedUrl:payload.embedUrl,contentId:payload.provider==='DACAST'?String(payload.contentId||'').trim():'',
+        startAt:payload.startAt,endAt:payload.endAt,status:payload.status,protectedPlayback:payload.protectedPlayback===true,
+        muted:fresh?[]:previous.muted,slowMode:payload.slowMode===true};
+      db.live=l;liveRecord_(db);return {success:true,live:l};
+    });
+  }catch(e){return {success:false,error:e.message};}
+}
+function adminLiveChat(token,id){
+  try{verifyToken_(token);const l=liveRecord_(readDatabase_(databaseFile_(PROPS.DATABASE_ID)));
+    if(!l||l.id!==id)throw Error('Live indisponível.');
+    return {success:true,messages:liveChatHistory_(l,true)};
+  }catch(e){return {success:false,error:'Chat indisponível. Configure o Ably.'};}
+}
+function adminSendLiveChat(token,id,text){
+  try{verifyToken_(token);const db=readDatabase_(databaseFile_(PROPS.DATABASE_ID)),l=liveRecord_(db);
+    if(!l||l.id!==id||livePhase_(l,Date.now())!=='LIVE')throw Error('Live encerrada.');
+    liveChatSend_(l,0,siteSettingsFromDb_(db).profileName,'ADMIN',text);return {success:true};
+  }catch(e){return {success:false,error:'Não foi possível enviar. Confira a live e aguarde alguns segundos.'};}
+}
+function adminMuteLiveMember(token,id,memberId,muted){
+  try{verifyToken_(token);
+    if(!Number.isSafeInteger(memberId)||memberId<1||typeof muted!=='boolean')throw Error('Usuário inválido.');
+    return mutateDatabase_(db=>{
+      verifyToken_(token);const l=liveRecord_(db);
+      if(!l||l.id!==id||livePhase_(l,Date.now())!=='LIVE')throw Error('Live indisponível.');
+      l.muted=l.muted.filter(n=>n!==memberId);if(muted)l.muted.push(memberId);l.revision++;
+      return {success:true,live:l};
+    });
+  }catch(e){return {success:false,error:'Não foi possível moderar.'};}
 }
