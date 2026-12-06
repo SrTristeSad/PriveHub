@@ -1,4 +1,4 @@
-# PriveHub Network — API v0.13
+# PriveHub Network — API v0.14
 
 Primeira etapa da edição multicanal. Independente de php/ e gscript/. Backend Node.js 22+ (JavaScript ESM), MySQL 8 / MariaDB 10.6, sem Docker obrigatório. PriveHub Studio e PriveHub iniciam a camada móvel React Native para criadores e usuários.
 
@@ -43,7 +43,7 @@ Os dois apps integram o SDK nativo LiveKit em modo experimental, com controles m
 
 ## Messaging API (v0.13)
 
-Microsserviço independente de mensagens de texto privadas, com banco dedicado, fila de avisos e moderação de mensagens denunciadas. Não é chat de lives, nem oferece criptografia ponta a ponta. Interfaces de conversa dos aplicativos ainda pendentes; o Admin possui fila de denúncias.
+Microsserviço independente de mensagens de texto privadas, com banco dedicado, fila de avisos e moderação de mensagens denunciadas. Não é chat de lives, nem oferece criptografia ponta a ponta. O Admin possui fila de denúncias e os aplicativos oferecem interface experimental de conversas desde a v0.14.
 
 ### Atualização local
 
@@ -80,7 +80,19 @@ Manager agora inclui dez processos e nove bancos. Em instalação nova, init ger
 - Aviso MESSAGE_RECEIVED é gravado na outbox na mesma transação, entregue por Notification e expira em 24 h. Não contém texto, remetente nem link externo; resourceId é o UUID da conversa. Pode ficar desatualizado após leitura/bloqueio. Ainda não existe preferência específica para avisos de mensagem, push ou entrega em tempo real.
 - Só se denuncia mensagem recebida na própria conversa. Admin recebe exclusivamente a mensagem denunciada e metadados necessários à revisão; não há endpoint administrativo de histórico completo. A resolução é auditada e não suspende automaticamente contas. Dados ainda são armazenados como texto no SQL, acessíveis a operadores com privilégios de banco. Defina retenção, proteção de dados, auditoria de acesso e procedimentos de moderação antes de uso real.
 
-Teste com contas e mensagens fictícias: opt-in, isolamento de canal/conversa, concorrência de bloqueio e envio, retry, paginação, leitura monotônica, denúncias, falha de Notification e migração de um banco já existente. Não exponha a porta 8109. O Manager e Admin precisam ser atualizados junto com os serviços. Apps móveis ainda precisam de interface de mensagens, polling e controle de sessão.
+Teste com contas e mensagens fictícias: opt-in, isolamento de canal/conversa, concorrência de bloqueio e envio, retry, paginação, leitura monotônica, denúncias, falha de Notification e migração de um banco já existente. Não exponha a porta 8109. O Manager e Admin precisam ser atualizados junto com os serviços. Os apps oferecem mensagens privadas com polling na v0.14; a compilação e os testes integrados permanecem pendentes.
+
+## Mensagens nos aplicativos (v0.14)
+
+Os dois apps agora usam a Messaging API. No PriveHub, a página do canal permite iniciar/recuperar conversa, a aba Mensagens lista as conversas como membro e os avisos MESSAGE_RECEIVED abrem a conversa após consulta. No Studio, a aba Mensagens filtra as conversas como proprietário no canal selecionado e permite ativar/desativar novos contatos; os avisos permitem abrir outras conversas próprias de criador.
+
+A lista aceita GET /v1/messaging/conversations?offset=0&role=owner&channelId=UUID ou role=member. Os filtros não substituem a identificação e autorização. Respostas de conversa incluem role (owner/member); lista e consulta individual incluem channelName quando disponível. Nenhuma informação de leitura do outro participante é retornada.
+
+Chat: texto simples, máximo 2000 caracteres, histórico por páginas de até 50 mensagens, leitura explícita até o cursor mostrado (inclui mensagens anteriores), bloqueio/desbloqueio, denúncia de mensagem recebida. Consultas de conversa e mensagens ocorrem a cada 3 s com a tela aberta; caixa a cada 5 s e preferência a cada 10 s. Não há WebSocket, confirmação de entrega, digitação ou presença. A caixa pode mostrar atividade própria como não lida até marcar leitura. O texto é renderizado como texto, sem abrir links, anexos ou previews. Em envio incerto, repetir o mesmo texto na mesma tela reutiliza o UUID da intenção; trocar o texto ou remontar a tela perde essa intenção. O servidor continua deduplicando pelo requestId.
+
+A interface apaga dados exibidos quando a consulta falha; sair da tela/segundo plano fecha chat, interrompe polling e descarta rascunho local. Não há armazenamento offline intencional. A API autoriza cada consulta e cada mutação; bloqueios de mensagens não alteram bloqueios de chamadas. Notificações continuam genéricas, sem texto, sem push e sem preferência específica para mensagens. A interface não promete criptografia ponta a ponta.
+
+Atualização v0.13 -> v0.14: sem nova migração SQL. Reinicie Channels e Messaging atualizados. Reinstale/compile apps com a base Expo existente; versões dos apps 0.3.0. Teste com duas contas fictícias, dois canais, entrada por aviso, opt-in, paginação, idempotência, bloqueio bilateral, denúncia, suspensão, logout, mudança de aplicativo e falha de rede. A API pode ficar temporariamente indisponível e nenhum envio deve ser marcado como registrado antes de resposta confirmada. Ainda não houve execução em dispositivos ou MySQL.
 
 ## Instalação local, sem Docker
 

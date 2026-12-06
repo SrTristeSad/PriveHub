@@ -76,7 +76,7 @@ server(async(req,res,url)=>{
     const owners=new Map((await accounts([...new Set(list.map(c=>c.owner_id))])).map(x=>[x.id,x]));
     const plans=await rows(db,"SELECT channel_id,level_rank FROM plans WHERE status='ACTIVE' AND channel_id IN ("+marks+")",ids);
     const levels=new Map();for(const p of plans){if(!levels.has(p.channel_id))levels.set(p.channel_id,[]);levels.get(p.channel_id).push(Number(p.level_rank));}
-    return json(res,200,{channels:list.map(c=>({id:c.id,ownerId:c.owner_id,status:c.status,creatorVerified:creator(owners.get(c.owner_id)),activeLevels:levels.get(c.id)??[]}))});
+    return json(res,200,{channels:list.map(c=>({id:c.id,ownerId:c.owner_id,status:c.status,creatorVerified:creator(owners.get(c.owner_id)),activeLevels:levels.get(c.id)??[],...(messaging?{name:c.name}:{})}))});
   }
   if(!path.startsWith('/v1/channels'))fail(404,'not_found','Rota inexistente.');
   const a=await identify(req);

@@ -8,5 +8,5 @@ export type Media={id:string;mime:string;sizeBytes:number;url:string};
 export type Subscription={id:string;accountId:string;planName:string;level:number;status:string;expiresAt:string};
 export type Availability={available:boolean;allowAudio:boolean;allowVideo:boolean;minimumLevel:number;busy?:boolean};
 export type Room={id:string;channelId:string;title:string;kind:string;status:string;expiresAt:string;guestId:string|null};
-export type Notice={id:string;type:string;label:string;createdAt:string;readAt:string|null};
+export type Notice={id:string;type:string;label:string;channelId:string;resourceId:string;createdAt:string;readAt:string|null};
 export type Page<T>={items:T[];nextOffset:number|null};

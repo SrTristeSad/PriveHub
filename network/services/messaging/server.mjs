@@ -103,9 +103,13 @@ server(async(req,res,url)=>{
   return json(res,200,{blocked:method==='POST'});
  }
  if(method==='GET'&&path==='/v1/messaging/conversations'){
-  const offset=page(url),r=await rows(db,'SELECT '+fields+' FROM conversations WHERE owner_id=? OR member_id=? ORDER BY updated_at DESC,id DESC LIMIT 31 OFFSET '+offset,[a.id,a.id]);
+  const offset=page(url),cid=url.searchParams.has('channelId')?uuid(url.searchParams.get('channelId')):null;
+  const role=url.searchParams.get('role');if(role!==null&&!['owner','member'].includes(role))fail(400,'invalid_role','Filtro inválido.');
+  const where=role==='owner'?'owner_id=?':role==='member'?'member_id=?':'(owner_id=? OR member_id=?)';
+  const args=role?[a.id]:[a.id,a.id];if(cid)args.push(cid);
+  const r=await rows(db,'SELECT '+fields+' FROM conversations WHERE '+where+(cid?' AND channel_id=?':'')+' ORDER BY updated_at DESC,id DESC LIMIT 31 OFFSET '+offset,args);
   const batch=r.slice(0,30),map=await channels(batch.map(c=>c.channel_id));
-  const items=await Promise.all(batch.filter(c=>accessible(a,c,map.get(c.channel_id))).map(async c=>conversationView(c,a,await blocked(db,a.id,other(a,c)))));
+  const items=await Promise.all(batch.filter(c=>accessible(a,c,map.get(c.channel_id))).map(async c=>({...conversationView(c,a,await blocked(db,a.id,other(a,c))),channelName:map.get(c.channel_id)?.name??null})));
   return json(res,200,{items,nextOffset:r.length>30?offset+30:null});
  }
  const m=/^\/v1\/messaging\/conversations\/([^/]+)(?:\/(messages|read|report))?$/.exec(path);
@@ -124,8 +128,8 @@ server(async(req,res,url)=>{
    await rows(tx,'INSERT IGNORE INTO message_reports(id,message_id,reporter_id,category,detail,created_at) VALUES (?,?,?,?,?,UTC_TIMESTAMP())',[randomUUID(),mid,a.id,d.category,detail]);
   });return json(res,202,{accepted:true});
  }
- const {c}=await context(a,id);
- if(method==='GET'&&!action)return json(res,200,{conversation:conversationView(c,a,await blocked(db,a.id,other(a,c)))});
+ const {c,ch}=await context(a,id);
+ if(method==='GET'&&!action)return json(res,200,{conversation:{...conversationView(c,a,await blocked(db,a.id,other(a,c))),channelName:ch.name??null}});
  if(method==='GET'&&action==='messages'){
   const before=url.searchParams.get('before'),after=url.searchParams.get('after');if(before!==null&&after!==null)fail(400,'invalid_cursor','Use apenas um cursor.');
   const args=[id];let filter='';

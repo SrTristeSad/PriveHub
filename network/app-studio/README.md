@@ -1,4 +1,4 @@
-# PriveHub Studio — v0.2 (Network v0.12)
+# PriveHub Studio — v0.3 (Network v0.14)
 
 Aplicativo único para criadores de vários canais. React Native 0.81, React 19.1, TypeScript e Expo SDK 54 (base selecionada explicitamente; não é a versão mais recente do Expo). Android e iOS como alvos, sem binários gerados. Não há banco local, serviço pago de build obrigatório nem Docker. A API existente é a fonte de verdade.
 
@@ -58,3 +58,13 @@ Inicie Manager com --with-livekit ou seu LiveKit externo de teste. Gateway perma
 ### Homologação obrigatória
 
 Teste dois dispositivos/instâncias com contas fictícias: iniciar live e ligar microfone/câmera manualmente, assistir sem publicação, restrição por assinatura, chamada recusada/aceita/expirada, áudio sem câmera, permissões do SO negadas, mudança de foreground, perda de rede, saída, bloqueio, revogação administrativa e logout. Verifique que nenhuma transmissão ou captura persiste ao fechar a tela. Não utilize conteúdo ou usuários reais, não faça distribuição e não considere esta integração pronta até executar os testes nativos e com o servidor de mídia.
+
+## Mensagens privadas — v0.3 (Network v0.14)
+
+Na aba Mensagens, consulte a caixa, abra conversas, envie texto, carregue páginas anteriores, marque leitura até o cursor mostrado, bloqueie/desbloqueie e denuncie mensagens recebidas. A interface distingue conversas de membro (PriveHub) e de proprietário (Studio). O Studio filtra pelo canal selecionado e pode habilitar novos contatos. No PriveHub, a página de canal permite iniciar ou recuperar conversa. Avisos MESSAGE_RECEIVED abrem a conversa correspondente quando autorizada e pertencente ao papel deste app.
+
+A caixa consulta a API a cada 5 s e o chat a cada 3 s enquanto abertos em primeiro plano. Não há WebSocket, push, grupos, anexos, links clicáveis, recibo de entrega, leitura do outro participante ou E2EE. O histórico usa páginas de até 50 e sequências decimais sem conversão para Number. Marca de leitura é explícita e inclui mensagens anteriores ao cursor. Uma tentativa de envio com falha pode ter sido registrada; repetir o mesmo texto na mesma tela mantém o requestId. Não há garantia de deduplicação se o app for encerrado antes de repetir a intenção. O rascunho é mantido somente na tela e descartado ao fechar. O chat é desmontado ao perder primeiro plano; a lista limpa dados ao sair do primeiro plano ou falhar a consulta. Não há armazenamento offline intencional. Bloqueios de mensagens são separados dos de chamadas.
+
+Requer Channels/Messaging v0.14 em execução. Sem novas dependências além das já utilizadas no v0.12. Não foi compilado nem testado nativamente; use duas contas fictícias para homologar envio/retry, navegação por aviso, leitura, bloqueio, denúncia, segundo plano, perda de conexão, rejeição de acesso e troca de canal.
+
+Execute `npm run test:messages` com Node 22.6+ para testar regras puras do chat; não substitui a homologação nativa.
