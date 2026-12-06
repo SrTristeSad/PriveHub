@@ -1,6 +1,6 @@
 const uuid='[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}';
 const get=[
- '/identity/admin/accounts','/identity/admin/reviews','/channels/admin','/content/admin/posts','/content/admin/review','/content/admin/reports','/subscriptions/admin','/wallet/admin/operations','/wallet/admin/holds','/realtime/admin/rooms','/realtime/admin/reports','/realtime/admin/chat-reports','/notifications/admin/queue','/messaging/admin/reports'
+ '/identity/admin/accounts','/identity/admin/reviews','/channels/admin','/content/admin/posts','/content/admin/review','/content/admin/reports','/subscriptions/admin','/wallet/admin/operations','/wallet/admin/holds','/wallet/admin/gifts','/realtime/admin/rooms','/realtime/admin/reports','/realtime/admin/chat-reports','/notifications/admin/queue','/messaging/admin/reports'
 ];
 const getId=['/identity/admin/accounts/','/channels/','/content/posts/','/wallet/admin/operations/','/realtime/rooms/'];
 const post=[

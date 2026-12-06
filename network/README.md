@@ -1,4 +1,4 @@
-# PriveHub Network — API v0.19
+# PriveHub Network — API v0.20
 
 Primeira etapa da edição multicanal. Independente de php/ e gscript/. Backend Node.js 22+ (JavaScript ESM), MySQL 8 / MariaDB 10.6, sem Docker obrigatório. PriveHub Studio e PriveHub iniciam a camada móvel React Native para criadores e usuários.
 
@@ -476,3 +476,11 @@ Para teste da revisão, o campo field aceita age (VERIFIED, REJECTED, PENDING), 
 ## Validação
 
 Em network/ execute npm test. A suíte cobre políticas de autorização, validação HTTP, hash de senha e formato de token. Faça também teste de integração com os dois bancos reais: registrar, confirmar que a conta pendente não descobre canais, aprovar idade e criador como admin, criar canal e plano, testar com outra conta, suspender canal/proprietário, confirmar bloqueio e logout. Teste que /internal/introspect não é encaminhado pelo gateway. Não use dados ou mídias reais. Esta entrega não foi homologada em MySQL, MariaDB, LiveKit ou produção.
+
+## Relatórios de presentes (v0.20)
+
+Consultas somente leitura na Wallet, em modo TEST. Não há migração SQL nesta etapa.
+- GET /v1/wallet/gifts/received?offset=0: adulto verificado, somente presentes liquidados para a própria conta (todos os canais); não retorna identidade do pagador.
+- GET /v1/wallet/admin/gifts?offset=0&status=PENDING: administrador ativo; filtro opcional PENDING, SETTLED, DECLINED ou EXPIRED. Valores de comissão/líquido são nulos quando não liquidados. Paginação de 30 registros nas duas rotas.
+- Admin possui seção Presentes e comissões; Studio mostra recebidos em Minha conta. Os registros refletem a Wallet, não intenções que ainda não chegaram ao serviço. Sem agregação, saque, dinheiro real ou novas operações de escrita.
+- Reinicie Wallet e Admin, recompile Studio. Execute npm test em network/ e valide autorização, paginação, liquidação, falha de comunicação e concorrência em um banco de teste. Testes integrados MySQL e compilação nativa ainda pendentes.
