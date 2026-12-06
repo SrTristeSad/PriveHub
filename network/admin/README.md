@@ -35,3 +35,7 @@ Este modo local usa HTTP e não marca o cookie Secure; não exponha a porta à i
 ## Testes
 
 Em network/, execute npm test. Depois execute um teste local completo com dados fictícios: usuário comum não entra no painel, admin pode consultar contas, revisar uma conta de teste, moderar um canal, aprovar/rejeitar um rascunho fictício, verificar acesso a mídia autorizada, conceder cortesia, registrar créditos de teste e encerrar uma sala fictícia. Confira logout, sessão expirada, CSRF, tentativa de rota interna, falha de gateway, revisões desatualizadas e paginação.
+
+## Chat ao vivo (Network v0.15)
+
+Comentários de texto nas lives conectadas, com consulta HTTP a cada cinco segundos. O criador pode pausar/reabrir comentários, remover e silenciar/reativar participantes. O Admin pode resolver denúncias com ou sem remoção. Requer migração da Realtime API e atualização dos aplicativos. Consulte o manual principal para contratos, segurança, retenção e testes. Não há chat público em chamadas privadas. Ainda não homologado em dispositivos ou MySQL.

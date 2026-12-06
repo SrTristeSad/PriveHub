@@ -1,4 +1,4 @@
-# PriveHub Network — API v0.14
+# PriveHub Network — API v0.15
 
 Primeira etapa da edição multicanal. Independente de php/ e gscript/. Backend Node.js 22+ (JavaScript ESM), MySQL 8 / MariaDB 10.6, sem Docker obrigatório. PriveHub Studio e PriveHub iniciam a camada móvel React Native para criadores e usuários.
 
@@ -43,7 +43,7 @@ Os dois apps integram o SDK nativo LiveKit em modo experimental, com controles m
 
 ## Messaging API (v0.13)
 
-Microsserviço independente de mensagens de texto privadas, com banco dedicado, fila de avisos e moderação de mensagens denunciadas. Não é chat de lives, nem oferece criptografia ponta a ponta. O Admin possui fila de denúncias e os aplicativos oferecem interface experimental de conversas desde a v0.14.
+Microsserviço independente de mensagens de texto privadas, com banco dedicado, fila de avisos e moderação de mensagens denunciadas. Messaging é separado do chat das lives (Realtime v0.15) e não oferece criptografia ponta a ponta. O Admin possui fila de denúncias e os aplicativos oferecem interface experimental de conversas desde a v0.14.
 
 ### Atualização local
 
@@ -93,6 +93,29 @@ Chat: texto simples, máximo 2000 caracteres, histórico por páginas de até 50
 A interface apaga dados exibidos quando a consulta falha; sair da tela/segundo plano fecha chat, interrompe polling e descarta rascunho local. Não há armazenamento offline intencional. A API autoriza cada consulta e cada mutação; bloqueios de mensagens não alteram bloqueios de chamadas. Notificações continuam genéricas, sem texto, sem push e sem preferência específica para mensagens. A interface não promete criptografia ponta a ponta.
 
 Atualização v0.13 -> v0.14: sem nova migração SQL. Reinicie Channels e Messaging atualizados. Reinstale/compile apps com a base Expo existente; versões dos apps 0.3.0. Teste com duas contas fictícias, dois canais, entrada por aviso, opt-in, paginação, idempotência, bloqueio bilateral, denúncia, suspensão, logout, mudança de aplicativo e falha de rede. A API pode ficar temporariamente indisponível e nenhum envio deve ser marcado como registrado antes de resposta confirmada. Ainda não houve execução em dispositivos ou MySQL.
+
+
+## Chat das transmissões (v0.15)
+
+O chat está na Realtime API, sem novo serviço, banco ou dependência. Execute a migração de Realtime com serviços parados e backup dos bancos antes de atualizar; seis tabelas novas são criadas. Reinicie Realtime e Admin e recompile os dois apps. Não há alteração de configuração nem de credenciais.
+
+| Método | Rota | Função |
+|---|---|---|
+| GET | /v1/realtime/rooms/:id/chat | últimos 50 comentários e permissões próprias |
+| POST | /v1/realtime/rooms/:id/chat | body (até 500 caracteres), requestId UUID |
+| PATCH | /v1/realtime/rooms/:id/chat/settings | criador da live, enabled boolean |
+| POST | /v1/realtime/rooms/:id/chat/moderation | criador, messageId e action REMOVE/MUTE/UNMUTE |
+| POST | /v1/realtime/rooms/:id/chat/report | participante admitido, messageId, category, detail |
+| GET | /v1/realtime/admin/chat-reports | admin, paginação offset |
+| POST | /v1/realtime/admin/chat-reports/:id/resolve | admin, reason, remove boolean |
+
+Acesso: exige adulto verificado, sala LIVE ativa, canal ativo/verificado, nível de assinatura exigido e emissão prévia de token da sala (room_access). Emissão de token não comprova conexão WebRTC ativa; a interface normal só mostra chat quando conectada. Autorizações externas são consultadas antes da transação e não são atômicas entre serviços. Chamadas AUDIO/VIDEO não têm chat público. LiveKit continua com canPublishData=false; o chat usa API HTTP. O criador pode comentar mesmo quando pausa comentários de espectadores. Mute dura somente naquela sala, não impede assistir e não afeta mensagens privadas ou chamadas. Limite de 100 silenciamentos simultâneos, lista de silenciados disponível ao criador. Remoção substitui texto por aviso; não apaga a evidência do banco. A moderação, envio e encerramento usam a trava SQL da sala. Limites iniciais por conta: 15 comentários por minuto e 5 denúncias por minuto. Limites de operações confirmadas, não defesa integral de rede.
+
+As respostas públicas não incluem UUID da conta nem e-mail: mostram Criador ou pseudônimo derivado do UUID da sala e conta; não é garantia de anonimato. O servidor guarda identificador do autor. Apenas mensagens de outros participantes podem ser denunciadas. Uma denúncia por categoria/autor/mensagem. Denúncia por ID conhecido continua possível após encerramento, para participante previamente admitido e adulto verificado. Admin pode consultar comentários denunciados e resolver com ou sem remoção; não possui rota para ler todo o histórico de lives. Resolução não suspende conta nem encerra live automaticamente. O chat não tem E2EE, anexos, links clicáveis, notificação por comentário ou histórico para espectadores após o fim da live. Dados são persistentes no SQL, inclusive mensagens removidas; falta política de retenção, limpeza, auditoria de acesso e proteção operacional para produção.
+
+Nos apps, consulta a cada 5 s enquanto conectado à live e em primeiro plano; até 50 registros recentes (incluindo removidos). Mensagens antigas podem sair da janela sem serem exibidas em lives movimentadas. Sem WebSocket, digitação, entrega garantida, contador de espectadores ou reação animada. Tentativa de envio com o mesmo texto na mesma tela reutiliza requestId após falha. Mudança de tela perde intenção e rascunho. Falha de consulta oculta comentários; desconexão desmonta chat. A API é autoritativa e não envia mensagens diretamente pelo transporte LiveKit.
+
+Homologação: crie live fictícia, abra com duas contas adultas verificadas, teste assinatura, token, tentativa de acesso a chamada privada, pausa, mute/unmute, remoção, retry, limite de envio, denúncias após fim, resolução no Admin, revogação, encerramento e perda de conexão. Teste migração em MySQL/MariaDB e concorrência de envio/encerramento. Nenhum teste nativo ou SQL integrado foi realizado nesta entrega.
 
 ## Instalação local, sem Docker
 

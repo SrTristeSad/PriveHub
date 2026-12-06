@@ -64,3 +64,7 @@ A caixa consulta a API a cada 5 s e o chat a cada 3 s enquanto abertos em primei
 Requer Channels/Messaging v0.14 em execução. Sem novas dependências além das já utilizadas no v0.12. Não foi compilado nem testado nativamente; use duas contas fictícias para homologar envio/retry, navegação por aviso, leitura, bloqueio, denúncia, segundo plano, perda de conexão, rejeição de acesso e troca de canal.
 
 Execute `npm run test:messages` com Node 22.6+ para testar regras puras do chat; não substitui a homologação nativa.
+
+## Chat ao vivo (Network v0.15)
+
+Comentários de texto nas lives conectadas, com consulta HTTP a cada cinco segundos. O criador pode pausar/reabrir comentários, remover e silenciar/reativar participantes. O Admin pode resolver denúncias com ou sem remoção. Requer migração da Realtime API e atualização dos aplicativos. Consulte o manual principal para contratos, segurança, retenção e testes. Não há chat público em chamadas privadas. Ainda não homologado em dispositivos ou MySQL.

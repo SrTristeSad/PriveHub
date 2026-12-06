@@ -81,3 +81,58 @@ CREATE TABLE IF NOT EXISTS notification_outbox (
  next_attempt_at DATETIME NOT NULL,
  INDEX(delivered_at,next_attempt_at,id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS live_chat_settings (
+ room_id CHAR(36) CHARACTER SET ascii PRIMARY KEY,
+ enabled TINYINT(1) NOT NULL DEFAULT 1,
+ FOREIGN KEY(room_id) REFERENCES rooms(id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS live_chat_messages (
+ seq BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ id CHAR(36) CHARACTER SET ascii NOT NULL UNIQUE,
+ room_id CHAR(36) CHARACTER SET ascii NOT NULL,
+ sender_id CHAR(36) CHARACTER SET ascii NOT NULL,
+ request_id CHAR(36) CHARACTER SET ascii NOT NULL,
+ body_text VARCHAR(500) NOT NULL,
+ created_at DATETIME NOT NULL,
+ removed_at DATETIME NULL,
+ UNIQUE(room_id,sender_id,request_id), INDEX(room_id,seq),
+ FOREIGN KEY(room_id) REFERENCES rooms(id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS live_chat_mutes (
+ room_id CHAR(36) CHARACTER SET ascii NOT NULL,
+ account_id CHAR(36) CHARACTER SET ascii NOT NULL,
+ message_id CHAR(36) CHARACTER SET ascii NOT NULL,
+ PRIMARY KEY(room_id,account_id),
+ FOREIGN KEY(room_id) REFERENCES rooms(id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS live_chat_limits (
+ account_id CHAR(36) CHARACTER SET ascii NOT NULL,
+ action VARCHAR(16) CHARACTER SET ascii NOT NULL,
+ window_start DATETIME NOT NULL,
+ attempts INT UNSIGNED NOT NULL,
+ PRIMARY KEY(account_id,action)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS live_chat_reports (
+ id CHAR(36) CHARACTER SET ascii PRIMARY KEY,
+ message_id CHAR(36) CHARACTER SET ascii NOT NULL,
+ reporter_id CHAR(36) CHARACTER SET ascii NOT NULL,
+ category ENUM('AGE','CONSENT','ABUSE','PRIVACY','SPAM','OTHER') NOT NULL,
+ detail VARCHAR(1000) NOT NULL,
+ status ENUM('OPEN','RESOLVED') NOT NULL DEFAULT 'OPEN',
+ resolution VARCHAR(120) NULL,
+ resolved_by CHAR(36) CHARACTER SET ascii NULL,
+ resolved_at DATETIME NULL,
+ created_at DATETIME NOT NULL,
+ UNIQUE(message_id,reporter_id,category), INDEX(status,created_at,id),
+ FOREIGN KEY(message_id) REFERENCES live_chat_messages(id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS live_chat_audit (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ room_id CHAR(36) CHARACTER SET ascii NOT NULL,
+ actor_id CHAR(36) CHARACTER SET ascii NOT NULL,
+ action VARCHAR(20) CHARACTER SET ascii NOT NULL,
+ message_id CHAR(36) CHARACTER SET ascii NULL,
+ created_at DATETIME NOT NULL,
+ INDEX(room_id,id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

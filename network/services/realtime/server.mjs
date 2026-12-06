@@ -1,3 +1,4 @@
+import {chatHandler} from './chat.mjs';
 import {enqueueNotice,startNoticeWorker} from '../../shared/notification-outbox.mjs';
 import {randomUUID} from 'node:crypto';
 import {server,json,body,fail,text,uuid,portEnv} from '../../shared/http.mjs';
@@ -134,11 +135,13 @@ async function liveFeed(a,url,res){
  }));
  return json(res,200,{items:visible.filter(Boolean),nextOffset:r.length>10?offset+10:null});
 }
+const handleChat=chatHandler({db,clock,lockRoom,getChannel,right});
 server(async(req,res,url)=>{
  const method=req.method,path=url.pathname;
  if(method==='GET'&&path==='/health'){await one(db,'SELECT 1 AS ok');return json(res,200,{service:'realtime',status:'ok'});}
  if(!path.startsWith('/v1/realtime/'))missing();
  const a=await identify(req);
+ if(await handleChat(req,res,url,a))return;
  if(method==='GET'&&path==='/v1/realtime/lives')return liveFeed(a,url,res);
  if(method==='GET'&&path==='/v1/realtime/rooms/mine'){adultOnly(a);return list(res,url,'(host_id=? OR guest_id=?)',[a.id,a.id]);}
  if(method==='GET'&&path==='/v1/realtime/calls/incoming'){adultOnly(a);return list(res,url,"host_id=? AND status='INVITED' AND expires_at>UTC_TIMESTAMP()",[a.id]);}
