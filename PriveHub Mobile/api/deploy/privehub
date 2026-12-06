@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+APP=/opt/privehub/api
+NODE=/opt/privehub/node/bin/node
+services=(gateway identity channels content media subscriptions wallet realtime notifications messaging)
+units=(); for s in "${services[@]}" admin; do units+=("privehub-$s.service"); done
+usage(){ echo 'privehub start | stop | restart | status | check | logs SERVICO | admin | doctor'; }
+need_root(){ [[ $EUID == 0 ]] || { echo 'Execute com sudo.' >&2; exit 1; }; }
+as_service(){ runuser -u privehub -- env -i HOME=/var/lib/privehub PATH=/opt/privehub/node/bin:/usr/bin:/bin "$@"; }
+check(){
+ local bad=0 i port s result
+ for i in "${!services[@]}"; do
+  port=$((8100+i)); s=${services[$i]}
+  if result=$(curl -fsS --max-time 2 "http://127.0.0.1:$port/health") && printf '%s' "$result" | "$NODE" -e 'let s="";process.stdin.on("data",x=>s+=x);process.stdin.on("end",()=>{try{const d=JSON.parse(s);if(d.status!=="ok"||d.service!==process.argv[1])process.exitCode=1;}catch{process.exitCode=1;}})' "$s"; then
+   printf '%-14s OK\n' "$s"
+  else printf '%-14s FALHA\n' "$s"; bad=1; fi
+ done
+ return "$bad"
+}
+cmd=${1:-help}
+case "$cmd" in
+ check) [[ $# == 1 ]] || exit 2; check;;
+ status) [[ $# == 1 ]] || exit 2; systemctl --no-pager --full status "${units[@]}" || true; check;;
+ start|stop|restart)
+  need_root; [[ $# == 1 ]] || exit 2
+  systemctl "$cmd" privehub.target
+  if [[ $cmd != stop ]]; then systemctl start "${units[@]}"; fi;;
+ logs)
+  need_root; [[ $# == 2 ]] || exit 2
+  case " ${services[*]} admin " in *" $2 "*) journalctl -u "privehub-$2.service" -n 100 --no-pager;; *) echo 'Servico desconhecido.' >&2; exit 2;; esac;;
+ doctor) need_root; [[ $# == 1 ]] || exit 2; (cd "$APP"; as_service "$NODE" manager/manager.mjs doctor);;
+ admin)
+  need_root; [[ $# == 1 && -t 0 ]] || { echo 'Use um terminal interativo.' >&2; exit 2; }
+  read -rp 'E-mail administrativo: ' email
+  read -rsp 'Senha (min. 12 bytes): ' password; echo
+  read -rsp 'Confirme a senha: ' confirm; echo
+  [[ "$password" == "$confirm" && ${#password} -ge 12 ]] || { echo 'Senhas invalidas ou diferentes.' >&2; exit 1; }
+  (cd "$APP/services/identity"; printf '%s\n' "$password" | as_service "$NODE" --env-file=.env create-admin.mjs "$email" Administrador)
+  unset password confirm;;
+ help|-h|--help) usage;;
+ *) usage; exit 2;;
+esac

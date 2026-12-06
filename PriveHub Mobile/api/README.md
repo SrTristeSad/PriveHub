@@ -1,4 +1,4 @@
-# PriveHub Network — API v0.21
+# PriveHub Network — API v0.22
 
 Primeira etapa da edição multicanal. Independente de php/ e gscript/. Backend Node.js 22+ (JavaScript ESM), MySQL 8 / MariaDB 10.6, sem Docker obrigatório. PriveHub Studio e PriveHub iniciam a camada móvel React Native para criadores e usuários.
 
@@ -491,3 +491,7 @@ Consultas somente leitura na Wallet, em modo TEST. Não há migração SQL nesta
 - GET /v1/realtime/admin/gifts/monitor: quantidade pendente, quantidade pendente após o prazo e criação do registro pendente mais antigo. Prazo vencido local não autoriza concluir que não houve débito.
 - Ambas as rotas exigem administrador ativo e são somente leitura. Admin exibe métricas e filtro de situação; os totais não dependem da paginação. Os serviços são consultados separadamente; não somar pendências e não tratar os dados como snapshot distribuído.
 - Worker de reconciliação isolado para testes de recuperação e exclusão de execução concorrente. Continua consultando status sem reiniciar cobrança. Não há migração ou nova configuração. Reinicie Wallet, Realtime e Admin. Testes de banco e carga ainda pendentes; consultas agregadas podem exigir índices ou relatórios assíncronos em grandes volumes.
+
+## Instalação em VPS (v0.22)
+
+Em VPS dedicada Debian/Ubuntu com systemd, execute `sudo bash install.sh` a partir de `PriveHub Mobile/api`. Consulte [o manual](deploy/README.md). Instalação privada TEST, sem publicação na internet, LiveKit remoto ou atualização automática. O Manager local permanece disponível.
