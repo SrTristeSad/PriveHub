@@ -2,7 +2,12 @@
 
 **v0.10 — Plataforma de conteúdo exclusivo com lives e chat**
 
-Dois Web Apps independentes em Google Apps Script (JavaScript, arquivos `.gs`), usando Google Drive e um banco JSON privado. Não exige VPS, Docker ou Google Sheets.
+Duas implementações independentes da plataforma. Escolha a que se adapta à sua hospedagem.
+
+- **[PHP](php/)**: PHP 8.2+, MySQL/MariaDB, armazenamento privado no servidor, player HTTP Range e chat SQL. Não depende de Google Drive, JSON como banco ou Ably. Veja o [guia PHP](php/Instalacao.html).
+- **[Google Apps Script](gscript/)**: dois Web Apps independentes, Google Drive e banco JSON privado. Sem VPS, Docker ou Google Sheets.
+
+## Google Apps Script
 
 ## Implementação
 
@@ -18,6 +23,7 @@ Dois Web Apps independentes em Google Apps Script (JavaScript, arquivos `.gs`), 
 
 ```text
 PriveHub/
+  php/                       # edição PHP / MySQL
   gscript/
     01_Cliente_Plataforma/   # Code.gs e Index.html
     02_Administracao_JSON/   # Code.gs e Index.html

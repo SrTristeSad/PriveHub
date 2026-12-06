@@ -3,3 +3,7 @@ privehub-clientes.json
 backups/
 .clasp.json
 .env
+php/config.php
+php/storage/*
+!php/storage/.gitignore
+*.sql.local
