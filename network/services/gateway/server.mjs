@@ -6,7 +6,7 @@ function upstream(name,fallback){
   if(url.username||url.password||url.pathname!=='/'||url.search||url.hash||!['http:','https:'].includes(url.protocol)||(url.protocol==='http:'&&!['127.0.0.1','localhost','[::1]'].includes(url.hostname)))throw new Error('URL interna inválida: '+name);
   return url;
 }
-const routes=[['/v1/identity',upstream('IDENTITY_URL','http://127.0.0.1:8101')],['/v1/channels',upstream('CHANNELS_URL','http://127.0.0.1:8102')]];
+const routes=[['/v1/identity',upstream('IDENTITY_URL','http://127.0.0.1:8101')],['/v1/channels',upstream('CHANNELS_URL','http://127.0.0.1:8102')],['/v1/content',upstream('CONTENT_URL','http://127.0.0.1:8103')]];
 function ip(req){
   const remote=req.socket.remoteAddress??'unknown';
   if(process.env.TRUST_LOCAL_PROXY==='true'&&['127.0.0.1','::1','::ffff:127.0.0.1'].includes(remote)){

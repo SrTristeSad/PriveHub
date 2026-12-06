@@ -1,5 +1,5 @@
 import {randomUUID} from 'node:crypto';
-import {server,json,body,fail,text,uuid,portEnv} from '../../shared/http.mjs';
+import {server,json,body,fail,text,uuid,portEnv,equalSecret} from '../../shared/http.mjs';
 import {poolFromEnv,rows,one,transaction} from '../../shared/db.mjs';
 import {adult,creator,admin,owns,discoverable} from '../../shared/policy.mjs';
 import {identify,accounts} from './identity.mjs';
@@ -41,6 +41,19 @@ async function publicPlans(id){
 server(async(req,res,url)=>{
   const method=req.method,path=url.pathname;
   if(method==='GET'&&path==='/health'){await one(db,'SELECT 1 AS ok');return json(res,200,{service:'channels',status:'ok'});}
+  if(method==='POST'&&path==='/internal/content/channels'){
+    const key=process.env.CONTENT_KEY;
+    if(!key||!/^[a-f0-9]{64}$/i.test(key)||!equalSecret(req.headers['x-privehub-content-key'],key))fail(403,'forbidden','Acesso interno necessário.');
+    const data=await body(req);
+    if(!Array.isArray(data.ids)||data.ids.length>60)fail(400,'invalid_ids','Lista inválida.');
+    const ids=[...new Set(data.ids.map(uuid))];if(!ids.length)return json(res,200,{channels:[]});
+    const marks=ids.map(()=>'?').join(',');
+    const list=await rows(db,'SELECT * FROM channels WHERE id IN ('+marks+')',ids);
+    const owners=new Map((await accounts([...new Set(list.map(c=>c.owner_id))])).map(x=>[x.id,x]));
+    const plans=await rows(db,"SELECT channel_id,level_rank FROM plans WHERE status='ACTIVE' AND channel_id IN ("+marks+")",ids);
+    const levels=new Map();for(const p of plans){if(!levels.has(p.channel_id))levels.set(p.channel_id,[]);levels.get(p.channel_id).push(Number(p.level_rank));}
+    return json(res,200,{channels:list.map(c=>({id:c.id,ownerId:c.owner_id,status:c.status,creatorVerified:creator(owners.get(c.owner_id)),activeLevels:levels.get(c.id)??[]}))});
+  }
   if(!path.startsWith('/v1/channels'))fail(404,'not_found','Rota inexistente.');
   const a=await identify(req);
   if(method==='POST'&&path==='/v1/channels'){
