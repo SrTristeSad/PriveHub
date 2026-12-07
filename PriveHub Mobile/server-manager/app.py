@@ -10,6 +10,8 @@ from tkinter import ttk, filedialog, messagebox, simpledialog
 
 from remote import Remote, SERVICES
 from backup_crypto import MAGIC, password_bytes
+from first_setup import execute as execute_setup
+from setup_dialog import SetupDialog
 
 PAYLOAD = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent)) / "api.tar.gz"
 
@@ -17,7 +19,7 @@ PAYLOAD = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent)) / "api
 class Manager(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("PriveHub Server Manager 0.7")
+        self.title("PriveHub Server Manager 0.8")
         self.geometry("900x710")
         self.minsize(680, 570)
         self.remote = Remote()
@@ -107,7 +109,7 @@ class Manager(tk.Tk):
             return frame
 
         group(self.overview, 0, "Servidor", "Instale ou controle a API sem usar o terminal.", [
-            ("Instalar / reparar", self.install), ("Status", lambda: self.action("status")),
+            ("Primeira instalação", self.first_setup), ("Instalar / reparar", self.install), ("Status", lambda: self.action("status")),
             ("Iniciar", lambda: self.action("start")), ("Parar", lambda: self.action("stop")),
             ("Reiniciar", lambda: self.action("restart")), ("Criar administrador", self.admin),
             ("Abrir painel", self.open_admin), ("Fechar painel", self.close_admin)])
@@ -160,10 +162,12 @@ class Manager(tk.Tk):
         scroll = ttk.Scrollbar(output, command=self.log.yview)
         scroll.grid(row=0, column=1, sticky="ns")
         self.log.configure(yscrollcommand=scroll.set)
+        self.setup_progress = tk.StringVar(value="")
+        ttk.Label(self, textvariable=self.setup_progress, padding=(20, 2)).grid(row=3, column=0, sticky="w")
         self.status = tk.StringVar(value="Desconectado")
-        ttk.Label(self, textvariable=self.status, padding=(20, 8)).grid(row=3, column=0, sticky="w")
+        ttk.Label(self, textvariable=self.status, padding=(20, 8)).grid(row=4, column=0, sticky="w")
         self.progress = ttk.Progressbar(self, mode="indeterminate")
-        self.progress.grid(row=4, column=0, padx=20, pady=(0, 12), sticky="ew")
+        self.progress.grid(row=5, column=0, padx=20, pady=(0, 12), sticky="ew")
         self.sync_controls()
         self.after(75, self.poll)
 
@@ -204,6 +208,7 @@ class Manager(tk.Tk):
         if self.busy:
             return
         self.busy = True
+        self.setup_progress.set("")
         self.status.set(label)
         self.progress.start(12)
         self.sync_controls()
@@ -225,6 +230,11 @@ class Manager(tk.Tk):
                 break
             if kind == "output":
                 self.append(value)
+            elif kind == "setup":
+                index, total, name, state = value
+                label = {"running": "Em andamento", "done": "Concluída", "failed": "Falhou"}[state]
+                self.setup_progress.set(f"Etapa {index+1}/{total} · {name} · {label}")
+                self.append(f"[{index+1}/{total}] {name}: {label}\n")
             elif kind == "metrics":
                 self.show_metrics(value)
             elif kind == "browser":
@@ -259,6 +269,7 @@ class Manager(tk.Tk):
         self.connected = False
         self.status.set("Desconectado")
         self.clear_metrics()
+        self.setup_progress.set("")
         self.sync_controls()
 
     def clear_metrics(self):
@@ -378,6 +389,17 @@ class Manager(tk.Tk):
             return
         if messagebox.askyesno("Restaurar em VPS vazia", "Use somente uma VPS nova, já instalada com esta versão, sem criar administrador nem usar os serviços. A restauração verifica os dados existentes e recusa sobrescrita. Em falha parcial, a VPS ficará bloqueada. Continuar?"):
             self.submit("Restaurando backup", lambda emit: self.remote.restore(PAYLOAD, source, emit, password))
+
+    def first_setup(self):
+        dialog = SetupDialog(self, title="Assistente de primeira instalação")
+        plan = dialog.result
+        if plan is None:
+            return
+        if not messagebox.askyesno("Confirmar instalação", "O assistente instalará os componentes selecionados nesta VPS dedicada. Não será feita abertura geral ao público. Se uma etapa falhar, as próximas não serão executadas. Continuar?", parent=self):
+            return
+        self.submit("Assistente de instalação", lambda emit: execute_setup(
+            self.remote, PAYLOAD, plan, emit,
+            lambda *state: self.events.put(("setup", state))))
 
     def install(self):
         if messagebox.askyesno("Instalação", "Instalar a API de TESTE nesta VPS dedicada? Serão instalados Node.js e MariaDB. Não será aberta nenhuma porta pública da API."):

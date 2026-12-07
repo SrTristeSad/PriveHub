@@ -11,6 +11,7 @@ from pathlib import Path
 
 import paramiko
 from monitor import COMMAND, parse_metrics
+from first_setup import PREFLIGHT
 from backup_crypto import EncryptedWriter, decrypt, verify
 from tunnel import AdminTunnel, ADMIN_URL
 
@@ -140,6 +141,25 @@ class Remote:
                 raise RuntimeError(f"Operação retornou código {code}. Consulte a saída; sudo sem senha é necessário para usuários não root.")
         finally:
             channel.close()
+
+    def setup_preflight(self):
+        result = []
+        self.run("/bin/bash -c " + shlex.quote(PREFLIGHT), result.append,
+                 elevated=True, timeout=30)
+        mode = "".join(result).strip()
+        if mode not in ("new", "partial", "prepared"):
+            raise RuntimeError("Resposta de pré-verificação inesperada.")
+        return mode
+
+    def admin_count(self):
+        result = []
+        query = "SELECT COUNT(*) FROM privehub_identity.accounts WHERE role='ADMIN'"
+        self.run("/usr/bin/mariadb --protocol=socket --batch --skip-column-names -e " + shlex.quote(query),
+                 result.append, elevated=True, timeout=30)
+        value = "".join(result).strip()
+        if not re.fullmatch(r"[0-9]+", value):
+            raise RuntimeError("Não foi possível verificar administradores.")
+        return int(value)
 
     def metrics(self):
         output = []
