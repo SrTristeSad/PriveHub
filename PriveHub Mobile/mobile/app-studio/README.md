@@ -6,7 +6,7 @@ Aplicativo único para criadores de vários canais. React Native 0.81, React 19.
 
 1. Instale Node.js 22+, Android Studio, SDK Android e configure adb/JDK conforme a documentação Expo: https://docs.expo.dev/workflow/android-studio-emulator/ .
 2. Inicie as APIs em `PriveHub Mobile/api/` com PriveHub Manager; crie um administrador e aprove uma conta fictícia usando PriveHub Admin. A declaração de maioridade não é verificação real.
-3. Em `PriveHub Mobile/api/app-studio/`, copie .env.example para .env. Para emulador Android padrão, use EXPO_PUBLIC_API_URL=http://10.0.2.2:8100 (host loopback). Alternativamente, com aparelho Android conectado por USB em ambiente privado de teste, execute adb reverse tcp:8100 tcp:8100 e use http://127.0.0.1:8100. No simulador iOS em macOS use 127.0.0.1 quando o Gateway estiver na mesma máquina. O Gateway permanece restrito a loopback. Não abra as portas de APIs internas, não exponha HTTP na rede.
+3. Em `PriveHub Mobile/mobile/app-studio/`, copie .env.example para .env. Para emulador Android padrão, use EXPO_PUBLIC_API_URL=http://10.0.2.2:8100 (host loopback). Alternativamente, com aparelho Android conectado por USB em ambiente privado de teste, execute adb reverse tcp:8100 tcp:8100 e use http://127.0.0.1:8100. No simulador iOS em macOS use 127.0.0.1 quando o Gateway estiver na mesma máquina. O Gateway permanece restrito a loopback. Não abra as portas de APIs internas, não exponha HTTP na rede.
 4. Execute:
 
     npm install

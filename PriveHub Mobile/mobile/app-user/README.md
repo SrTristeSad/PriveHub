@@ -4,7 +4,7 @@ Aplicativo único para seguir e acessar vários canais. React Native 0.81.5, Rea
 
 ## Instalação de desenvolvimento
 
-Inicie as APIs com o Manager, crie uma conta administrativa, cadastre usuários fictícios e verifique a maioridade no Admin. Crie canais e publicações fictícias no Studio ou pela API. Para Android Studio, use o SDK/JDK exigido pelo Expo e emulador padrão. Dentro de `PriveHub Mobile/api/app-user/`:
+Inicie as APIs com o Manager, crie uma conta administrativa, cadastre usuários fictícios e verifique a maioridade no Admin. Crie canais e publicações fictícias no Studio ou pela API. Para Android Studio, use o SDK/JDK exigido pelo Expo e emulador padrão. Dentro de `PriveHub Mobile/mobile/app-user/`:
 
     npm install
     npx expo install --check

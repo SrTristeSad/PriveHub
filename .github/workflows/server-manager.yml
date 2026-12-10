@@ -3,7 +3,6 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'PriveHub Mobile/server-manager/**'
       - 'PriveHub Mobile/api/**'
       - '.github/workflows/server-manager.yml'
 permissions:
@@ -13,7 +12,7 @@ jobs:
     runs-on: windows-latest
     defaults:
       run:
-        working-directory: 'PriveHub Mobile/server-manager'
+        working-directory: 'PriveHub Mobile/api/server-manager'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -27,13 +26,13 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: PriveHub-Server-Manager-Windows
-          path: 'PriveHub Mobile/server-manager/dist/PriveHub-Server-Manager.exe'
+          path: 'PriveHub Mobile/api/server-manager/dist/PriveHub-Server-Manager.exe'
           if-no-files-found: error
   linux:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: 'PriveHub Mobile/server-manager'
+        working-directory: 'PriveHub Mobile/api/server-manager'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -43,5 +42,5 @@ jobs:
       - run: python -m compileall -q app.py remote.py build_payload.py
       - run: python -m unittest discover -s tests
       - run: python build_payload.py
-      - run: bash -n ../api/install.sh ../api/deploy/privehub
-      - run: python -m unittest discover -s ../api/deploy/tests
+      - run: bash -n ../install.sh && bash -n ../deploy/privehub
+      - run: python -m unittest discover -s ../deploy/tests

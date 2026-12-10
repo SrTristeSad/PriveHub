@@ -31,15 +31,15 @@ O [PriveHub Admin](admin/README.md) é um servidor web independente em 127.0.0.1
 
 ## Aplicativo dos criadores (v0.10)
 
-O [PriveHub Studio](app-studio/README.md) usa React Native, Expo e TypeScript. Gerencia canais, planos, rascunhos, álbuns, anexos, assinantes, créditos de teste e notificações pelo Gateway. A integração nativa experimental de câmera/microfone e chamadas foi iniciada na v0.12. O app não possui banco próprio nem credenciais internas. Leia o manual para testar em um emulador; nenhuma API deve ser exposta diretamente ao celular.
+O [PriveHub Studio](../mobile/app-studio/README.md) usa React Native, Expo e TypeScript. Gerencia canais, planos, rascunhos, álbuns, anexos, assinantes, créditos de teste e notificações pelo Gateway. A integração nativa experimental de câmera/microfone e chamadas foi iniciada na v0.12. O app não possui banco próprio nem credenciais internas. Leia o manual para testar em um emulador; nenhuma API deve ser exposta diretamente ao celular.
 
 ## Aplicativo dos usuários (v0.11)
 
-O [PriveHub](app-user/README.md) usa React Native, Expo e TypeScript. Oferece feed multicanal, exploração, seguidores, assinaturas gratuitas, leitura de publicações e visualização experimental de anexos autorizados. Pagamentos estão desativados; a integração de chamadas nativas é experimental na v0.12. Não usa banco próprio; consulte o manual do aplicativo para configuração e testes.
+O [PriveHub](../mobile/app-user/README.md) usa React Native, Expo e TypeScript. Oferece feed multicanal, exploração, seguidores, assinaturas gratuitas, leitura de publicações e visualização experimental de anexos autorizados. Pagamentos estão desativados; a integração de chamadas nativas é experimental na v0.12. Não usa banco próprio; consulte o manual do aplicativo para configuração e testes.
 
 ## LiveKit nos aplicativos (v0.12)
 
-Os dois apps integram o SDK nativo LiveKit em modo experimental, com controles manuais de captura, lives, convites e chamadas. Exigem build de desenvolvimento (Expo Go não suporta WebRTC nativo), testes em aparelhos e configuração de conectividade ICE. Veja os manuais [Studio](app-studio/README.md) e [PriveHub](app-user/README.md). A API Realtime continua em TEST, sem cobrança e sem push.
+Os dois apps integram o SDK nativo LiveKit em modo experimental, com controles manuais de captura, lives, convites e chamadas. Exigem build de desenvolvimento (Expo Go não suporta WebRTC nativo), testes em aparelhos e configuração de conectividade ICE. Veja os manuais [Studio](../mobile/app-studio/README.md) e [PriveHub](../mobile/app-user/README.md). A API Realtime continua em TEST, sem cobrança e sem push.
 
 ## Messaging API (v0.13)
 
@@ -498,16 +498,16 @@ Em VPS dedicada Debian/Ubuntu com systemd, execute `sudo bash install.sh` a part
 
 ### Backup pelo Server Manager
 
-O Server Manager v0.3 inclui backup lógico e restauração em VPS vazia, com o helper deploy/backup.py e proteção contra inicialização após restauração parcial. Veja [manual do Server Manager](../server-manager/README.md). Dados privados sem criptografia no arquivo; não use com dados reais até homologação.
+O Server Manager v0.3 inclui backup lógico e restauração em VPS vazia, com o helper deploy/backup.py e proteção contra inicialização após restauração parcial. Veja [manual do Server Manager](server-manager/README.md). Dados privados sem criptografia no arquivo; não use com dados reais até homologação.
 
 ### HTTPS de teste pelo Server Manager
 
-A v0.4 configura Nginx e Let's Encrypt para o Gateway com acesso restrito a um IPv4 autorizado. Admin e serviços internos continuam privados; LiveKit remoto ainda não configurado. Veja [manual do Server Manager](../server-manager/README.md). Não é uma implantação de produção.
+A v0.4 configura Nginx e Let's Encrypt para o Gateway com acesso restrito a um IPv4 autorizado. Admin e serviços internos continuam privados; LiveKit remoto ainda não configurado. Veja [manual do Server Manager](server-manager/README.md). Não é uma implantação de produção.
 
 ### LiveKit de teste pelo Server Manager
 
-A v0.5 instala LiveKit em VPS dedicada, com WSS separado e acesso de teste restrito. Veja [manual do Server Manager](../server-manager/README.md). DNS e firewall precisam ser preparados pelo operador. TURN e homologação em dispositivos permanecem pendentes.
+A v0.5 instala LiveKit em VPS dedicada, com WSS separado e acesso de teste restrito. Veja [manual do Server Manager](server-manager/README.md). DNS e firewall precisam ser preparados pelo operador. TURN e homologação em dispositivos permanecem pendentes.
 
 ### Atualização de código pelo Server Manager
 
-A v0.6 testa a API empacotada antes de atualizar e mantém uma versão de código anterior para rollback. Recusa alterações em schema, migrações ou templates de configuração. Não reverte bancos ou mídias. Consulte [manual do Server Manager](../server-manager/README.md).
+A v0.6 testa a API empacotada antes de atualizar e mantém uma versão de código anterior para rollback. Recusa alterações em schema, migrações ou templates de configuração. Não reverte bancos ou mídias. Consulte [manual do Server Manager](server-manager/README.md).
