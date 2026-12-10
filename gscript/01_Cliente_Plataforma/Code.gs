@@ -42,7 +42,7 @@ const PLAN_LABEL = {
 };
 
 const IMAGE_MIMES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
-const NATIVE_VIDEO_MAX_BYTES = 8 * 1024 * 1024; // conservative pilot limit, not an Apps Script guarantee
+const MEDIA_CHUNK_BYTES = 3 * 1024 * 1024; // Transport chunk, not a maximum file size.
 const NATIVE_VIDEO_MIMES = ['video/mp4', 'video/webm', 'video/ogg'];
 const VIDEO_MIMES = ['video/mp4', 'video/webm', 'video/ogg', 'video/quicktime', 'video/x-matroska', 'video/x-msvideo'];
 
@@ -1782,7 +1782,7 @@ function getCollectionDetails(token, type, collectionId) {
         name: v.name,
         title: v.title,
         size: v.size,
-        nativeEligible: NATIVE_VIDEO_MIMES.includes(v.mimeType) && v.sizeBytes > 0 && v.sizeBytes <= NATIVE_VIDEO_MAX_BYTES,
+        nativeEligible: NATIVE_VIDEO_MIMES.includes(v.mimeType) && v.sizeBytes > 0,
         coverId: v.coverId || fallbackCoverId,
         previewUrl: v.previewUrl
       }));
@@ -1868,14 +1868,15 @@ function getImageData(token, fileId, mode) {
       }
     }
     if (!blob) {
-      if(file.getSize()>4*1024*1024)throw new Error('Imagem acima do limite de 4 MiB.');
+      if(file.getSize()>MEDIA_CHUNK_BYTES)return {success:true,chunked:true};
       blob = file.getBlob();
     }
 
     let mime = blob.getContentType();
     if(!IMAGE_MIMES.includes(mime))throw new Error('Formato de imagem incompatível.');
     const bytes=blob.getBytes();
-    if(!bytes.length||bytes.length>4*1024*1024)throw new Error('Imagem acima do limite de 4 MiB.');
+    if(!bytes.length)throw new Error('Imagem vazia.');
+    if(bytes.length>MEDIA_CHUNK_BYTES)return {success:true,chunked:true};
     const dataUrl='data:'+mime+';base64,'+Utilities.base64Encode(bytes);
 
     if (isThumb && dataUrl.length < 95000) {
@@ -1897,39 +1898,59 @@ function getImageData(token, fileId, mode) {
 }
 
 
-/** Native playback of small videos only. No public URL or owner OAuth token is returned. */
-function getNativeVideoData(token, fileId) {
-  try {
-    const client = validateSession_(token);
-    if (typeof fileId !== 'string' || !/^[A-Za-z0-9_-]{1,150}$/.test(fileId)) {
-      throw new Error('Arquivo inválido.');
+/** Private, size-independent media transfer. The owner OAuth token stays on the server. */
+function getMediaChunk(token,fileId,type,offset,version){
+  try{
+    const client=validateSession_(token);
+    if(typeof fileId!=='string'||!/^[A-Za-z0-9_-]{1,150}$/.test(fileId)||
+       !['FOTOS','VIDEOS'].includes(type)||!Number.isSafeInteger(offset)||offset<0||
+       offset%MEDIA_CHUNK_BYTES!==0||(offset!==0&&typeof version!=='string'))throw new Error('Solicitação inválida.');
+    const file=assertPrivateFile_(DriveApp.getFileById(fileId));
+    const structure=getStructureIds_(),levels=getAllowedLevels_(client.plan);
+    let accessStructure=structure;
+    if(type==='VIDEOS'){
+      accessStructure={levels:{}};
+      levels.forEach(level=>{
+        if(structure.levels[level]){
+          const id=structure.levels[level].videosId;
+          accessStructure.levels[level]={fotosId:id,videosId:id};
+        }
+      });
     }
-    const file = assertPrivateFile_(DriveApp.getFileById(fileId));
-    const structure = getStructureIds_();
-    const levels = getAllowedLevels_(client.plan);
-    // A video must be in the allowed video tree, not a photo folder.
-    const videoOnly = { levels: {} };
-    levels.forEach(level => {
-      if (structure.levels[level]) {
-        const id = structure.levels[level].videosId;
-        videoOnly.levels[level] = { fotosId: id, videosId: id };
+    if(file.isTrashed()||!(type==='FOTOS'?isImageFile_(file):isVideoFile_(file))||
+       !mediaAccess_(file,accessStructure,levels,client.publications||[],type,type==='FOTOS')){
+      throw new Error('Mídia indisponível ou não autorizada.');
+    }
+    const mime=file.getMimeType(),size=file.getSize(),stamp=size+':'+file.getLastUpdated().getTime();
+    if(!(type==='FOTOS'?IMAGE_MIMES:NATIVE_VIDEO_MIMES).includes(mime)){
+      return {success:false,reason:'UNSUPPORTED',error:'Formato incompatível com o player local.'};
+    }
+    if(!Number.isSafeInteger(size)||size<=0||offset>=size||(version!=null&&version!==stamp)){
+      throw new Error('Arquivo vazio ou alterado. Atualize a coleção.');
+    }
+    const end=Math.min(size,offset+MEDIA_CHUNK_BYTES)-1;
+    let bytes;
+    if(offset===0&&end===size-1){
+      bytes=file.getBlob().getBytes();
+    }else{
+      const url='https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(fileId)+'?alt=media&supportsAllDrives=true';
+      const response=UrlFetchApp.fetch(url,{headers:{
+        Authorization:'Bearer '+ScriptApp.getOAuthToken(),Range:'bytes='+offset+'-'+end,
+        'Accept-Encoding':'identity'
+      },muteHttpExceptions:true,followRedirects:false});
+      const headers=response.getAllHeaders();
+      const rangeKey=Object.keys(headers).find(k=>k.toLowerCase()==='content-range');
+      if(response.getResponseCode()!==206||!rangeKey||String(headers[rangeKey])!=='bytes '+offset+'-'+end+'/'+size){
+        return {success:false,reason:'TRANSFER_ERROR',error:'Falha ao ler parte do arquivo. Verifique a API Google Drive e as cotas do Apps Script.'};
       }
-    });
-    if (file.isTrashed() || !isVideoFile_(file) || !mediaAccess_(file,videoOnly,levels,client.publications||[],'VIDEOS',false)) {
-      throw new Error('Vídeo indisponível ou não autorizado.');
+      bytes=response.getContent();
     }
-    const mime = file.getMimeType();
-    const size = file.getSize();
-    if (!NATIVE_VIDEO_MIMES.includes(mime) || size <= 0 || size > NATIVE_VIDEO_MAX_BYTES) {
-      return { success:false, reason:'UNSUPPORTED', error:'Este formato ou tamanho não é compatível com o player local.' };
+    if(bytes.length!==end-offset+1||file.getSize()+':'+file.getLastUpdated().getTime()!==stamp){
+      throw new Error('Arquivo alterado durante o carregamento.');
     }
-    const bytes = file.getBlob().getBytes();
-    if (bytes.length !== size || bytes.length > NATIVE_VIDEO_MAX_BYTES) {
-      throw new Error('O arquivo mudou. Atualize a coleção.');
-    }
-    return {success:true, mimeType:mime, base64:Utilities.base64Encode(bytes)};
-  } catch (err) {
-    return {success:false, reason:'DENIED_OR_ERROR', error:'Não foi possível carregar o vídeo. Confira o acesso e tente novamente.'};
+    return {success:true,mimeType:mime,total:size,offset,nextOffset:end+1,version:stamp,base64:Utilities.base64Encode(bytes)};
+  }catch(err){
+    return {success:false,reason:'DENIED_OR_ERROR',error:'Não foi possível carregar a mídia. Confira o acesso e tente novamente.'};
   }
 }
 
@@ -1977,7 +1998,7 @@ function managedItems_(post){
     try{const f=assertPrivateFile_(DriveApp.getFileById(item.id));return (post.type==='FOTOS'?['image/jpeg','image/png','image/webp']:NATIVE_VIDEO_MIMES).includes(f.getMimeType());}catch(e){return false;}
   }).map(item=>post.type==='FOTOS'?{id:item.id,name:item.name,title:item.title}:
     {id:item.id,name:item.name,title:item.title,size:item.size,
-      nativeEligible:NATIVE_VIDEO_MIMES.includes(item.mimeType)&&item.sizeBytes>0&&item.sizeBytes<=NATIVE_VIDEO_MAX_BYTES,
+      nativeEligible:NATIVE_VIDEO_MIMES.includes(item.mimeType)&&item.sizeBytes>0,
       coverId:null,previewUrl:item.previewUrl});
 }
 function managedCatalogItem_(post){

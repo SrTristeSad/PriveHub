@@ -1197,6 +1197,43 @@ function rememberImage(key,value){
 }
 function cachedImage(key){const value=IMAGE_CACHE.get(key);if(value!==undefined){IMAGE_CACHE.delete(key);IMAGE_CACHE.set(key,value);}return value;}
 
+// Fetch bounded chunks without exposing the Drive file or owner credentials.
+async function readPrivateMedia(fileId,type,valid,onProgress){
+  const token=SESSION.token,parts=[];
+  let offset=0,total=null,version=null,mime=null;
+  const allowed=type==='FOTOS'?['image/jpeg','image/png','image/webp','image/gif']:['video/mp4','video/webm','video/ogg'];
+  while(total===null||offset<total){
+    if(!valid())throw new Error('Carregamento cancelado.');
+    const res=await new Promise((resolve,reject)=>{
+      google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)
+        .getMediaChunk(token,fileId,type,offset,version);
+    });
+    if(!valid())throw new Error('Carregamento cancelado.');
+    if(!res?.success)throw new Error(res?.error||'Falha ao carregar mídia.');
+    if(!allowed.includes(res.mimeType)||!Number.isSafeInteger(res.total)||res.total<=0||
+       res.offset!==offset||!Number.isSafeInteger(res.nextOffset)||res.nextOffset<=offset||
+       res.nextOffset>res.total||res.nextOffset-offset>3*1024*1024||
+       typeof res.version!=='string'||typeof res.base64!=='string'||
+       res.base64.length!==Math.ceil((res.nextOffset-offset)/3)*4||
+       (res.nextOffset<res.total&&(res.nextOffset-offset)%3!==0)||
+       (total!==null&&(res.total!==total||res.version!==version||res.mimeType!==mime))){
+      throw new Error('Resposta de mídia inválida.');
+    }
+    total=res.total;version=res.version;mime=res.mimeType;
+    const decoded=atob(res.base64);
+    if(decoded.length!==res.nextOffset-offset)throw new Error('Parte de mídia incompleta.');
+    if(type==='FOTOS')parts.push(res.base64);
+    else{
+      const bytes=new Uint8Array(decoded.length);
+      for(let i=0;i<decoded.length;i++)bytes[i]=decoded.charCodeAt(i);
+      parts.push(bytes);
+    }
+    offset=res.nextOffset;
+    if(onProgress)onProgress(offset,total);
+  }
+  return type==='FOTOS'?'data:'+mime+';base64,'+parts.join(''):new Blob(parts,{type:mime});
+}
+
 function pumpImageQueue() {
   while (activeImageRequests < MAX_CONCURRENT_IMAGES && IMAGE_QUEUE.length > 0) {
     const task = IMAGE_QUEUE.shift();
@@ -1204,17 +1241,21 @@ function pumpImageQueue() {
     activeImageRequests++;
 
     google.script.run
-      .withSuccessHandler(res => {
-        activeImageRequests--;
-        if (task.generation !== sessionGeneration) { task.reject(new Error('Sessão encerrada')); pumpImageQueue(); return; }
-        IMAGE_INFLIGHT.delete(task.cacheKey);
-        if (res && res.success && res.dataUrl) {
-          rememberImage(task.cacheKey,res.dataUrl);
-          task.resolve(res.dataUrl);
-        } else {
-          task.reject(new Error((res && res.error) || 'Falha ao carregar imagem'));
+      .withSuccessHandler(async res => {
+        const valid=()=>!!SESSION&&task.generation===sessionGeneration;
+        try{
+          if(!valid())throw new Error('Sessão encerrada');
+          if(!res?.success)throw new Error(res?.error||'Falha ao carregar imagem');
+          const src=res.chunked?await readPrivateMedia(task.fileId,'FOTOS',valid):res.dataUrl;
+          if(!valid()||!src)throw new Error('Imagem indisponível');
+          rememberImage(task.cacheKey,src);
+          task.resolve(src);
+        }catch(err){task.reject(err);}
+        finally{
+          activeImageRequests--;
+          if(valid())IMAGE_INFLIGHT.delete(task.cacheKey);
+          pumpImageQueue();
         }
-        pumpImageQueue();
       })
       .withFailureHandler(err => {
         activeImageRequests--;
@@ -2163,7 +2204,7 @@ function openVideo(index) {
   mediaEl('videoClose').focus();
 }
 
-function selectVideo(index) {
+async function selectVideo(index) {
   if(!SESSION||!isOpen('videoModal')||!currentVideos[index])return;
   const request=++mediaRequest,generation=sessionGeneration;
   const valid=()=>isOpen('videoModal')&&generation===sessionGeneration&&request===mediaRequest;
@@ -2178,44 +2219,36 @@ function selectVideo(index) {
   mediaEl('videoRate').value='1';
   mediaEl('videoModeNote').textContent='Player PriveHub';
   if(!video.nativeEligible){
-    videoStatus('Reprodução alternativa','Este vídeo excede o limite do player local ou usa outro formato. O Drive poderá solicitar autorização.',false,true);
+    videoStatus('Reprodução alternativa','Este formato não é compatível com o player local. O Drive poderá solicitar autorização.',false,true);
     return;
   }
   videoStatus('Preparando vídeo','O vídeo privado será carregado antes da reprodução.');
-  google.script.run.withSuccessHandler(res=>{
+  try{
+    const blob=await readPrivateMedia(video.id,'VIDEOS',valid,(loaded,total)=>{
+      if(valid())videoStatus('Preparando vídeo','Carregando arquivo privado: '+Math.floor(loaded/total*100)+'%');
+    });
     if(!valid())return;
-    if(!res?.success){
-      videoStatus('Não foi possível carregar',res?.error||'Tente novamente.',true,res?.reason==='UNSUPPORTED');
-      return;
-    }
-    try{
-      if(!['video/mp4','video/webm','video/ogg'].includes(res.mimeType)||typeof res.base64!=='string'||res.base64.length>Math.ceil(8*1024*1024/3)*4)throw new Error('Resposta inválida');
-      const decoded=atob(res.base64);
-      const bytes=Uint8Array.from(decoded,ch=>ch.charCodeAt(0));
-      videoUrl=URL.createObjectURL(new Blob([bytes],{type:res.mimeType}));
-      const player=mediaEl('nativeVideo');
-      player.onerror=()=>{
-        if(!valid())return;
-        releaseVideo();
-        videoStatus('Formato não reproduzido','O navegador pode não suportar o codec deste arquivo.',true,true);
-      };
-      player.src=videoUrl;
-      player.controls=false;
-      player.playbackRate=1;
-      player.classList.remove('hidden');
-      mediaEl('videoState').classList.add('hidden');
-      mediaEl('nativeActions').classList.remove('hidden');
-      revealVideoControls();
-      syncVideoControls();
-      mediaEl('videoModeNote').textContent='Player PriveHub · arquivo carregado no navegador';
-      // No forced autoplay: controls remain available for the user's gesture.
-    }catch(e){
+    videoUrl=URL.createObjectURL(blob);
+    const player=mediaEl('nativeVideo');
+    player.onerror=()=>{
+      if(!valid())return;
       releaseVideo();
-      videoStatus('Falha ao preparar vídeo','Tente novamente.',true,false);
-    }
-  }).withFailureHandler(()=>{
-    if(valid())videoStatus('Falha de conexão','Tente novamente.',true,false);
-  }).getNativeVideoData(SESSION.token,video.id);
+      videoStatus('Formato não reproduzido','O navegador pode não suportar o codec deste arquivo.',true,true);
+    };
+    player.src=videoUrl;
+    player.controls=false;
+    player.playbackRate=1;
+    player.classList.remove('hidden');
+    mediaEl('videoState').classList.add('hidden');
+    mediaEl('nativeActions').classList.remove('hidden');
+    revealVideoControls();
+    syncVideoControls();
+    mediaEl('videoModeNote').textContent='Player PriveHub · arquivo completo carregado no navegador';
+  }catch(err){
+    if(!valid())return;
+    releaseVideo();
+    videoStatus('Não foi possível carregar',err?.message||'Tente novamente.',true,true);
+  }
 }
 
 function formatMediaTime(value){
